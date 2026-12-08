@@ -160,3 +160,21 @@ aproximadamente un segundo más el tiempo de respuesta del servidor. No requiere
 Cada petición vuelve a comprobar la sesión y el acceso al diploma, con caché desactivada. Si falla la red,
 se avisa, se deshabilitan temporalmente los botones de la matriz y se reintenta con espera creciente.
 El historial y la página de estadísticas se consultan al abrirlos; no forman parte del fragmento en vivo.
+
+### Una reserva por operador e indicativo especial
+
+Como en `QuendAward/features/blocks.py`, confirmar una nueva banda/modo libera la reserva anterior del operador **en ese mismo indicativo**, conservando su historial. Si el destino está ocupado, la reserva anterior se mantiene. El cambio es atómico y una restricción de base de datos impide duplicados incluso con peticiones simultáneas.
+
+La migración 0003 corrige duplicados de versiones anteriores: mantiene la reserva más reciente de cada operador/indicativo y cierra las demás en el momento de la actualización, sin borrar historial ni atribuir la liberación a una persona.
+
+En móvil, la matriz muestra las seis columnas de modos dentro del ancho de pantalla, con indicativos largos repartidos en varias líneas.
+
+Para actualizar desde una versión anterior, aplica la migración con el servicio web parado para evitar reservas durante la reparación:
+
+```bash
+git pull --ff-only
+docker compose -f compose.yaml -f compose.proxy.yaml build web
+docker compose -f compose.yaml -f compose.proxy.yaml stop web
+docker compose -f compose.yaml -f compose.proxy.yaml run --rm web python manage.py migrate
+docker compose -f compose.yaml -f compose.proxy.yaml up -d web
+```

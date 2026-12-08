@@ -63,5 +63,6 @@ class Reservation(models.Model):
     legacy_history_id = models.PositiveIntegerField(null=True, blank=True, unique=True, editable=False)
 
     class Meta:
-        constraints = [models.UniqueConstraint(fields=["award", "band", "mode"], condition=Q(ended_at__isnull=True), name="one_active_reservation_per_slot")]
+        constraints = [models.UniqueConstraint(fields=["award", "band", "mode"], condition=Q(ended_at__isnull=True), name="one_active_reservation_per_slot"),
+            models.UniqueConstraint(fields=["award", "operator"], condition=Q(ended_at__isnull=True), name="one_active_reservation_per_operator_award")]
         ordering = ["-started_at"]

@@ -23,7 +23,7 @@ document.addEventListener('submit', event => {
   event.preventDefault();
   let prompt = form.dataset.confirm;
   if (prompt === 'reserve') {
-    prompt = `¿Reservar ${form.elements.band.value} · ${form.elements.mode.value}?`;
+    prompt = `¿Reservar ${form.elements.band.value} · ${form.elements.mode.value}? Si ya tienes una reserva en este indicativo, se liberará automáticamente.`;
   }
   pendingAction = form;
   confirmDialog.querySelector('#confirm-text').textContent = prompt;

@@ -125,7 +125,7 @@ def reserve_view(request, pk):
         if request.POST.get('confirmed') != '1':
             return render(request, 'coordination/confirm.html', {
                 'award': award, 'tab': 'activity', 'title': 'Confirmar reserva',
-                'prompt': f"¿Reservar {form.cleaned_data['band']} · {form.cleaned_data['mode']} en {award.name}?",
+                'prompt': f"¿Reservar {form.cleaned_data['band']} · {form.cleaned_data['mode']} en {award.name}? Si ya tienes una reserva en este indicativo, se liberará automáticamente.",
                 'fields': form.cleaned_data, 'cancel_url': reverse('award', args=[pk])})
         try:
             reserve(request.user, pk, **form.cleaned_data)

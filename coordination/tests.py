@@ -20,6 +20,46 @@ class CoordinationTests(TestCase):
         self.other = User.objects.create_user(username="EA1XYZ", password="test-pass-12345")
         self.award = Award.objects.create(name="EG1TEST")
 
+    def test_switch_releases_previous_and_preserves_history(self):
+        first = reserve(self.user, self.award.pk, '20m', 'SSB')
+        second = reserve(self.user, self.award.pk, '40m', 'CW')
+        first.refresh_from_db()
+        self.assertEqual(first.ended_at, second.started_at)
+        self.assertEqual(first.released_by, self.user)
+        self.assertEqual(Reservation.objects.filter(ended_at__isnull=True).get(), second)
+
+    def test_failed_switch_keeps_previous_reservation(self):
+        first = reserve(self.user, self.award.pk, '20m', 'SSB')
+        reserve(self.other, self.award.pk, '40m', 'CW')
+        for band, mode in [('40m', 'CW'), ('30m', 'SSB'), ('20m', 'SSB')]:
+            with self.assertRaises(ValidationError):
+                reserve(self.user, self.award.pk, band, mode)
+            first.refresh_from_db()
+            self.assertIsNone(first.ended_at)
+
+    def test_original_rule_is_per_award_and_enforced_in_database(self):
+        from django.db import IntegrityError, transaction
+        from django.utils import timezone
+        reserve(self.user, self.award.pk, '20m', 'SSB')
+        other_award = Award.objects.create(name='EG1SECOND')
+        reserve(self.user, other_award.pk, '40m', 'CW')
+        with self.assertRaises(IntegrityError), transaction.atomic():
+            Reservation.objects.create(operator=self.user, award=self.award,
+                band='40m', mode='CW', started_at=timezone.now())
+        self.assertEqual(Reservation.objects.filter(ended_at__isnull=True).count(), 2)
+
+    def test_switch_waits_for_confirmation(self):
+        first = reserve(self.user, self.award.pk, '20m', 'SSB')
+        self.client.force_login(self.user)
+        url = reverse('reserve', args=[self.award.pk])
+        data = {'band': '40m', 'mode': 'CW'}
+        self.assertContains(self.client.post(url, data), 'se liberará automáticamente')
+        first.refresh_from_db()
+        self.assertIsNone(first.ended_at)
+        self.client.post(url, {**data, 'confirmed': '1'})
+        first.refresh_from_db()
+        self.assertIsNotNone(first.ended_at)
+
     def test_normalized_callsign_login(self):
         response = self.client.post(reverse("login"), {"username": "ea1rfi", "password": "test-pass-12345"})
         self.assertRedirects(response, reverse("dashboard"))
@@ -105,6 +145,25 @@ class CoordinationTests(TestCase):
         self.assertTrue(User.objects.get(username="EA1NEW").check_password("new-test-pass-19385"))
 
 class ConcurrentReservationTests(TransactionTestCase):
+    def test_postgresql_same_operator_switches_are_serialized(self):
+        if connection.vendor != 'postgresql':
+            self.skipTest('Requires PostgreSQL')
+        from threading import Barrier
+        user = User.objects.create_user(username='EA1SAME')
+        award = Award.objects.create(name='EG1SAME')
+        barrier = Barrier(2)
+        def attempt(band):
+            close_old_connections()
+            try:
+                barrier.wait(timeout=10)
+                return reserve(user, award.pk, band, 'CW').pk
+            finally:
+                close_old_connections()
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            list(pool.map(attempt, ['20m', '40m']))
+        self.assertEqual(Reservation.objects.count(), 2)
+        self.assertEqual(Reservation.objects.filter(ended_at__isnull=True).count(), 1)
+
     def test_postgresql_simultaneous_reservations(self):
         if connection.vendor != "postgresql":
             self.skipTest("Concurrency guarantees must be tested on PostgreSQL (CI service)")
@@ -350,3 +409,31 @@ class LiveAndControlTests(TestCase):
         self.assertEqual(response.status_code, 302)
         self.user.refresh_from_db()
         self.assertTrue(self.user.check_password('another-test-pass-193'))
+
+
+class ReservationRepairMigrationTests(TransactionTestCase):
+    def test_existing_duplicates_keep_latest_and_history(self):
+        from django.db.migrations.executor import MigrationExecutor
+        from django.utils import timezone
+        executor = MigrationExecutor(connection)
+        old = [('coordination', '0002_operator_is_coordinator')]
+        new = [('coordination', '0003_reservation_one_active_reservation_per_operator_award')]
+        executor.migrate(old)
+        try:
+            apps = executor.loader.project_state(old).apps
+            user = apps.get_model('coordination', 'Operator').objects.create(username='EA1REPAIR')
+            award = apps.get_model('coordination', 'Award').objects.create(name='EG1REPAIR')
+            rows = apps.get_model('coordination', 'Reservation').objects
+            now = timezone.now()
+            first = rows.create(operator_id=user.pk, award_id=award.pk, band='20m', mode='SSB', started_at=now)
+            second = rows.create(operator_id=user.pk, award_id=award.pk, band='40m', mode='CW', started_at=now)
+            executor = MigrationExecutor(connection)
+            executor.migrate(new)
+            first.refresh_from_db()
+            second.refresh_from_db()
+            self.assertIsNotNone(first.ended_at)
+            self.assertIsNone(first.released_by_id)
+            self.assertIsNone(second.ended_at)
+            self.assertEqual(rows.count(), 2)
+        finally:
+            MigrationExecutor(connection).migrate(new)

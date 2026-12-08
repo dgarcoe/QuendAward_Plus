@@ -28,9 +28,15 @@ def reserve(user, award_id, band, mode):
         raise ValidationError("El diploma está inactivo.")
     if mode not in BAND_MODES.get(band, []):
         raise ValidationError("Combinación de banda y modo no habilitada.")
+    # Match the original: check the destination before releasing the old slot.
+    if Reservation.objects.filter(award=award, band=band, mode=mode, ended_at__isnull=True).exists():
+        raise ValidationError("Esta banda y modo ya están ocupados.")
     try:
         with transaction.atomic():
-            return Reservation.objects.create(award=award, operator=user, band=band, mode=mode, started_at=timezone.now())
+            now = timezone.now()
+            Reservation.objects.filter(award=award, operator=user, ended_at__isnull=True).update(
+                ended_at=now, released_by=user)
+            return Reservation.objects.create(award=award, operator=user, band=band, mode=mode, started_at=now)
     except IntegrityError:
         raise ValidationError("Esta banda y modo ya están ocupados.") from None
 
