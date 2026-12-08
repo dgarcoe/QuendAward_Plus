@@ -1,5 +1,6 @@
 from django.contrib.auth.models import AbstractUser
 from django.db import models
+from django.utils import timezone
 from django.db.models import Q
 from django.db.models.functions import Upper
 
@@ -66,3 +67,25 @@ class Reservation(models.Model):
         constraints = [models.UniqueConstraint(fields=["award", "band", "mode"], condition=Q(ended_at__isnull=True), name="one_active_reservation_per_slot"),
             models.UniqueConstraint(fields=["award", "operator"], condition=Q(ended_at__isnull=True), name="one_active_reservation_per_operator_award")]
         ordering = ["-started_at"]
+
+
+class Announcement(models.Model):
+    title = models.CharField(max_length=200)
+    content = models.TextField(max_length=2000)
+    # The original can name an environment-based admin without an operator row.
+    created_by = models.CharField(max_length=150)
+    created_at = models.DateTimeField(default=timezone.now)
+    is_active = models.BooleanField(default=True)
+    legacy_id = models.PositiveIntegerField(null=True, blank=True, unique=True, editable=False)
+
+    class Meta:
+        ordering = ['-created_at', '-pk']
+
+
+class AnnouncementRead(models.Model):
+    announcement = models.ForeignKey(Announcement, on_delete=models.CASCADE, related_name='reads')
+    operator = models.ForeignKey(Operator, on_delete=models.CASCADE)
+    read_at = models.DateTimeField(default=timezone.now)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=['announcement', 'operator'], name='one_announcement_read_per_operator')]

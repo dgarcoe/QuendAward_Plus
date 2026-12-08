@@ -20,7 +20,7 @@ MIDDLEWARE = ["django.middleware.security.SecurityMiddleware", "whitenoise.middl
 ROOT_URLCONF = "config.urls"
 TEMPLATES = [{"BACKEND": "django.template.backends.django.DjangoTemplates", "DIRS": [BASE_DIR / "templates"],
               "APP_DIRS": True, "OPTIONS": {"context_processors": ["django.template.context_processors.request",
-              "django.contrib.auth.context_processors.auth", "django.contrib.messages.context_processors.messages"]}}]
+              "django.contrib.auth.context_processors.auth", "django.contrib.messages.context_processors.messages", "coordination.announcements.notification_context"]}}]
 WSGI_APPLICATION = "config.wsgi.application"
 if os.getenv("POSTGRES_HOST"):
     DATABASES = {"default": {"ENGINE": "django.db.backends.postgresql", "HOST": os.environ["POSTGRES_HOST"],

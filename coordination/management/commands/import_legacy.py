@@ -5,7 +5,7 @@ from pathlib import Path
 from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 from django.utils.dateparse import parse_date, parse_datetime
-from coordination.models import Operator, Award, Reservation
+from coordination.models import Operator, Award, Reservation, Announcement, AnnouncementRead
 
 
 def timestamp(value):
@@ -46,7 +46,7 @@ class Command(BaseCommand):
 
     @transaction.atomic
     def import_data(self, conn, apply):
-        if Operator.objects.exists() or Award.objects.exists() or Reservation.objects.exists():
+        if Operator.objects.exists() or Award.objects.exists() or Reservation.objects.exists() or Announcement.objects.exists():
             raise CommandError("Destination must be empty, including users. Import before createsuperuser; reruns are refused.")
         tables = {r[0] for r in conn.execute("SELECT name FROM sqlite_master WHERE type='table'")}
         required = {"operators", "awards", "award_members", "award_managers", "band_mode_blocks", "block_history"}
@@ -91,8 +91,26 @@ class Command(BaseCommand):
                     raise CommandError("History ends before it starts")
                 reservation.full_clean()
                 reservation.save()
-        counts = f"{len(users)} operators, {len(awards)} awards, {Reservation.objects.count()} reservations/history records"
+        # Older backups may predate announcements; reject partial schemas.
+        announcement_tables = {'announcements', 'announcement_reads'}
+        if tables & announcement_tables and not announcement_tables <= tables:
+            raise CommandError('Incomplete announcement schema in source')
+        if announcement_tables <= tables:
+            announcements = {}
+            for row in conn.execute('SELECT * FROM announcements'):
+                announcement = Announcement(title=row['title'], content=row['content'],
+                    created_by=row['created_by'], created_at=timestamp(row['created_at']),
+                    is_active=bool(row['is_active']), legacy_id=row['id'])
+                announcement.full_clean()
+                announcement.save()
+                announcements[row['id']] = announcement
+            for row in conn.execute('SELECT * FROM announcement_reads'):
+                read = AnnouncementRead(announcement=announcements[row['announcement_id']],
+                    operator=users[row['operator_callsign'].upper()], read_at=timestamp(row['read_at']))
+                read.full_clean()
+                read.save()
+        counts = f"{len(users)} operators, {len(awards)} awards, {Reservation.objects.count()} reservations/history records, {Announcement.objects.count()} announcements, {AnnouncementRead.objects.count()} reads"
         if not apply:
             transaction.set_rollback(True)
         self.stdout.write(("APPLIED: " if apply else "DRY RUN (rolled back): ") + counts)
-        self.stdout.write("Passwords disabled. QSO, chat, announcements, settings and Telegram links are NOT imported by this phase.")
+        self.stdout.write("Passwords disabled. QSO, chat, settings and Telegram links are NOT imported by this phase.")

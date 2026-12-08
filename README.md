@@ -1,6 +1,6 @@
 # QuendAward Plus
 
-Primera fase de migración de [QuendAward](https://github.com/dgarcoe/QuendAward) desde Streamlit a Django. Aplicación independiente de Wagtail, sin modificar ni desplegar sobre el servicio original.
+Migración progresiva de [QuendAward](https://github.com/dgarcoe/QuendAward) desde Streamlit a Django. Aplicación independiente de Wagtail, sin modificar ni desplegar sobre el servicio original.
 
 ## Disponible
 
@@ -10,6 +10,8 @@ Primera fase de migración de [QuendAward](https://github.com/dgarcoe/QuendAward
 - Diplomas públicos para los operadores autenticados o restringidos a miembros/gestores.
 - Reserva y liberación de banda/modo con transacciones, bloqueo por diploma en PostgreSQL y unicidad de la reserva activa en la base de datos.
 - Historial de reservas y liberación de las reservas propias al cerrar sesión explícitamente.
+- Anuncios globales con lecturas por operador, campana de pendientes y administración integrada.
+- Estadísticas por fecha, operador, banda/modo y hora UTC; cambio de contraseña desde Configuración.
 - Importador de operadores, diplomas, miembros, gestores, reservas e historial, con simulación por defecto y origen de solo lectura.
 - Docker Compose independiente y pruebas en GitHub Actions con PostgreSQL, incluida concurrencia.
 
@@ -54,9 +56,9 @@ python manage.py createsuperuser
 
 Sin `--apply` se valida la importación en una transacción que se revierte. El origen se abre en modo de solo lectura. Una referencia inválida, fecha inválida, colisión de indicativos o historial abierto inconsistente cancela toda la importación. Se rechazan destinos con datos para evitar sobrescrituras y duplicados: no es una sincronización incremental ni una herramienta para importar concurrentemente mientras otros usuarios trabajan.
 
-Se conservan los indicativos, nombres, roles operativos, fechas de los diplomas, listas, reservas y tiempos de historial. Los administradores antiguos pasan a coordinadores globales, **no** a superusuarios Django. Las contraseñas importadas quedan inutilizables: el administrador debe asignarlas desde Django hasta que se implemente OIDC. No se envían invitaciones ni emails todavía. Se conserva `legacy_id` para diplomas y `legacy_history_id` para el historial. No se conservan las fechas de alta de operadores/listas ni `added_by`; la identidad del liberador histórico no existe en el origen.
+Se conservan los indicativos, nombres, roles operativos, fechas de los diplomas, listas, reservas y tiempos de historial. Los administradores antiguos pasan a coordinadores globales, **no** a superusuarios Django. Las contraseñas importadas quedan inutilizables: el administrador debe asignarlas desde el Panel de administración hasta que se implemente OIDC. No se envían invitaciones ni emails todavía. Se conserva `legacy_id` para diplomas y `legacy_history_id` para el historial. No se conservan las fechas de alta de operadores/listas ni `added_by`; la identidad del liberador histórico no existe en el origen.
 
-**No se importan aún** QSO, chat, avisos, configuración, vínculos de Telegram o DX Cluster. Conserva íntegra la copia original y no sustituyas producción con esta primera fase. Si falla la importación, restaura/recrea únicamente el destino de pruebas; nunca modifiques el origen para ejecutar el comando. Al completar toda la migración habrá que detener escrituras y validar conteos antes del cambio de servicio.
+**No se importan aún** QSO, chat, configuración, vínculos de Telegram o DX Cluster. Conserva íntegra la copia original y no sustituyas producción con esta primera fase. Si falla la importación, restaura/recrea únicamente el destino de pruebas; nunca modifiques el origen para ejecutar el comando. Al completar toda la migración habrá que detener escrituras y validar conteos antes del cambio de servicio.
 
 ## Docker y PostgreSQL
 
@@ -91,7 +93,7 @@ La prueba de dos reservas simultáneas requiere PostgreSQL y se omite con SQLite
 1. OIDC con Authentik, vinculación controlada por `(issuer, sub)`, acceso central y revocación. Existe únicamente el modelo `ExternalIdentity`; **no hay SSO implementado**.
 2. Valorar SSE/WebSockets si el número de usuarios exige sustituir el sondeo incremental de un segundo.
 3. Registro QSO/importación ADIF y migración de sus históricos.
-4. Chat, avisos, ampliación de estadísticas, Telegram con vinculación por código temporal y DX Cluster.
+4. Chat, Telegram con vinculación por código temporal y DX Cluster.
 5. Idiomas gallego/inglés, pruebas de carga, revisión de seguridad y ensayo completo de migración antes de producción.
 
 El cambio de framework no demuestra por sí solo un aumento de rendimiento; esta fase no incluye una comparativa de carga.
@@ -129,13 +131,12 @@ La interfaz sigue el diseño oscuro de QuendAward: cabecera amplia, pestañas, s
 matriz de 15 bandas por 6 modos, estados libre/ocupado/no disponible y métricas de ocupación.
 El acceso abre el primer indicativo disponible. Cada casilla libre reserva mediante POST con CSRF;
 las casillas ocupadas muestran el operador y permiten liberar al propietario o gestor autorizado.
-La información del diploma y el formulario alternativo son desplegables. La matriz se desplaza
-horizontalmente en móviles sin ensanchar toda la página.
+La información del diploma y el formulario alternativo son desplegables. La matriz muestra todas las columnas dentro del ancho del móvil.
 
 La pestaña Estadísticas muestra activaciones **finalizadas**, tiempo total, duración media,
 tiempo por operador e historial reciente. No incluye el tiempo de reservas todavía abiertas.
 La pestaña Gestión permite crear/editar indicativos, fechas, miembros y gestores según permisos.
-No se han añadido controles ficticios para chat, anuncios, QSO, QRZ, subida de imágenes ni selección
+No se han añadido controles ficticios para chat, QSO, QRZ, subida de imágenes ni selección
 multilingüe; esas funciones siguen pendientes. El idioma de esta entrega es español.
 
 ## Administración integrada, confirmaciones y actualización automática
@@ -178,3 +179,18 @@ docker compose -f compose.yaml -f compose.proxy.yaml stop web
 docker compose -f compose.yaml -f compose.proxy.yaml run --rm web python manage.py migrate
 docker compose -f compose.yaml -f compose.proxy.yaml up -d web
 ```
+
+
+## Anuncios, notificaciones y configuración
+
+Los anuncios son globales, como en el original. En **Panel de administración → Anuncios**, los coordinadores y superusuarios pueden publicar (título de hasta 200 caracteres y contenido de hasta 2000), activar, desactivar y eliminar con confirmación. Un gestor de un indicativo no tiene permisos de publicación global. Los operadores solo ven anuncios activos y pueden marcar uno o todos como leídos. Abrir la página no los marca automáticamente. Desactivar y reactivar conserva las lecturas; eliminar borra también sus registros de lectura.
+
+La campana muestra los anuncios pendientes y consulta su contador cada 10 segundos mientras la página está visible. Abre Anuncios para ver el contenido actualizado; el listado no se reemplaza mientras lo lees. No se envían correos ni mensajes de Telegram. El contenido se muestra como texto con saltos de línea, sin ejecutar HTML.
+
+**Configuración** permite cambiar la contraseña introduciendo la actual. Se mantiene la sesión desde la que se cambia y se invalidan las demás en su siguiente petición. Las altas/bajas siguen siendo exclusivamente administrativas.
+
+La migración `0004` crea las tablas de anuncios y lecturas: aplica `manage.py migrate` antes de arrancar la nueva versión, siguiendo la secuencia de actualización anterior. El importador de una base vacía ahora conserva los anuncios, su autor, fechas, estado y lecturas de cada operador, si ambas tablas existen en el origen. Sigue siendo una importación única, no una sincronización de una instalación Plus en uso.
+
+## Estadísticas ampliadas
+
+Las cinco subpestañas muestran actividad por fecha, tiempo por operador, matriz banda/modo con activaciones y minutos, activaciones por hora UTC y las últimas 20 activaciones. Solo se computan reservas finalizadas del indicativo seleccionado. Cada activación se asigna a su **fecha y hora de inicio en UTC**, incluso si cruza medianoche, igual que el original. Los totales son tiempos acumulados de operadores, por lo que pueden solaparse en el reloj. Los gráficos no requieren servicios externos.

@@ -1,11 +1,7 @@
 {% extends 'base.html' %}
 {% block content %}
 <h2>🔐 Panel de administración</h2>
-<nav class="tabs local-tabs" aria-label="Administración">
-  <a href="{% url 'control' %}" {% if section == 'operators' %}class="active" aria-current="page"{% endif %}>👥 Operadores</a>
-  <a href="{% url 'control' %}?section=blocks" {% if section == 'blocks' %}class="active" aria-current="page"{% endif %}>🔒 Bloqueos activos</a>
-  <a href="{% url 'control' %}?section=awards" {% if section == 'awards' %}class="active" aria-current="page"{% endif %}>🏆 Indicativos especiales</a>
-</nav>
+{% include 'coordination/control_tabs.html' %}
 {% if section == 'operators' %}
 <div class="notice info">Gestiona las altas, contraseñas y bajas de los operadores. La desactivación conserva su historial y libera sus reservas.</div>
 <details class="outlined" {% if form.errors %}open{% endif %}><summary>➕ Crear operador</summary>

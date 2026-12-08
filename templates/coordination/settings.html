@@ -1,0 +1,1 @@
+{% extends 'base.html' %}{% block content %}<h2>⚙️ Configuración</h2><h2>Cambiar contraseña</h2><form method="post" class="account-form outlined">{% csrf_token %}{{ form.as_p }}<button>Cambiar contraseña</button></form>{% endblock %}

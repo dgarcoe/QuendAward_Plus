@@ -224,6 +224,34 @@ class ImportTests(TestCase):
         with self.assertRaises(CommandError):
             call_command("import_legacy", str(self.path), apply=True)
 
+    def test_import_announcements_reads_and_rollback(self):
+        from .models import Announcement, AnnouncementRead
+        with sqlite3.connect(self.path) as conn:
+            conn.executescript("""
+                CREATE TABLE announcements(id INTEGER, title TEXT, content TEXT, created_by TEXT, created_at TEXT, is_active INTEGER);
+                INSERT INTO announcements VALUES(7,'Aviso','Texto','ENVADMIN','2026-01-01 11:00:00',1);
+                INSERT INTO announcements VALUES(8,'Antiguo','Texto antiguo','EA1RFI','2026-01-01 10:00:00',0);
+                CREATE TABLE announcement_reads(announcement_id INTEGER, operator_callsign TEXT, read_at TEXT);
+                INSERT INTO announcement_reads VALUES(7,'EA1RFI','2026-01-01 12:00:00');
+            """)
+        original = self.path.read_bytes()
+        call_command('import_legacy', str(self.path))
+        self.assertFalse(Announcement.objects.exists())
+        with sqlite3.connect(self.path) as conn:
+            conn.execute("UPDATE announcement_reads SET operator_callsign='MISSING'")
+        with self.assertRaises(CommandError):
+            call_command('import_legacy', str(self.path), apply=True)
+        self.assertFalse(Announcement.objects.exists())
+        self.assertFalse(User.objects.exists())
+        self.path.write_bytes(original)
+        call_command('import_legacy', str(self.path), apply=True)
+        self.assertEqual(self.path.read_bytes(), original)
+        self.assertEqual(Announcement.objects.count(), 2)
+        self.assertEqual(Announcement.objects.get(legacy_id=7).created_by, 'ENVADMIN')
+        self.assertFalse(Announcement.objects.get(legacy_id=8).is_active)
+        self.assertEqual(AnnouncementRead.objects.get().operator.username, 'EA1RFI')
+        self.assertEqual(AnnouncementRead.objects.get().read_at.hour, 12)
+
     def test_broken_reference_rolls_back(self):
         with sqlite3.connect(self.path) as conn:
             conn.execute("UPDATE award_members SET operator_callsign='MISSING'")
@@ -436,4 +464,5 @@ class ReservationRepairMigrationTests(TransactionTestCase):
             self.assertIsNone(second.ended_at)
             self.assertEqual(rows.count(), 2)
         finally:
-            MigrationExecutor(connection).migrate(new)
+            executor = MigrationExecutor(connection)
+            executor.migrate(executor.loader.graph.leaf_nodes())

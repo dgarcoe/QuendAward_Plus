@@ -1,7 +1,14 @@
 from django.contrib import admin
 from django.urls import path
-from coordination import views, control
+from coordination import views, control, announcements
 urlpatterns = [
+    path("announcements/", announcements.index, name="announcements"),
+    path("announcements/read-all/", announcements.mark_read, name="announcement-read-all"),
+    path("announcements/<int:pk>/read/", announcements.mark_read, name="announcement-read"),
+    path("notifications/", announcements.notifications, name="notifications"),
+    path("control/announcements/", announcements.manage, name="announcement-manage"),
+    path("control/announcements/<int:pk>/<str:operation>/", announcements.action, name="announcement-action"),
+    path("settings/", views.settings_view, name="settings"),
     path("control/", control.panel, name="control"),
     path("control/operators/<int:pk>/", control.edit_operator, name="operator-edit"),
     path("control/operators/<int:pk>/password/", control.password, name="operator-password"),

@@ -1,0 +1,13 @@
+{% extends 'base.html' %}{% block content %}
+<h2>📢 Anuncios</h2>
+<p class="muted">Avisos generales para todos los operadores.</p>
+{% if unread_announcements %}<form method="post" action="{% url 'announcement-read-all' %}">{% csrf_token %}<button class="secondary">Marcar todos como leídos</button></form>{% endif %}
+{% for announcement in page_obj %}
+<details class="outlined announcement" {% if not announcement.is_read %}open{% endif %}>
+<summary>{% if not announcement.is_read %}🔵 {% endif %}{{ announcement.title }}</summary>
+<div><p class="announcement-content">{{ announcement.content|linebreaksbr }}</p><p class="muted small">{{ announcement.created_at|date:'d/m/Y H:i' }} UTC · {{ announcement.created_by }}</p>
+{% if not announcement.is_read %}<form method="post" action="{% url 'announcement-read' announcement.pk %}">{% csrf_token %}<button class="secondary">Marcar como leído</button></form>{% else %}<span class="muted small">Leído</span>{% endif %}</div>
+</details>
+{% empty %}<div class="notice info">No hay anuncios activos.</div>{% endfor %}
+{% include 'coordination/pagination.html' %}
+{% endblock %}

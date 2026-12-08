@@ -1,3 +1,11 @@
+// Keep the selected tab visible on narrow screens without scrolling the page.
+document.querySelectorAll('.tabs').forEach(strip => {
+  const active = strip.querySelector('a.active');
+  if (active && strip.scrollWidth > strip.clientWidth) {
+    const left = active.getBoundingClientRect().left - strip.getBoundingClientRect().left;
+    strip.scrollLeft += left - (strip.clientWidth - active.offsetWidth) / 2;
+  }
+});
 document.querySelectorAll('[data-award-selector]').forEach(form => {
   const select = form.querySelector('select');
   const navigate = () => { if (select.value) window.location.assign(select.value); };
@@ -103,4 +111,38 @@ if (liveMatrix) {
   document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
   window.addEventListener('online', refresh);
   refresh();
+}
+
+// A lightweight badge update, independent of the reservation table.
+const notificationLink = document.querySelector('[data-notifications-url]');
+if (notificationLink) {
+  let notificationTimer;
+  let notificationBusy = false;
+  let notificationStopped = false;
+  async function refreshNotifications() {
+    clearTimeout(notificationTimer);
+    if (notificationStopped || notificationBusy) return;
+    if (document.hidden) { notificationTimer = setTimeout(refreshNotifications, 10000); return; }
+    notificationBusy = true;
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 8000);
+    try {
+      const response = await fetch(notificationLink.dataset.notificationsUrl, {
+        credentials: 'same-origin', cache: 'no-store', signal: controller.signal
+      });
+      if (response.redirected || [401, 403].includes(response.status)) { notificationStopped = true; return; }
+      if (!response.ok) throw new Error('Notifications unavailable');
+      const result = await response.json();
+      notificationLink.querySelector('[data-unread-count]').textContent = result.unread;
+      notificationLink.setAttribute('aria-label', `Anuncios pendientes: ${result.unread}`);
+    } catch (error) {
+      // Preserve the last known count on transient connection failures.
+    } finally {
+      clearTimeout(timeout);
+      notificationBusy = false;
+      if (!notificationStopped) notificationTimer = setTimeout(refreshNotifications, 10000);
+    }
+  }
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) refreshNotifications(); });
+  refreshNotifications();
 }

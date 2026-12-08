@@ -28,7 +28,7 @@ def visible_awards(user):
 @never_cache
 def dashboard(request):
     awards = visible_awards(request.user)
-    first_award = awards.first()
+    first_award = awards.filter(pk=request.session.get('current_award_id')).first() or awards.first()
     if first_award:
         return award_detail(request, first_award.pk)
     return render(request, 'coordination/dashboard.html', {'awards': awards, 'tab': 'activity'})
@@ -39,6 +39,7 @@ def dashboard(request):
 def award_detail(request, pk):
     award = get_object_or_404(Award, pk=pk)
     require_access(request.user, award)
+    request.session['current_award_id'] = award.pk
     return render(request, 'coordination/award.html', activity_context(request, award))
 
 
@@ -77,22 +78,18 @@ def activity_state(request, pk):
 @login_required
 @never_cache
 def statistics(request, pk):
-    from collections import defaultdict
+    from .statistics import summarize
     award = get_object_or_404(Award, pk=pk)
     require_access(request.user, award)
     rows = list(Reservation.objects.filter(award=award, ended_at__isnull=False).select_related('operator'))
-    totals = defaultdict(float)
-    for row in rows:
-        totals[row.operator.username] += max(0, (row.ended_at - row.started_at).total_seconds()) / 60
-    total = sum(totals.values())
-    maximum = max(totals.values(), default=1) or 1
-    operators = [{'name': name, 'minutes': round(minutes, 1), 'width': round(minutes / maximum * 100)}
-                 for name, minutes in sorted(totals.items(), key=lambda item: -item[1])]
-    return render(request, 'coordination/statistics.html', {'award': award, 'awards': visible_awards(request.user),
-        'tab': 'stats', 'count': len(rows), 'total_minutes': round(total, 1),
-        'average_minutes': round(total / len(rows), 1) if rows else 0,
-        'operator_count': len(totals), 'operators': operators, 'history': rows[:20],
-        'can_manage': can_manage(request.user, award)})
+    section = request.GET.get('section', 'timeline')
+    if section not in ('timeline', 'operators', 'bands', 'hours', 'recent'):
+        section = 'timeline'
+    request.session['current_award_id'] = award.pk
+    context = summarize(rows)
+    context.update({'award': award, 'awards': visible_awards(request.user), 'tab': 'stats',
+                    'section': section, 'history': rows[:20], 'can_manage': can_manage(request.user, award)})
+    return render(request, 'coordination/statistics.html', context)
 
 
 @login_required
@@ -157,3 +154,17 @@ def logout_view(request):
     release_own(request.user)
     logout(request)
     return redirect("login")
+
+
+@login_required
+@never_cache
+def settings_view(request):
+    from django.contrib.auth.forms import PasswordChangeForm
+    from django.contrib.auth import update_session_auth_hash
+    form = PasswordChangeForm(request.user, request.POST if request.method == 'POST' else None)
+    if request.method == 'POST' and form.is_valid():
+        user = form.save()
+        update_session_auth_hash(request, user)
+        messages.success(request, 'Contraseña actualizada.')
+        return redirect('settings')
+    return render(request, 'coordination/settings.html', {'tab': 'settings', 'form': form})

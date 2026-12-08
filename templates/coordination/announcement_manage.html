@@ -1,0 +1,9 @@
+{% extends 'base.html' %}{% block content %}
+<h2>🔐 Panel de administración</h2>{% include 'coordination/control_tabs.html' %}
+<div class="notice info">Los anuncios activos son visibles para todos los operadores. Desactivarlos los oculta sin perder las lecturas.</div>
+<details class="outlined" {% if form.errors %}open{% endif %}><summary>➕ Publicar anuncio</summary><form method="post">{% csrf_token %}{{ form.as_p }}<button>Publicar anuncio</button></form></details>
+{% for announcement in page_obj %}<article class="outlined announcement-card"><h2>{{ announcement.title }}</h2><p class="announcement-content">{{ announcement.content|linebreaksbr }}</p><p class="muted small">{{ announcement.created_at|date:'d/m/Y H:i' }} UTC · {{ announcement.created_by }} · {% if announcement.is_active %}Activo{% else %}Inactivo{% endif %}</p>
+<div class="action-row"><form method="post" action="{% url 'announcement-action' announcement.pk announcement.is_active|yesno:'deactivate,activate' %}">{% csrf_token %}<button class="secondary">{% if announcement.is_active %}Desactivar{% else %}Activar{% endif %}</button></form>
+<form method="post" action="{% url 'announcement-action' announcement.pk 'delete' %}" data-confirm="¿Eliminar «{{ announcement.title }}» y sus registros de lectura?">{% csrf_token %}<button class="secondary">Eliminar</button></form></div></article>
+{% empty %}<div class="notice info">Todavía no se han publicado anuncios.</div>{% endfor %}
+{% include 'coordination/pagination.html' %}{% endblock %}
