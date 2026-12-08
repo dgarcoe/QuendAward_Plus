@@ -46,13 +46,13 @@ def award_detail(request, pk):
 def activity_context(request, award):
     rows = list(Reservation.objects.filter(award=award, ended_at__isnull=True).select_related('operator'))
     slots = {(row.band, row.mode): row for row in rows}
-    matrix = [{'band': band, 'cells': [{'band': band, 'mode': mode, 'enabled': mode in BAND_MODES[band],
+    matrix = [{'band': band, 'cells': [{'band': band, 'mode': mode, 'enabled': award.allows(band, mode) and mode in BAND_MODES[band],
                 'reservation': slots.get((band, mode))} for mode in MODES]} for band in reversed(BANDS)]
     history = Reservation.objects.filter(award=award, ended_at__isnull=False).select_related('operator', 'released_by')[:20]
     return {'award': award, 'awards': visible_awards(request.user),
         'reservations': rows, 'matrix': matrix, 'modes': MODES, 'tab': 'activity',
         'operator_count': len({row.operator_id for row in rows}), 'band_count': len({row.band for row in rows}),
-        'history': history, 'form': ReservationForm(), 'can_manage': can_manage(request.user, award)}
+        'history': history, 'form': ReservationForm(award=award), 'can_manage': can_manage(request.user, award)}
 
 
 @login_required
@@ -66,7 +66,7 @@ def activity_state(request, pk):
     require_access(request.user, award)
     context = activity_context(request, award)
     rows = context['reservations']
-    signature = [award.name, award.is_active, context['can_manage'],
+    signature = [award.name, award.is_active, award.allowed_bands, award.allowed_modes, context['can_manage'],
                  [(row.pk, row.band, row.mode, row.operator_id, row.operator.username) for row in rows]]
     revision = hashlib.sha256(json.dumps(signature).encode()).hexdigest()
     if request.GET.get('revision') == revision:
@@ -117,7 +117,7 @@ def manage_awards(request, pk=None):
 def reserve_view(request, pk):
     award = get_object_or_404(Award, pk=pk)
     require_access(request.user, award)
-    form = ReservationForm(request.POST)
+    form = ReservationForm(request.POST, award=award)
     if form.is_valid():
         if request.POST.get('confirmed') != '1':
             return render(request, 'coordination/confirm.html', {

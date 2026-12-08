@@ -70,7 +70,7 @@ class CoordinationTests(TestCase):
     def test_dashboard_and_detail(self):
         self.client.force_login(self.user)
         self.assertContains(self.client.get(reverse("dashboard")), "EG1TEST")
-        self.assertContains(self.client.get(reverse("award", args=[self.award.pk])), "Confirmar reserva")
+        self.assertContains(self.client.get(reverse("award", args=[self.award.pk])), "Reservar 20m SSB")
 
     def test_duplicate_slot_rejected(self):
         reserve(self.user, self.award.pk, "20m", "SSB")
@@ -299,6 +299,18 @@ class InterfaceTests(TestCase):
         self.assertContains(response, 'Liberar 20m SSB de EA1UI')
         self.assertEqual(len(response.context['matrix']), 15)
         self.assertEqual(response.context['band_count'], 1)
+
+    def test_award_band_mode_configuration_controls_matrix_and_service(self):
+        self.award.allowed_bands = ['20m', '40m']
+        self.award.allowed_modes = ['CW']
+        self.award.save()
+        response = self.client.get(reverse('award', args=[self.award.pk]))
+        self.assertContains(response, 'Reservar 20m CW')
+        self.assertNotContains(response, 'Reservar 20m SSB')
+        self.assertNotContains(response, 'Reservar 15m CW')
+        with self.assertRaises(ValidationError):
+            reserve(self.operator, self.award.pk, '20m', 'SSB')
+        reserve(self.operator, self.award.pk, '20m', 'CW')
 
     def test_statistics_uses_finished_reservations(self):
         from datetime import timedelta

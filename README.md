@@ -131,11 +131,11 @@ La interfaz sigue el diseño oscuro de QuendAward: cabecera amplia, pestañas, s
 matriz de 15 bandas por 6 modos, estados libre/ocupado/no disponible y métricas de ocupación.
 El acceso abre el primer indicativo disponible. Cada casilla libre reserva mediante POST con CSRF;
 las casillas ocupadas muestran el operador y permiten liberar al propietario o gestor autorizado.
-La información del diploma y el formulario alternativo son desplegables. La matriz muestra todas las columnas dentro del ancho del móvil.
+La información del diploma es desplegable. La reserva se hace directamente desde la matriz; se ha retirado el formulario alternativo y el bloque de últimas operaciones finalizadas de esta pantalla. La matriz muestra todas las columnas dentro del ancho del móvil.
 
 La pestaña Estadísticas muestra activaciones **finalizadas**, tiempo total, duración media,
 tiempo por operador e historial reciente. No incluye el tiempo de reservas todavía abiertas.
-La pestaña Gestión permite crear/editar indicativos, fechas, miembros y gestores según permisos.
+La pestaña Gestión permite crear/editar indicativos, fechas, miembros, gestores y las bandas/modos permitidos según permisos. Una selección vacía significa todos; además se aplica la compatibilidad operativa de banda/modo del proyecto. Las casillas no permitidas aparecen deshabilitadas y el servidor vuelve a validar la combinación al reservar.
 No se han añadido controles ficticios para chat, QSO, QRZ, subida de imágenes ni selección
 multilingüe; esas funciones siguen pendientes. El idioma de esta entrega es español.
 

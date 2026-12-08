@@ -46,12 +46,17 @@ class Award(models.Model):
     end_date = models.DateField(null=True, blank=True)
     is_active = models.BooleanField(default=True)
     is_restricted = models.BooleanField(default=False)
+    allowed_bands = models.JSONField(default=list, blank=True)
+    allowed_modes = models.JSONField(default=list, blank=True)
     legacy_id = models.PositiveIntegerField(null=True, blank=True, unique=True, editable=False)
     members = models.ManyToManyField(Operator, related_name="member_awards", blank=True)
     managers = models.ManyToManyField(Operator, related_name="managed_awards", blank=True)
 
     def __str__(self):
         return self.name
+
+    def allows(self, band, mode):
+        return band in (self.allowed_bands or BANDS) and mode in (self.allowed_modes or MODES)
 
 class Reservation(models.Model):
     award = models.ForeignKey(Award, on_delete=models.PROTECT)

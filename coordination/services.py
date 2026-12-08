@@ -26,7 +26,7 @@ def reserve(user, award_id, band, mode):
     require_access(user, award)
     if not award.is_active:
         raise ValidationError("El diploma está inactivo.")
-    if mode not in BAND_MODES.get(band, []):
+    if not award.allows(band, mode) or mode not in BAND_MODES.get(band, []):
         raise ValidationError("Combinación de banda y modo no habilitada.")
     # Match the original: check the destination before releasing the old slot.
     if Reservation.objects.filter(award=award, band=band, mode=mode, ended_at__isnull=True).exists():
