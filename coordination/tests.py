@@ -196,3 +196,61 @@ class SubpathTests(TestCase):
                 response.close()
             finally:
                 set_script_prefix('/')
+
+class InterfaceTests(TestCase):
+    def setUp(self):
+        self.operator = User.objects.create_user(username='EA1UI')
+        self.manager = User.objects.create_user(username='EA1MANAGER')
+        self.award = Award.objects.create(name='EG1UI')
+        self.client.force_login(self.operator)
+
+    def test_matrix_has_valid_slots_and_occupied_callsign(self):
+        reserve(self.operator, self.award.pk, '20m', 'SSB')
+        response = self.client.get(reverse('award', args=[self.award.pk]))
+        self.assertContains(response, 'Reservar 40m CW')
+        self.assertNotContains(response, 'Reservar 30m SSB')
+        self.assertContains(response, 'Liberar 20m SSB de EA1UI')
+        self.assertEqual(len(response.context['matrix']), 15)
+        self.assertEqual(response.context['band_count'], 1)
+
+    def test_statistics_uses_finished_reservations(self):
+        from datetime import timedelta
+        from django.utils import timezone
+        start = timezone.now() - timedelta(minutes=30)
+        Reservation.objects.create(award=self.award, operator=self.operator, band='20m', mode='SSB',
+                                   started_at=start, ended_at=start + timedelta(minutes=20))
+        reserve(self.operator, self.award.pk, '40m', 'CW')
+        response = self.client.get(reverse('statistics', args=[self.award.pk]))
+        self.assertEqual(response.context['count'], 1)
+        self.assertEqual(response.context['total_minutes'], 20)
+        self.award.is_restricted = True
+        self.award.save()
+        self.assertEqual(self.client.get(reverse('statistics', args=[self.award.pk])).status_code, 403)
+
+    def test_only_coordinators_can_create_awards(self):
+        self.assertEqual(self.client.post(reverse('manage-awards'), {'name': 'EG1NEW'}).status_code, 403)
+        self.operator.is_coordinator = True
+        self.operator.save()
+        response = self.client.post(reverse('manage-awards'), {'name': 'EG1NEW', 'is_active': 'on'})
+        self.assertEqual(response.status_code, 302)
+        self.assertTrue(Award.objects.filter(name='EG1NEW').exists())
+
+    def test_manager_cannot_grant_manager_role_via_forged_post(self):
+        self.award.managers.add(self.manager)
+        self.client.force_login(self.manager)
+        url = reverse('manage-award', args=[self.award.pk])
+        response = self.client.post(url, {'name': 'EG1UI', 'is_active': 'on',
+                                         'managers': [self.operator.pk], 'members': [self.operator.pk]})
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(list(self.award.managers.all()), [self.manager])
+        self.assertEqual(list(self.award.members.all()), [self.operator])
+
+    def test_edit_date_validation_and_no_access_to_other_awards(self):
+        self.award.managers.add(self.manager)
+        self.client.force_login(self.manager)
+        response = self.client.post(reverse('manage-award', args=[self.award.pk]),
+                                    {'name': 'EG1UI', 'start_date': '2026-12-10', 'end_date': '2026-12-01'})
+        self.assertEqual(response.status_code, 200)
+        self.assertIn('end_date', response.context['form'].errors)
+        other = Award.objects.create(name='EG1OTHER')
+        self.assertEqual(self.client.get(reverse('manage-award', args=[other.pk])).status_code, 403)

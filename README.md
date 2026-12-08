@@ -32,7 +32,7 @@ En PowerShell, usa `.venv\Scripts\Activate.ps1` y `$env:DJANGO_DEBUG="1"`. Abre 
 ## Roles y bajas
 
 - Operador: reserva en diplomas abiertos o en aquellos en los que sea miembro.
-- Gestor de diploma: accede a ese diploma y libera reservas de otros operadores. La edición de diplomas y sus listas aún se realiza por el administrador en `/admin/`.
+- Gestor de diploma: accede a ese diploma y libera reservas de otros operadores. Puede editar los datos y miembros de su diploma desde la pestaña de gestión. Solo un coordinador global puede asignar gestores.
 - Coordinador global (`is_coordinator`): acceso operativo a todos los diplomas; no concede acceso al panel Django.
 - Administrador técnico: superusuario Django; crea cuentas y configura diplomas y permisos.
 
@@ -90,8 +90,8 @@ La prueba de dos reservas simultáneas requiere PostgreSQL y se omite con SQLite
 
 1. OIDC con Authentik, vinculación controlada por `(issuer, sub)`, acceso central y revocación. Existe únicamente el modelo `ExternalIdentity`; **no hay SSO implementado**.
 2. Interacción parcial con HTMX y actualización de ocupación sin recargar la página. Actualmente la actualización es manual, sin promesas de tiempo real.
-3. Gestión de miembros por gestores, registro QSO/importación ADIF y migración de sus históricos.
-4. Chat, avisos, estadísticas, Telegram con vinculación por código temporal y DX Cluster.
+3. Registro QSO/importación ADIF y migración de sus históricos.
+4. Chat, avisos, ampliación de estadísticas, Telegram con vinculación por código temporal y DX Cluster.
 5. Idiomas gallego/inglés, pruebas de carga, revisión de seguridad y ensayo completo de migración antes de producción.
 
 El cambio de framework no demuestra por sí solo un aumento de rendimiento; esta fase no incluye una comparativa de carga.
@@ -122,3 +122,18 @@ Las cookies tienen nombres propios y su ruta queda limitada a `/quendaward/`.
 El administrador estará en `/quendaward/admin/`. La aplicación principal de `/` sigue intacta.
 Cambiar ese location dirige QuendAward a Plus, que aún no tiene todas las funciones del original;
 puedes revertir restaurando el location previo y recargando Nginx.
+
+## Interfaz de coordinación
+
+La interfaz sigue el diseño oscuro de QuendAward: cabecera amplia, pestañas, selector de indicativo,
+matriz de 15 bandas por 6 modos, estados libre/ocupado/no disponible y métricas de ocupación.
+El acceso abre el primer indicativo disponible. Cada casilla libre reserva mediante POST con CSRF;
+las casillas ocupadas muestran el operador y permiten liberar al propietario o gestor autorizado.
+La información del diploma y el formulario alternativo son desplegables. La matriz se desplaza
+horizontalmente en móviles sin ensanchar toda la página.
+
+La pestaña Estadísticas muestra activaciones **finalizadas**, tiempo total, duración media,
+tiempo por operador e historial reciente. No incluye el tiempo de reservas todavía abiertas.
+La pestaña Gestión permite crear/editar indicativos, fechas, miembros y gestores según permisos.
+No se han añadido controles ficticios para chat, anuncios, QSO, QRZ, subida de imágenes ni selección
+multilingüe; esas funciones siguen pendientes. El idioma de esta entrega es español.
