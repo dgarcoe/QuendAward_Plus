@@ -35,7 +35,17 @@ LANGUAGE_CODE = "es"
 TIME_ZONE = "UTC"
 USE_I18N = True
 USE_TZ = True
-STATIC_URL = "/static/"
+URL_PREFIX = os.getenv("DJANGO_URL_PREFIX", "").rstrip("/")
+if URL_PREFIX and (not URL_PREFIX.startswith("/") or "//" in URL_PREFIX or any(c in URL_PREFIX for c in "?#")):
+    raise ImproperlyConfigured("DJANGO_URL_PREFIX must be a URL path such as /quendaward")
+FORCE_SCRIPT_NAME = URL_PREFIX or None
+STATIC_URL = f"{URL_PREFIX}/static/"
+# Nginx strips the public mount prefix before passing PATH_INFO to WSGI.
+WHITENOISE_STATIC_PREFIX = "/static/"
+SESSION_COOKIE_NAME = "quendaward_sessionid"
+CSRF_COOKIE_NAME = "quendaward_csrftoken"
+SESSION_COOKIE_PATH = f"{URL_PREFIX}/"
+CSRF_COOKIE_PATH = f"{URL_PREFIX}/"
 STATIC_ROOT = BASE_DIR / "staticfiles"
 STATICFILES_DIRS = [BASE_DIR / "static"]
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"

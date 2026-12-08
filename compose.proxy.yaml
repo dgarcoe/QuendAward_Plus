@@ -1,0 +1,12 @@
+# Add this override when the existing Nginx container uses ea1rfi-network.
+services:
+  web:
+    networks:
+      default:
+      proxy:
+        aliases:
+          - quendaward-plus
+networks:
+  proxy:
+    external: true
+    name: ea1rfi-network

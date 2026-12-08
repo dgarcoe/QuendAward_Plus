@@ -171,3 +171,28 @@ class ImportTests(TestCase):
         with self.assertRaises(CommandError):
             call_command("import_legacy", str(self.path), apply=True)
         self.assertFalse(User.objects.exists())
+
+class SubpathTests(TestCase):
+    def test_proxy_mount_links_cookies_redirects_and_static(self):
+        from django.test import override_settings
+        from django.urls import set_script_prefix
+        with override_settings(FORCE_SCRIPT_NAME='/quendaward', STATIC_URL='/quendaward/static/',
+                               WHITENOISE_STATIC_PREFIX='/static/',
+                               SESSION_COOKIE_PATH='/quendaward/', CSRF_COOKIE_PATH='/quendaward/'):
+            set_script_prefix('/quendaward/')
+            try:
+                # Nginx removes the prefix from the upstream PATH_INFO.
+                response = self.client.get('/accounts/login/')
+                self.assertContains(response, '/quendaward/static/app.css')
+                self.assertEqual(response.cookies['quendaward_csrftoken']['path'], '/quendaward/')
+                User.objects.create_user(username='EA1PREFIX', password='prefix-test-pass-283')
+                response = self.client.post('/accounts/login/', {'username': 'EA1PREFIX', 'password': 'prefix-test-pass-283'})
+                self.assertEqual(response['Location'], '/quendaward/')
+                self.assertEqual(response.cookies['quendaward_sessionid']['path'], '/quendaward/')
+                response = self.client.get('/')
+                self.assertContains(response, '/quendaward/accounts/logout/')
+                response = self.client.get('/static/app.css')
+                self.assertEqual(response.status_code, 200)
+                response.close()
+            finally:
+                set_script_prefix('/')

@@ -99,3 +99,26 @@ El cambio de framework no demuestra por sí solo un aumento de rendimiento; esta
 ## Licencia y procedencia
 
 Derivado del diseño y esquema de QuendAward, de Daniel García Coego. Se conserva su aviso GPL-3.0-or-later en `LICENSE`.
+
+## Montaje en https://ea1rfi.es/quendaward/
+
+Configura `DJANGO_URL_PREFIX=/quendaward`, `DJANGO_ALLOWED_HOSTS=ea1rfi.es,www.ea1rfi.es`,
+`DJANGO_CSRF_TRUSTED_ORIGINS=https://ea1rfi.es,https://www.ea1rfi.es` y `TRUST_PROXY=1`.
+El origen CSRF no lleva la ruta. Mantén `DJANGO_DEBUG=0` y tus secretos existentes.
+
+Para un Nginx Docker conectado a `ea1rfi-network`, utiliza **ambos** archivos en todos los comandos:
+
+```sh
+docker compose -f compose.yaml -f compose.proxy.yaml up -d --build web
+```
+
+La base de datos queda en la red privada del proyecto. Solo `web` se conecta además a la red del proxy,
+con el alias exclusivo `quendaward-plus`. El contenedor Nginx debe pertenecer también a esa red.
+Sustituye únicamente el location antiguo de QuendAward por `deploy/nginx-location.conf`, valida y recarga Nginx.
+Arranca el nuevo backend antes de recargar Nginx para que pueda resolver su nombre.
+La barra final de `proxy_pass` es obligatoria: Nginx elimina el prefijo y Django lo añade a los enlaces
+mediante `FORCE_SCRIPT_NAME`. WhiteNoise sirve los estáticos usando el PATH_INFO sin prefijo.
+Las cookies tienen nombres propios y su ruta queda limitada a `/quendaward/`.
+El administrador estará en `/quendaward/admin/`. La aplicación principal de `/` sigue intacta.
+Cambiar ese location dirige QuendAward a Plus, que aún no tiene todas las funciones del original;
+puedes revertir restaurando el location previo y recargando Nginx.
