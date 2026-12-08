@@ -1,0 +1,101 @@
+# QuendAward Plus
+
+Primera fase de migración de [QuendAward](https://github.com/dgarcoe/QuendAward) desde Streamlit a Django. Aplicación independiente de Wagtail, sin modificar ni desplegar sobre el servicio original.
+
+## Disponible
+
+- Django 5.2, interfaz responsive en español y PostgreSQL para despliegue (SQLite para desarrollo).
+- Cuentas por indicativo creadas exclusivamente por el administrador; sin registro público.
+- Baja mediante desactivación, conservación del historial y rechazo de sesiones existentes en la siguiente petición.
+- Diplomas públicos para los operadores autenticados o restringidos a miembros/gestores.
+- Reserva y liberación de banda/modo con transacciones, bloqueo por diploma en PostgreSQL y unicidad de la reserva activa en la base de datos.
+- Historial de reservas y liberación de las reservas propias al cerrar sesión explícitamente.
+- Importador de operadores, diplomas, miembros, gestores, reservas e historial, con simulación por defecto y origen de solo lectura.
+- Docker Compose independiente y pruebas en GitHub Actions con PostgreSQL, incluida concurrencia.
+
+## Arranque local
+
+Python 3.12. En Linux/macOS:
+
+```sh
+python -m venv .venv
+. .venv/bin/activate
+pip install -r requirements.txt
+export DJANGO_DEBUG=1
+python manage.py migrate
+python manage.py createsuperuser
+python manage.py runserver
+```
+
+En PowerShell, usa `.venv\Scripts\Activate.ps1` y `$env:DJANGO_DEBUG="1"`. Abre http://127.0.0.1:8000/admin/ para crear operadores y diplomas, y http://127.0.0.1:8000/ para coordinar la actividad. No se incluyen credenciales predeterminadas. `.env` se carga por Docker Compose, no automáticamente por `manage.py`.
+
+## Roles y bajas
+
+- Operador: reserva en diplomas abiertos o en aquellos en los que sea miembro.
+- Gestor de diploma: accede a ese diploma y libera reservas de otros operadores. La edición de diplomas y sus listas aún se realiza por el administrador en `/admin/`.
+- Coordinador global (`is_coordinator`): acceso operativo a todos los diplomas; no concede acceso al panel Django.
+- Administrador técnico: superusuario Django; crea cuentas y configura diplomas y permisos.
+
+La acción administrativa «Dar de baja y liberar reservas activas» desactiva cuentas sin borrarlas. Desmarcar `is_active` desde el formulario también libera las reservas. La baja se comprueba en la próxima petición, no borra instantáneamente una página que ya esté abierta. Las cuentas no pueden eliminarse desde el administrador. No cambies contraseñas ni datos editando directamente la base de datos.
+
+La selección de banda/modo conserva la política operativa del origen y no constituye una validación normativa de frecuencias, potencia o autorización de emisión. Las reservas se coordinan por diploma, banda y modo, como en el origen.
+
+## Importación de una copia de QuendAward
+
+Esta fase **no es una migración completa**. Haz copia consistente con SQLite Backup API o deteniendo previamente las escrituras; no copies únicamente un fichero `.db` abierto si utiliza WAL.
+
+Usa una base de destino vacía, incluso sin superusuario, y ejecuta primero `migrate`:
+
+```sh
+python manage.py import_legacy /ruta/copia-quendaward.db
+python manage.py import_legacy /ruta/copia-quendaward.db --apply
+python manage.py createsuperuser
+```
+
+Sin `--apply` se valida la importación en una transacción que se revierte. El origen se abre en modo de solo lectura. Una referencia inválida, fecha inválida, colisión de indicativos o historial abierto inconsistente cancela toda la importación. Se rechazan destinos con datos para evitar sobrescrituras y duplicados: no es una sincronización incremental ni una herramienta para importar concurrentemente mientras otros usuarios trabajan.
+
+Se conservan los indicativos, nombres, roles operativos, fechas de los diplomas, listas, reservas y tiempos de historial. Los administradores antiguos pasan a coordinadores globales, **no** a superusuarios Django. Las contraseñas importadas quedan inutilizables: el administrador debe asignarlas desde Django hasta que se implemente OIDC. No se envían invitaciones ni emails todavía. Se conserva `legacy_id` para diplomas y `legacy_history_id` para el historial. No se conservan las fechas de alta de operadores/listas ni `added_by`; la identidad del liberador histórico no existe en el origen.
+
+**No se importan aún** QSO, chat, avisos, configuración, vínculos de Telegram o DX Cluster. Conserva íntegra la copia original y no sustituyas producción con esta primera fase. Si falla la importación, restaura/recrea únicamente el destino de pruebas; nunca modifiques el origen para ejecutar el comando. Al completar toda la migración habrá que detener escrituras y validar conteos antes del cambio de servicio.
+
+## Docker y PostgreSQL
+
+```sh
+cp .env.example .env
+# Configura secretos aleatorios, dominio HTTPS y orígenes CSRF en .env.
+docker compose build
+docker compose up -d db
+docker compose run --rm web python manage.py migrate
+docker compose run --rm web python manage.py createsuperuser
+docker compose up -d web
+```
+
+Si vas a importar, hazlo antes de crear el superusuario y monta la copia de origen como volumen de solo lectura. No montes la base de producción.
+
+El puerto web queda ligado a `127.0.0.1:8001`; coloca delante tu Nginx con HTTPS. No cambia la red ni los contenedores del QuendAward existente. Si Nginx está en Docker, configura expresamente una red compartida antes de conectarlo. `TRUST_PROXY=1` solo debe usarse cuando el proxy sobrescriba `X-Forwarded-Proto` y no se permita acceso directo no confiable al backend. Configura límites de intentos en el proxy para `/accounts/login/` y `/admin/login/` antes de exponerlo. El limitador de login del sistema antiguo no está migrado aún.
+
+No se ejecutan migraciones automáticamente al arrancar: deben ser una operación explícita. Los archivos estáticos se sirven con WhiteNoise. Mantén copias de PostgreSQL y prueba restauraciones.
+
+## Validación
+
+```sh
+python manage.py check
+python manage.py makemigrations --check --dry-run
+python manage.py test
+```
+
+La prueba de dos reservas simultáneas requiere PostgreSQL y se omite con SQLite. GitHub Actions ejecuta la suite con PostgreSQL. Las pruebas cubren permisos, CSRF, bajas, creación administrativa, historial, importación de solo lectura y rollback.
+
+## Siguientes fases
+
+1. OIDC con Authentik, vinculación controlada por `(issuer, sub)`, acceso central y revocación. Existe únicamente el modelo `ExternalIdentity`; **no hay SSO implementado**.
+2. Interacción parcial con HTMX y actualización de ocupación sin recargar la página. Actualmente la actualización es manual, sin promesas de tiempo real.
+3. Gestión de miembros por gestores, registro QSO/importación ADIF y migración de sus históricos.
+4. Chat, avisos, estadísticas, Telegram con vinculación por código temporal y DX Cluster.
+5. Idiomas gallego/inglés, pruebas de carga, revisión de seguridad y ensayo completo de migración antes de producción.
+
+El cambio de framework no demuestra por sí solo un aumento de rendimiento; esta fase no incluye una comparativa de carga.
+
+## Licencia y procedencia
+
+Derivado del diseño y esquema de QuendAward, de Daniel García Coego. Se conserva su aviso GPL-3.0-or-later en `LICENSE`.
