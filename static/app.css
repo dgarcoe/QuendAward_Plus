@@ -26,3 +26,15 @@ dialog{background:#161b24;color:#fafafa;border:1px solid #444d5c;border-radius:1
 .stats-matrix td.has-activity{background:#172e43;color:#c3deef}
 .stats-matrix td>span{display:inline;padding:0}
 @media(max-width:750px){.stats-row{grid-template-columns:82px 1fr 100px;gap:8px;font-size:12px}.stats-matrix td>span{font-size:10px;padding:0}}
+/* Activation charts follow the original blue/yellow palette. */
+.stats-chart{position:relative;width:100%;min-width:0;margin:24px 0 12px}
+.stats-chart svg{display:block;width:100%;height:auto;overflow:visible;font-family:inherit}
+.stats-chart svg [tabindex]:focus{outline:2px solid #fff;outline-offset:2px}
+.chart-columns{display:grid;grid-template-columns:1fr 1fr;gap:40px}
+.chart-columns section{min-width:0}
+.chart-columns h3{font-size:16px;font-weight:500;color:#a7aab5;margin:0}
+.chart-tooltip{position:absolute;left:8px;right:8px;top:0;margin:0;padding:8px 12px;background:#262730;border:1px solid #555b66;border-radius:6px;pointer-events:none;z-index:1;font-size:13px;overflow-wrap:anywhere}
+.chart-legend{display:flex;justify-content:center;flex-wrap:wrap;gap:8px 18px;list-style:none;padding:0;font-size:12px}
+.chart-swatch{display:inline-block;width:10px;height:10px;margin-right:6px}
+.chart-data summary{font-size:13px;font-weight:400;color:#a7aab5}
+@media(max-width:750px){.chart-columns{grid-template-columns:1fr;gap:24px}.metrics strong{font-size:28px}.stats-chart{margin-top:16px}}

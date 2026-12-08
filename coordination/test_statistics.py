@@ -30,3 +30,23 @@ class ExpandedStatisticsTests(TestCase):
         award.is_restricted=True
         award.save()
         self.assertEqual(self.client.get(url).status_code,403)
+
+    def test_chart_durations_and_mode_totals(self):
+        from types import SimpleNamespace
+        from .statistics import summarize, duration
+        self.assertEqual(duration(59 * 3600 + 2 * 60), '59h 2m')
+        self.assertEqual(duration(28 * 60 + 59), '28m')
+        self.assertEqual(duration(0), '0m')
+        start = datetime(2026, 12, 8, tzinfo=timezone.utc)
+        rows = [SimpleNamespace(started_at=start, ended_at=start+timedelta(seconds=seconds),
+            operator=SimpleNamespace(username='EA1TEST'), band=band, mode=mode)
+            for seconds,band,mode in [(3600,'20m','SSB'),(1800,'40m','CW'),(30,'20m','SSB')]]
+        result=summarize(rows)
+        self.assertEqual(result['total_duration'], '1h 30m')
+        self.assertEqual(result['average_duration'], '30m')
+        self.assertAlmostEqual(sum(p['hours'] for p in result['mode_times']), 1.5+30/3600)
+        self.assertEqual(result['bands'][0]['name'], '40m')
+        self.assertEqual(result['mode_times'][0]['count'],2)
+        empty=summarize([])
+        self.assertEqual(empty['total_duration'],'0m')
+        self.assertEqual(empty['mode_times'],[])
