@@ -1,0 +1,173 @@
+import sqlite3
+import tempfile
+from pathlib import Path
+from concurrent.futures import ThreadPoolExecutor
+from django.contrib.auth import get_user_model
+from django.core.exceptions import PermissionDenied, ValidationError
+from django.core.management import call_command
+from django.core.management.base import CommandError
+from django.db import close_old_connections, connection
+from django.test import TestCase, TransactionTestCase, Client
+from django.urls import reverse
+from .models import Award, Reservation
+from .services import reserve, release
+
+User = get_user_model()
+
+class CoordinationTests(TestCase):
+    def setUp(self):
+        self.user = User.objects.create_user(username="ea1rfi", password="test-pass-12345")
+        self.other = User.objects.create_user(username="EA1XYZ", password="test-pass-12345")
+        self.award = Award.objects.create(name="EG1TEST")
+
+    def test_normalized_callsign_login(self):
+        response = self.client.post(reverse("login"), {"username": "ea1rfi", "password": "test-pass-12345"})
+        self.assertRedirects(response, reverse("dashboard"))
+
+    def test_no_public_registration(self):
+        self.assertEqual(self.client.get("/accounts/signup/").status_code, 404)
+
+    def test_dashboard_and_detail(self):
+        self.client.force_login(self.user)
+        self.assertContains(self.client.get(reverse("dashboard")), "EG1TEST")
+        self.assertContains(self.client.get(reverse("award", args=[self.award.pk])), "Confirmar reserva")
+
+    def test_duplicate_slot_rejected(self):
+        reserve(self.user, self.award.pk, "20m", "SSB")
+        with self.assertRaises(ValidationError):
+            reserve(self.other, self.award.pk, "20m", "SSB")
+        self.assertEqual(Reservation.objects.count(), 1)
+
+    def test_restricted_award_hidden_and_denied(self):
+        self.award.is_restricted = True
+        self.award.save()
+        self.client.force_login(self.user)
+        self.assertNotContains(self.client.get(reverse("dashboard")), "EG1TEST")
+        self.assertEqual(self.client.get(reverse("award", args=[self.award.pk])).status_code, 403)
+        with self.assertRaises(PermissionDenied):
+            reserve(self.user, self.award.pk, "20m", "SSB")
+        self.award.members.add(self.user)
+        reserve(self.user, self.award.pk, "20m", "SSB")
+
+    def test_manager_can_release_other_operator(self):
+        row = reserve(self.user, self.award.pk, "20m", "SSB")
+        with self.assertRaises(PermissionDenied):
+            release(self.other, row.pk)
+        self.award.managers.add(self.other)
+        release(self.other, row.pk)
+        row.refresh_from_db()
+        self.assertEqual(row.released_by, self.other)
+        self.assertIsNotNone(row.ended_at)
+
+    def test_release_preserves_history_and_allows_new_reservation(self):
+        row = reserve(self.user, self.award.pk, "20m", "SSB")
+        release(self.user, row.pk)
+        release(self.user, row.pk)
+        reserve(self.other, self.award.pk, "20m", "SSB")
+        self.assertEqual(Reservation.objects.count(), 2)
+
+    def test_inactive_award_and_invalid_pair(self):
+        with self.assertRaises(ValidationError):
+            reserve(self.user, self.award.pk, "30m", "SSB")
+        self.award.is_active = False
+        self.award.save()
+        with self.assertRaises(ValidationError):
+            reserve(self.user, self.award.pk, "20m", "SSB")
+
+    def test_deactivation_denies_existing_session_and_service(self):
+        self.client.force_login(self.user)
+        User.objects.filter(pk=self.user.pk).update(is_active=False)
+        self.assertEqual(self.client.get(reverse("dashboard")).status_code, 302)
+        with self.assertRaises(PermissionDenied):
+            reserve(self.user, self.award.pk, "20m", "SSB")
+
+    def test_post_and_csrf_required(self):
+        client = Client(enforce_csrf_checks=True)
+        client.force_login(self.user)
+        url = reverse("reserve", args=[self.award.pk])
+        self.assertEqual(client.get(url).status_code, 405)
+        self.assertEqual(client.post(url, {"band": "20m", "mode": "SSB"}).status_code, 403)
+
+    def test_logout_releases_reservations(self):
+        row = reserve(self.user, self.award.pk, "20m", "SSB")
+        self.client.force_login(self.user)
+        self.client.post(reverse("logout"))
+        row.refresh_from_db()
+        self.assertIsNotNone(row.ended_at)
+
+    def test_admin_can_create_operator(self):
+        admin = User.objects.create_superuser("EA1ADMIN", password="admin-test-12345")
+        self.client.force_login(admin)
+        response = self.client.post(reverse("admin:coordination_operator_add"), {
+            "username": "EA1NEW", "operator_name": "Nuevo", "password1": "new-test-pass-19385",
+            "password2": "new-test-pass-19385", "usable_password": "true"})
+        self.assertEqual(response.status_code, 302)
+        self.assertTrue(User.objects.get(username="EA1NEW").check_password("new-test-pass-19385"))
+
+class ConcurrentReservationTests(TransactionTestCase):
+    def test_postgresql_simultaneous_reservations(self):
+        if connection.vendor != "postgresql":
+            self.skipTest("Concurrency guarantees must be tested on PostgreSQL (CI service)")
+        from threading import Barrier
+        users = [User.objects.create_user(username=f"EA1T{i}") for i in range(2)]
+        award = Award.objects.create(name="EG1RACE")
+        barrier = Barrier(2)
+        def attempt(pk):
+            close_old_connections()
+            try:
+                user = User.objects.get(pk=pk)
+                barrier.wait(timeout=10)
+                try:
+                    reserve(user, award.pk, "20m", "CW")
+                    return True
+                except ValidationError:
+                    return False
+            finally:
+                close_old_connections()
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            results = list(pool.map(attempt, [u.pk for u in users]))
+        self.assertEqual(sorted(results), [False, True])
+        self.assertEqual(Reservation.objects.count(), 1)
+
+class ImportTests(TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        self.path = Path(self.temp.name) / "legacy.db"
+        with sqlite3.connect(self.path) as conn:
+            conn.executescript("""
+                CREATE TABLE operators(callsign TEXT, operator_name TEXT, password_hash TEXT, is_admin INTEGER);
+                INSERT INTO operators VALUES('EA1RFI','Daniel','unused',1);
+                CREATE TABLE awards(id INTEGER, name TEXT, description TEXT, start_date TEXT, end_date TEXT, is_active INTEGER, is_restricted INTEGER);
+                INSERT INTO awards VALUES(42,'EG1TEST','Test',NULL,NULL,1,1);
+                CREATE TABLE award_members(award_id INTEGER, operator_callsign TEXT);
+                INSERT INTO award_members VALUES(42,'EA1RFI');
+                CREATE TABLE award_managers(award_id INTEGER, operator_callsign TEXT);
+                CREATE TABLE band_mode_blocks(id INTEGER, operator_callsign TEXT, award_id INTEGER, band TEXT, mode TEXT, blocked_at TEXT);
+                INSERT INTO band_mode_blocks VALUES(1,'EA1RFI',42,'20m','SSB','2026-01-01 10:00:00');
+                CREATE TABLE block_history(id INTEGER, operator_callsign TEXT, award_id INTEGER, band TEXT, mode TEXT, blocked_at TEXT, unblocked_at TEXT);
+                INSERT INTO block_history VALUES(5,'EA1RFI',42,'20m','SSB','2026-01-01 10:00:00',NULL);
+                INSERT INTO block_history VALUES(6,'EA1RFI',42,'40m','CW','2026-01-01 08:00:00','2026-01-01 09:00:00');
+            """)
+
+    def test_dry_run_and_apply_preserve_source(self):
+        original = self.path.read_bytes()
+        call_command("import_legacy", str(self.path))
+        self.assertFalse(User.objects.exists())
+        call_command("import_legacy", str(self.path), apply=True)
+        self.assertEqual(self.path.read_bytes(), original)
+        user = User.objects.get()
+        self.assertFalse(user.has_usable_password())
+        self.assertFalse(user.is_superuser)
+        self.assertTrue(user.is_coordinator)
+        self.assertEqual(Reservation.objects.count(), 2)
+        self.assertEqual(Award.objects.get().members.get(), user)
+        with self.assertRaises(CommandError):
+            call_command("import_legacy", str(self.path), apply=True)
+
+    def test_broken_reference_rolls_back(self):
+        with sqlite3.connect(self.path) as conn:
+            conn.execute("UPDATE award_members SET operator_callsign='MISSING'")
+        with self.assertRaises(CommandError):
+            call_command("import_legacy", str(self.path), apply=True)
+        self.assertFalse(User.objects.exists())

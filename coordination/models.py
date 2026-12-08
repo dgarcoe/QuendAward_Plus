@@ -1,0 +1,67 @@
+from django.contrib.auth.models import AbstractUser
+from django.db import models
+from django.db.models import Q
+from django.db.models.functions import Upper
+
+BANDS = ["160m", "80m", "60m", "40m", "30m", "20m", "17m", "15m", "12m", "10m", "8m", "6m", "2m", "70cm", "SAT"]
+MODES = ["SSB", "CW", "FM", "FT8", "FT4", "RTTY"]
+# Operational compatibility policy carried over from QuendAward, not a legal band plan.
+BAND_MODES = {b: list(MODES) for b in BANDS}
+for b in ["160m", "80m", "40m", "20m", "17m", "15m", "12m"]:
+    BAND_MODES[b] = [m for m in MODES if m != "FM"]
+for b in ["60m", "30m"]:
+    BAND_MODES[b] = ["CW", "FT8", "FT4", "RTTY"]
+BAND_MODES["8m"] = ["SSB", "CW", "FT8", "FT4"]
+BAND_MODES["SAT"] = ["SSB", "CW", "FM"]
+
+class Operator(AbstractUser):
+    """Stable numeric identity; username is the operator's callsign."""
+    is_coordinator = models.BooleanField(default=False, help_text="Administración global de diplomas; no concede acceso al panel Django.")
+    operator_name = models.CharField(max_length=150, blank=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(Upper("username"), name="unique_callsign_case_insensitive")]
+
+    def save(self, *args, **kwargs):
+        self.username = self.username.strip().upper()
+        super().save(*args, **kwargs)
+
+    def __str__(self):
+        return self.username
+
+class ExternalIdentity(models.Model):
+    """Future OIDC mapping, explicitly linked by an administrator. No login backend yet."""
+    operator = models.ForeignKey(Operator, on_delete=models.PROTECT)
+    issuer = models.URLField(max_length=500)
+    subject = models.CharField(max_length=255)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["issuer", "subject"], name="unique_external_identity")]
+
+class Award(models.Model):
+    name = models.CharField(max_length=120, unique=True)
+    description = models.TextField(blank=True)
+    start_date = models.DateField(null=True, blank=True)
+    end_date = models.DateField(null=True, blank=True)
+    is_active = models.BooleanField(default=True)
+    is_restricted = models.BooleanField(default=False)
+    legacy_id = models.PositiveIntegerField(null=True, blank=True, unique=True, editable=False)
+    members = models.ManyToManyField(Operator, related_name="member_awards", blank=True)
+    managers = models.ManyToManyField(Operator, related_name="managed_awards", blank=True)
+
+    def __str__(self):
+        return self.name
+
+class Reservation(models.Model):
+    award = models.ForeignKey(Award, on_delete=models.PROTECT)
+    operator = models.ForeignKey(Operator, on_delete=models.PROTECT)
+    band = models.CharField(max_length=10, choices=[(x, x) for x in BANDS])
+    mode = models.CharField(max_length=10, choices=[(x, x) for x in MODES])
+    started_at = models.DateTimeField()
+    ended_at = models.DateTimeField(null=True, blank=True)
+    released_by = models.ForeignKey(Operator, null=True, blank=True, on_delete=models.PROTECT, related_name="released_reservations")
+    legacy_history_id = models.PositiveIntegerField(null=True, blank=True, unique=True, editable=False)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["award", "band", "mode"], condition=Q(ended_at__isnull=True), name="one_active_reservation_per_slot")]
+        ordering = ["-started_at"]

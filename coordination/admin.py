@@ -1,0 +1,57 @@
+from django.contrib import admin
+from django.contrib.auth.admin import UserAdmin
+from django.contrib.auth.forms import UserChangeForm, AdminUserCreationForm
+from django.utils import timezone
+from .models import Operator, Award, Reservation, ExternalIdentity
+
+class OperatorCreationForm(AdminUserCreationForm):
+    class Meta(AdminUserCreationForm.Meta):
+        model = Operator
+        fields = ("username", "operator_name")
+
+class OperatorChangeForm(UserChangeForm):
+    class Meta(UserChangeForm.Meta):
+        model = Operator
+        fields = "__all__"
+
+@admin.register(Operator)
+class OperatorAdmin(UserAdmin):
+    add_form = OperatorCreationForm
+    form = OperatorChangeForm
+    fieldsets = UserAdmin.fieldsets + (("Radio", {"fields": ("operator_name", "is_coordinator")}),)
+    add_fieldsets = UserAdmin.add_fieldsets + (("Radio", {"fields": ("operator_name", "is_coordinator")}),)
+    list_display = ("username", "operator_name", "is_active", "is_superuser")
+    actions = ["deactivate"]
+
+    def has_delete_permission(self, request, obj=None):
+        return False
+
+    @admin.action(description="Dar de baja y liberar reservas activas")
+    def deactivate(self, request, queryset):
+        from django.db import transaction
+        with transaction.atomic():
+            users = list(queryset.select_for_update().exclude(pk=request.user.pk))
+            Operator.objects.filter(pk__in=[u.pk for u in users]).update(is_active=False)
+            Reservation.objects.filter(operator__in=users, ended_at__isnull=True).update(ended_at=timezone.now(), released_by=request.user)
+
+    def save_model(self, request, obj, form, change):
+        super().save_model(request, obj, form, change)
+        if not obj.is_active:
+            Reservation.objects.filter(operator=obj, ended_at__isnull=True).update(ended_at=timezone.now(), released_by=request.user)
+
+@admin.register(Award)
+class AwardAdmin(admin.ModelAdmin):
+    list_display = ("name", "is_active", "is_restricted")
+    filter_horizontal = ("members", "managers")
+
+@admin.register(Reservation)
+class ReservationAdmin(admin.ModelAdmin):
+    list_display = ("award", "operator", "band", "mode", "started_at", "ended_at")
+    list_filter = ("award", "band", "mode")
+    def has_add_permission(self, request): return False
+    def has_change_permission(self, request, obj=None): return False
+    def has_delete_permission(self, request, obj=None): return False
+
+admin.site.register(ExternalIdentity)
+admin.site.site_header = "QuendAward Plus · Administración"
+admin.site.site_title = "QuendAward Plus"
