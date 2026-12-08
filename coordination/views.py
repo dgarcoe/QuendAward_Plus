@@ -4,6 +4,7 @@ from django.contrib.auth.decorators import login_required
 from django.contrib.auth.views import LoginView
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db.models import Q
+from django.urls import reverse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_POST
@@ -38,15 +39,39 @@ def dashboard(request):
 def award_detail(request, pk):
     award = get_object_or_404(Award, pk=pk)
     require_access(request.user, award)
+    return render(request, 'coordination/award.html', activity_context(request, award))
+
+
+def activity_context(request, award):
     rows = list(Reservation.objects.filter(award=award, ended_at__isnull=True).select_related('operator'))
     slots = {(row.band, row.mode): row for row in rows}
     matrix = [{'band': band, 'cells': [{'band': band, 'mode': mode, 'enabled': mode in BAND_MODES[band],
                 'reservation': slots.get((band, mode))} for mode in MODES]} for band in reversed(BANDS)]
     history = Reservation.objects.filter(award=award, ended_at__isnull=False).select_related('operator', 'released_by')[:20]
-    return render(request, 'coordination/award.html', {'award': award, 'awards': visible_awards(request.user),
+    return {'award': award, 'awards': visible_awards(request.user),
         'reservations': rows, 'matrix': matrix, 'modes': MODES, 'tab': 'activity',
         'operator_count': len({row.operator_id for row in rows}), 'band_count': len({row.band for row in rows}),
-        'history': history, 'form': ReservationForm(), 'can_manage': can_manage(request.user, award)})
+        'history': history, 'form': ReservationForm(), 'can_manage': can_manage(request.user, award)}
+
+
+@login_required
+@never_cache
+def activity_state(request, pk):
+    import hashlib
+    import json
+    from django.http import JsonResponse
+    from django.template.loader import render_to_string
+    award = get_object_or_404(Award, pk=pk)
+    require_access(request.user, award)
+    context = activity_context(request, award)
+    rows = context['reservations']
+    signature = [award.name, award.is_active, context['can_manage'],
+                 [(row.pk, row.band, row.mode, row.operator_id, row.operator.username) for row in rows]]
+    revision = hashlib.sha256(json.dumps(signature).encode()).hexdigest()
+    if request.GET.get('revision') == revision:
+        return JsonResponse({'revision': revision})
+    return JsonResponse({'revision': revision,
+        'html': render_to_string('coordination/live_matrix.html', context, request=request)})
 
 
 @login_required
@@ -97,6 +122,11 @@ def reserve_view(request, pk):
     require_access(request.user, award)
     form = ReservationForm(request.POST)
     if form.is_valid():
+        if request.POST.get('confirmed') != '1':
+            return render(request, 'coordination/confirm.html', {
+                'award': award, 'tab': 'activity', 'title': 'Confirmar reserva',
+                'prompt': f"¿Reservar {form.cleaned_data['band']} · {form.cleaned_data['mode']} en {award.name}?",
+                'fields': form.cleaned_data, 'cancel_url': reverse('award', args=[pk])})
         try:
             reserve(request.user, pk, **form.cleaned_data)
             messages.success(request, "Reserva confirmada.")
@@ -110,6 +140,13 @@ def reserve_view(request, pk):
 @require_POST
 def release_view(request, pk):
     row = get_object_or_404(Reservation, pk=pk)
+    if not (row.operator_id == request.user.pk or can_manage(request.user, row.award)):
+        raise PermissionDenied
+    if request.POST.get('confirmed') != '1':
+        return render(request, 'coordination/confirm.html', {
+            'award': row.award, 'tab': 'activity', 'title': 'Confirmar desbloqueo',
+            'prompt': f"¿Liberar {row.band} · {row.mode} de {row.operator.username} en {row.award.name}?",
+            'cancel_url': reverse('award', args=[row.award_id])})
     release(request.user, pk)
     messages.success(request, "Reserva liberada.")
     return redirect("award", pk=row.award_id)

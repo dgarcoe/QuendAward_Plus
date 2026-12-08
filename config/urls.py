@@ -1,7 +1,11 @@
 from django.contrib import admin
 from django.urls import path
-from coordination import views
+from coordination import views, control
 urlpatterns = [
+    path("control/", control.panel, name="control"),
+    path("control/operators/<int:pk>/", control.edit_operator, name="operator-edit"),
+    path("control/operators/<int:pk>/password/", control.password, name="operator-password"),
+    path("awards/<int:pk>/state/", views.activity_state, name="activity-state"),
     path("admin/", admin.site.urls),
     path("accounts/login/", views.OperatorLoginView.as_view(), name="login"),
     path("accounts/logout/", views.logout_view, name="logout"),

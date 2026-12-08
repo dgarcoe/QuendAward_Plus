@@ -1,0 +1,25 @@
+{% extends 'base.html' %}
+{% block content %}
+<h2>🔐 Panel de administración</h2>
+<nav class="tabs local-tabs" aria-label="Administración">
+  <a href="{% url 'control' %}" {% if section == 'operators' %}class="active" aria-current="page"{% endif %}>👥 Operadores</a>
+  <a href="{% url 'control' %}?section=blocks" {% if section == 'blocks' %}class="active" aria-current="page"{% endif %}>🔒 Bloqueos activos</a>
+  <a href="{% url 'control' %}?section=awards" {% if section == 'awards' %}class="active" aria-current="page"{% endif %}>🏆 Indicativos especiales</a>
+</nav>
+{% if section == 'operators' %}
+<div class="notice info">Gestiona las altas, contraseñas y bajas de los operadores. La desactivación conserva su historial y libera sus reservas.</div>
+<details class="outlined" {% if form.errors %}open{% endif %}><summary>➕ Crear operador</summary>
+<form method="post" class="account-form">{% csrf_token %}{{ form.as_p }}<button>Crear operador</button></form></details>
+<div class="table-scroll"><table class="history-table"><thead><tr><th>Indicativo</th><th>Nombre</th><th>Estado</th><th>Rol</th><th>Acciones</th></tr></thead><tbody>
+{% for operator in operators %}<tr><td>{{ operator.username }}</td><td>{{ operator.operator_name }}</td><td>{% if operator.is_active %}Activo{% else %}Inactivo{% endif %}</td><td>{% if operator.is_superuser or operator.is_staff %}Técnico{% elif operator.is_coordinator %}Administrador{% else %}Operador{% endif %}</td><td>
+{% if user.is_superuser or not operator.is_staff and not operator.is_superuser %}<a class="secondary" href="{% url 'operator-edit' operator.pk %}">Editar / dar de baja</a> <a class="secondary" href="{% url 'operator-password' operator.pk %}">Contraseña</a>{% else %}Cuenta técnica protegida{% endif %}</td></tr>{% endfor %}
+</tbody></table></div>
+{% elif section == 'blocks' %}
+<div class="table-scroll"><table class="history-table"><thead><tr><th>Indicativo especial</th><th>Operador</th><th>Banda</th><th>Modo</th><th>Acción</th></tr></thead><tbody>
+{% for row in blocks %}<tr><td>{{ row.award.name }}</td><td>{{ row.operator.username }}</td><td>{{ row.band }}</td><td>{{ row.mode }}</td><td><form method="post" action="{% url 'release' row.pk %}" data-confirm="¿Liberar {{ row.band }} · {{ row.mode }} de {{ row.operator.username }} en {{ row.award.name }}?">{% csrf_token %}<button class="secondary">Desbloquear</button></form></td></tr>{% empty %}<tr><td colspan="5">No hay bloqueos activos.</td></tr>{% endfor %}
+</tbody></table></div>
+{% else %}
+<a class="secondary" href="{% url 'manage-awards' %}">➕ Crear indicativo especial</a>
+<div class="award-list">{% for award in awards %}<a class="outlined award-card" href="{% url 'manage-award' award.pk %}"><strong>{{ award.name }}</strong><span>{% if award.is_active %}Activo{% else %}Inactivo{% endif %} · Editar →</span></a>{% empty %}<p>No hay indicativos especiales.</p>{% endfor %}</div>
+{% endif %}
+{% endblock %}

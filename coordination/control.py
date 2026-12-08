@@ -1,0 +1,100 @@
+"""Application administration: operator accounts and activity in the same shell."""
+from django import forms
+from django.contrib import messages
+from django.contrib.auth import update_session_auth_hash
+from django.contrib.auth.decorators import login_required
+from django.contrib.auth.forms import SetPasswordForm, UserCreationForm
+from django.core.exceptions import PermissionDenied
+from django.db import transaction
+from django.shortcuts import get_object_or_404, redirect, render
+from django.utils import timezone
+from django.views.decorators.cache import never_cache
+from .models import Award, Operator, Reservation
+
+
+class NewOperatorForm(UserCreationForm):
+    class Meta(UserCreationForm.Meta):
+        model = Operator
+        fields = ('username', 'operator_name', 'email', 'is_coordinator')
+        labels = {'username': 'Indicativo', 'operator_name': 'Nombre del operador',
+                  'email': 'Correo electrónico', 'is_coordinator': 'Administrador de QuendAward'}
+
+    def clean_username(self):
+        return self.cleaned_data['username'].strip().upper()
+
+
+class EditOperatorForm(forms.ModelForm):
+    class Meta:
+        model = Operator
+        fields = ('operator_name', 'email', 'is_active', 'is_coordinator')
+        labels = {'operator_name': 'Nombre del operador', 'email': 'Correo electrónico',
+                  'is_active': 'Cuenta activa', 'is_coordinator': 'Administrador de QuendAward'}
+
+
+def require_admin(user):
+    if not user.is_active or not (user.is_superuser or user.is_coordinator):
+        raise PermissionDenied
+
+
+def require_edit(actor, target):
+    require_admin(actor)
+    if not actor.is_superuser and (target.is_staff or target.is_superuser):
+        raise PermissionDenied('Esta cuenta técnica solo puede gestionarla un superusuario.')
+
+
+@login_required
+@never_cache
+def panel(request):
+    require_admin(request.user)
+    section = request.GET.get('section', 'operators')
+    if section not in ('operators', 'blocks', 'awards'):
+        section = 'operators'
+    form = NewOperatorForm(request.POST if request.method == 'POST' else None)
+    if request.method == 'POST' and form.is_valid():
+        form.save()
+        messages.success(request, 'Operador creado.')
+        return redirect('control')
+    return render(request, 'coordination/control.html', {
+        'tab': 'admin', 'section': section, 'form': form,
+        'operators': Operator.objects.order_by('username'),
+        'blocks': Reservation.objects.filter(ended_at__isnull=True).select_related('operator', 'award'),
+        'awards': Award.objects.order_by('name')})
+
+
+@login_required
+@never_cache
+@transaction.atomic
+def edit_operator(request, pk):
+    require_admin(request.user)
+    operator = get_object_or_404(Operator.objects.select_for_update(), pk=pk)
+    require_edit(request.user, operator)
+    form = EditOperatorForm(request.POST if request.method == 'POST' else None, instance=operator)
+    if operator.pk == request.user.pk:
+        # Do not let an administrator lock themselves out or demote themselves here.
+        form.fields.pop('is_active')
+        form.fields.pop('is_coordinator')
+    if request.method == 'POST' and form.is_valid():
+        operator = form.save()
+        if not operator.is_active:
+            Reservation.objects.filter(operator=operator, ended_at__isnull=True).update(
+                ended_at=timezone.now(), released_by=request.user)
+        messages.success(request, 'Operador actualizado.')
+        return redirect('control')
+    return render(request, 'coordination/operator_form.html', {
+        'tab': 'admin', 'operator': operator, 'form': form, 'title': f'Editar operador · {operator.username}'})
+
+
+@login_required
+@never_cache
+def password(request, pk):
+    operator = get_object_or_404(Operator, pk=pk)
+    require_edit(request.user, operator)
+    form = SetPasswordForm(operator, request.POST if request.method == 'POST' else None)
+    if request.method == 'POST' and form.is_valid():
+        operator = form.save()
+        if operator.pk == request.user.pk:
+            update_session_auth_hash(request, operator)
+        messages.success(request, 'Contraseña actualizada.')
+        return redirect('control')
+    return render(request, 'coordination/operator_form.html', {
+        'tab': 'admin', 'operator': operator, 'form': form, 'title': f'Cambiar contraseña · {operator.username}'})

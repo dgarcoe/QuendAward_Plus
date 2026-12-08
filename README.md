@@ -27,7 +27,7 @@ python manage.py createsuperuser
 python manage.py runserver
 ```
 
-En PowerShell, usa `.venv\Scripts\Activate.ps1` y `$env:DJANGO_DEBUG="1"`. Abre http://127.0.0.1:8000/admin/ para crear operadores y diplomas, y http://127.0.0.1:8000/ para coordinar la actividad. No se incluyen credenciales predeterminadas. `.env` se carga por Docker Compose, no automáticamente por `manage.py`.
+En PowerShell, usa `.venv\Scripts\Activate.ps1` y `$env:DJANGO_DEBUG="1"`. Abre http://127.0.0.1:8000/admin/ para la administración técnica; usa http://127.0.0.1:8000/control/ para gestionar operadores, contraseñas y bloqueos desde las pestañas de QuendAward. No se incluyen credenciales predeterminadas. `.env` se carga por Docker Compose, no automáticamente por `manage.py`.
 
 ## Roles y bajas
 
@@ -89,7 +89,7 @@ La prueba de dos reservas simultáneas requiere PostgreSQL y se omite con SQLite
 ## Siguientes fases
 
 1. OIDC con Authentik, vinculación controlada por `(issuer, sub)`, acceso central y revocación. Existe únicamente el modelo `ExternalIdentity`; **no hay SSO implementado**.
-2. Interacción parcial con HTMX y actualización de ocupación sin recargar la página. Actualmente la actualización es manual, sin promesas de tiempo real.
+2. Valorar SSE/WebSockets si el número de usuarios exige sustituir el sondeo incremental de un segundo.
 3. Registro QSO/importación ADIF y migración de sus históricos.
 4. Chat, avisos, ampliación de estadísticas, Telegram con vinculación por código temporal y DX Cluster.
 5. Idiomas gallego/inglés, pruebas de carga, revisión de seguridad y ensayo completo de migración antes de producción.
@@ -137,3 +137,26 @@ tiempo por operador e historial reciente. No incluye el tiempo de reservas todav
 La pestaña Gestión permite crear/editar indicativos, fechas, miembros y gestores según permisos.
 No se han añadido controles ficticios para chat, anuncios, QSO, QRZ, subida de imágenes ni selección
 multilingüe; esas funciones siguen pendientes. El idioma de esta entrega es español.
+
+## Administración integrada, confirmaciones y actualización automática
+
+La pestaña **Panel de administración** abre `/control/`, dentro de la misma interfaz, con subpestañas
+Operadores, Bloqueos activos e Indicativos especiales. Los coordinadores y superusuarios pueden crear
+operadores, cambiar contraseñas y desactivar cuentas sin borrarlas. No se pueden conceder permisos
+Django (`is_staff`/`is_superuser`) desde esta pantalla. Los coordinadores no pueden editar cuentas técnicas,
+y nadie puede desactivarse o quitarse su propio rol desde este panel. `/admin/` se conserva como herramienta
+técnica independiente, pero ya no es el destino de la pestaña principal.
+
+Reservar y desbloquear requieren una confirmación con los datos de la operación. Con JavaScript aparece
+un diálogo; sin JavaScript el servidor muestra una página de confirmación antes de modificar datos.
+El servidor vuelve a validar permisos y disponibilidad al confirmar, por lo que un hueco reservado por
+otra persona mientras estaba abierto el diálogo no puede sobrescribirse.
+
+La matriz y los contadores consultan `/awards/<id>/state/` aproximadamente cada segundo mientras la pestaña
+está visible. La respuesta incluye HTML solo si cambian la ocupación, el estado del diploma o los permisos.
+Se conserva el desplazamiento horizontal y se pospone sustituir la matriz mientras hay una confirmación
+abierta. La actualización es de baja latencia mediante sondeo HTTP, no WebSockets: la demora normal es
+aproximadamente un segundo más el tiempo de respuesta del servidor. No requiere cambiar Nginx.
+Cada petición vuelve a comprobar la sesión y el acceso al diploma, con caché desactivada. Si falla la red,
+se avisa, se deshabilitan temporalmente los botones de la matriz y se reintenta con espera creciente.
+El historial y la página de estadísticas se consultan al abrirlos; no forman parte del fragmento en vivo.

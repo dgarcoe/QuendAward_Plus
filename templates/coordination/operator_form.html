@@ -1,0 +1,4 @@
+{% extends 'base.html' %}{% block content %}
+<a href="{% url 'control' %}">← Panel de administración</a><h2>{{ title }}</h2>
+<form method="post" class="account-form outlined">{% csrf_token %}{{ form.as_p }}<button>Guardar cambios</button></form>
+{% endblock %}

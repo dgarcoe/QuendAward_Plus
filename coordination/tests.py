@@ -254,3 +254,99 @@ class InterfaceTests(TestCase):
         self.assertIn('end_date', response.context['form'].errors)
         other = Award.objects.create(name='EG1OTHER')
         self.assertEqual(self.client.get(reverse('manage-award', args=[other.pk])).status_code, 403)
+
+class LiveAndControlTests(TestCase):
+    def setUp(self):
+        self.user = User.objects.create_user(username='EA1LIVE', password='live-test-1234')
+        self.other = User.objects.create_user(username='EA1OTHER')
+        self.admin = User.objects.create_user(username='EA1CONTROL', is_coordinator=True)
+        self.award = Award.objects.create(name='EG1LIVE')
+        self.client.force_login(self.user)
+
+    def test_reservation_requires_confirmation_and_rechecks_conflict(self):
+        url = reverse('reserve', args=[self.award.pk])
+        data = {'band': '20m', 'mode': 'SSB'}
+        self.assertContains(self.client.post(url, data), 'Confirmar reserva')
+        self.assertFalse(Reservation.objects.exists())
+        reserve(self.other, self.award.pk, '20m', 'SSB')
+        response = self.client.post(url, {**data, 'confirmed': '1'}, follow=True)
+        self.assertContains(response, 'ya están ocupados')
+        self.assertEqual(Reservation.objects.get().operator, self.other)
+
+    def test_release_requires_confirmation(self):
+        row = reserve(self.user, self.award.pk, '20m', 'SSB')
+        url = reverse('release', args=[row.pk])
+        self.assertContains(self.client.post(url), 'Confirmar desbloqueo')
+        row.refresh_from_db()
+        self.assertIsNone(row.ended_at)
+        self.client.post(url, {'confirmed': '1'})
+        row.refresh_from_db()
+        self.assertIsNotNone(row.ended_at)
+
+    def test_snapshot_changes_between_clients_and_sends_only_changed_html(self):
+        url = reverse('activity-state', args=[self.award.pk])
+        first = self.client.get(url).json()
+        self.assertIn('html', first)
+        same = self.client.get(url, {'revision': first['revision']}).json()
+        self.assertNotIn('html', same)
+        row = reserve(self.other, self.award.pk, '20m', 'SSB')
+        second = self.client.get(url, {'revision': first['revision']}).json()
+        self.assertNotEqual(first['revision'], second['revision'])
+        self.assertIn('EA1OTHER', second['html'])
+        self.assertNotIn('Liberar 20m SSB de EA1OTHER', second['html'])
+        release(self.other, row.pk)
+        third = self.client.get(url, {'revision': second['revision']}).json()
+        self.assertNotEqual(third['revision'], second['revision'])
+
+    def test_live_permissions_and_deactivation_are_rechecked(self):
+        self.award.is_restricted = True
+        self.award.save()
+        url = reverse('activity-state', args=[self.award.pk])
+        self.assertEqual(self.client.get(url).status_code, 403)
+        self.award.members.add(self.user)
+        self.assertEqual(self.client.get(url).status_code, 200)
+        self.award.members.remove(self.user)
+        self.assertEqual(self.client.get(url).status_code, 403)
+        User.objects.filter(pk=self.user.pk).update(is_active=False)
+        self.assertEqual(self.client.get(url).status_code, 302)
+
+    def test_native_admin_is_authorized_and_cannot_escalate_to_technical_admin(self):
+        self.assertEqual(self.client.get(reverse('control')).status_code, 403)
+        self.client.force_login(self.admin)
+        self.assertContains(self.client.get(reverse('control')), 'Bloqueos activos')
+        response = self.client.post(reverse('control'), {'username': 'ea1new', 'operator_name': 'Nuevo',
+            'password1': 'temporary-safe-pass-139', 'password2': 'temporary-safe-pass-139',
+            'is_superuser': 'on', 'is_staff': 'on'})
+        self.assertEqual(response.status_code, 302)
+        created = User.objects.get(username='EA1NEW')
+        self.assertFalse(created.is_staff)
+        self.assertFalse(created.is_superuser)
+        self.assertTrue(created.check_password('temporary-safe-pass-139'))
+
+    def test_native_admin_deactivation_preserves_history_and_protects_self(self):
+        row = reserve(self.user, self.award.pk, '20m', 'SSB')
+        self.client.force_login(self.admin)
+        self.client.post(reverse('operator-edit', args=[self.user.pk]), {'operator_name': 'Inactivo'})
+        self.user.refresh_from_db()
+        row.refresh_from_db()
+        self.assertFalse(self.user.is_active)
+        self.assertIsNotNone(row.ended_at)
+        self.client.post(reverse('operator-edit', args=[self.admin.pk]), {'operator_name': 'Admin'})
+        self.admin.refresh_from_db()
+        self.assertTrue(self.admin.is_active)
+        self.assertTrue(self.admin.is_coordinator)
+
+    def test_native_admin_cannot_edit_or_reset_technical_account(self):
+        tech = User.objects.create_superuser('EA1TECH', password='technical-test-234')
+        self.client.force_login(self.admin)
+        self.assertEqual(self.client.get(reverse('operator-edit', args=[tech.pk])).status_code, 403)
+        self.assertEqual(self.client.post(reverse('operator-password', args=[tech.pk]), {
+            'new_password1': 'another-test-pass-193', 'new_password2': 'another-test-pass-193'}).status_code, 403)
+
+    def test_native_password_reset(self):
+        self.client.force_login(self.admin)
+        response = self.client.post(reverse('operator-password', args=[self.user.pk]), {
+            'new_password1': 'another-test-pass-193', 'new_password2': 'another-test-pass-193'})
+        self.assertEqual(response.status_code, 302)
+        self.user.refresh_from_db()
+        self.assertTrue(self.user.check_password('another-test-pass-193'))
