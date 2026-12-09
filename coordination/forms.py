@@ -2,6 +2,7 @@ from django import forms
 from django.contrib.auth.forms import AuthenticationForm
 from .models import BANDS, MODES, BAND_MODES, AwardImage
 from .award_media import MAX_IMAGE_BYTES, validate_image
+from .adif import MAX_ADIF_BYTES
 
 class CallsignAuthenticationForm(AuthenticationForm):
     username = forms.CharField(label="Indicativo", max_length=150)
@@ -111,3 +112,12 @@ class AwardForm(forms.ModelForm):
             if not any(mode in BAND_MODES[band] for band in bands for mode in modes):
                 raise forms.ValidationError('Selecciona al menos una combinación compatible de banda y modo.')
         return data
+
+
+class ADIFUploadForm(forms.Form):
+    file = forms.FileField(label='Archivo ADIF', help_text='Máximo 10 MB (.adi, .adif)', widget=forms.FileInput(attrs={'accept': '.adi,.adif,text/plain'}))
+
+    def clean_file(self):
+        file = self.cleaned_data['file']
+        if file.size > MAX_ADIF_BYTES: raise forms.ValidationError('El archivo no puede superar 10 MB.')
+        return file

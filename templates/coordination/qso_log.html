@@ -1,0 +1,5 @@
+{% extends 'base.html' %}{% block content %}{% include 'coordination/selector.html' %}
+<h2 class="section-heading">📒 Libro de QSOs</h2><div class="metrics"><div><span>QSOs registrados</span><strong>{{ qso_count }}</strong></div></div>
+<details class="outlined" open><summary>Importar archivo ADIF</summary><form method="post" enctype="multipart/form-data" class="account-form">{% csrf_token %}{{ form.as_p }}<button>Importar QSOs</button></form></details>
+{% if result %}<div class="notice success">{{ result.inserted }} QSOs importados; {{ result.duplicates }} duplicados ignorados.</div>{% endif %}<p><a class="secondary" href="{% url 'qso-export' award.pk %}">Descargar ADIF</a></p>
+<div class="table-scroll"><table class="history-table"><thead><tr><th>Fecha</th><th>Hora</th><th>Indicativo</th><th>Banda</th><th>Modo</th><th>Operador</th></tr></thead><tbody>{% for qso in qsos %}<tr><td>{{ qso.qso_date }}</td><td>{{ qso.time_on }}</td><td>{{ qso.call }}</td><td>{{ qso.band }}</td><td>{{ qso.mode }}</td><td>{{ qso.operator.username }}</td></tr>{% empty %}<tr><td colspan="6">Todavía no hay QSOs registrados.</td></tr>{% endfor %}</tbody></table></div>{% endblock %}

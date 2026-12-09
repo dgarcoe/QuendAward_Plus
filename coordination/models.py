@@ -151,3 +151,26 @@ class DXSpot(models.Model):
 
     class Meta:
         ordering = ['-created_at', '-pk']
+
+
+class QSO(models.Model):
+    award = models.ForeignKey(Award, on_delete=models.PROTECT, related_name='qsos')
+    operator = models.ForeignKey(Operator, on_delete=models.PROTECT, related_name='qsos')
+    call = models.CharField(max_length=20)
+    band = models.CharField(max_length=10)
+    mode = models.CharField(max_length=20)
+    qso_date = models.DateField()
+    time_on = models.TimeField()
+    frequency = models.DecimalField(max_digits=10, decimal_places=5, null=True, blank=True)
+    rst_sent = models.CharField(max_length=10, blank=True)
+    rst_rcvd = models.CharField(max_length=10, blank=True)
+    name = models.CharField(max_length=120, blank=True)
+    qth = models.CharField(max_length=120, blank=True)
+    gridsquare = models.CharField(max_length=20, blank=True)
+    comment = models.CharField(max_length=255, blank=True)
+    batch_id = models.UUIDField()
+    created_at = models.DateTimeField(default=timezone.now)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=['award', 'operator', 'call', 'qso_date', 'time_on', 'band', 'mode'], name='unique_qso_import')]
+        ordering = ['-qso_date', '-time_on', '-pk']

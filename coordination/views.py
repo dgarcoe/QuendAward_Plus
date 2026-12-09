@@ -10,8 +10,8 @@ from django.urls import reverse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_POST
-from .forms import CallsignAuthenticationForm, ReservationForm, AwardForm
-from .models import Award, AwardImage, Operator, Reservation, BANDS, MODES, BAND_MODES
+from .forms import CallsignAuthenticationForm, ReservationForm, AwardForm, ADIFUploadForm
+from .models import Award, AwardImage, Operator, Reservation, QSO, BANDS, MODES, BAND_MODES
 from .services import can_manage, can_release, is_admin, release, release_own, require_access, reserve
 
 class OperatorLoginView(LoginView):
@@ -95,6 +95,36 @@ def statistics(request, pk):
     context.update({'award': award, 'awards': visible_awards(request.user), 'tab': 'stats',
                     'section': section, 'history': rows[:20], 'can_manage': can_manage(request.user, award)})
     return render(request, 'coordination/statistics.html', context)
+
+
+@login_required
+@never_cache
+def qso_log(request, pk):
+    award = get_object_or_404(Award, pk=pk)
+    require_access(request.user, award)
+    form = ADIFUploadForm(request.FILES or None)
+    result = None
+    if request.method == 'POST' and form.is_valid():
+        from .adif import parse
+        import uuid
+        batch = uuid.uuid4(); parsed = list(parse(form.cleaned_data['file'].read().decode('utf-8', errors='replace'))); created = 0
+        for item in parsed:
+            item.update(award=award, operator=request.user, batch_id=batch)
+            try: QSO.objects.create(**item); created += 1
+            except Exception: pass
+        result = {'inserted': created, 'duplicates': len(parsed) - created}; form = ADIFUploadForm()
+    qsos = QSO.objects.filter(award=award).select_related('operator')[:100]
+    return render(request, 'coordination/qso_log.html', {'award': award, 'awards': visible_awards(request.user), 'tab': 'qso', 'form': form, 'qsos': qsos, 'result': result, 'qso_count': QSO.objects.filter(award=award).count()})
+
+
+@login_required
+def qso_export(request, pk):
+    award = get_object_or_404(Award, pk=pk); require_access(request.user, award)
+    from django.http import HttpResponse
+    from .adif import export
+    response = HttpResponse(export(QSO.objects.filter(award=award)), content_type='application/adif')
+    response['Content-Disposition'] = f'attachment; filename="{award.name}-qsos.adif"'
+    return response
 
 
 @login_required
