@@ -1,6 +1,7 @@
 from django import forms
 from django.contrib.auth.forms import AuthenticationForm
-from .models import BANDS, MODES, BAND_MODES
+from .models import BANDS, MODES, BAND_MODES, AwardImage
+from .award_media import MAX_IMAGE_BYTES, validate_image
 
 class CallsignAuthenticationForm(AuthenticationForm):
     username = forms.CharField(label="Indicativo", max_length=150)
@@ -27,21 +28,26 @@ class ReservationForm(forms.Form):
 
 
 class AwardForm(forms.ModelForm):
-    allowed_bands = forms.MultipleChoiceField(choices=(), required=False, widget=forms.SelectMultiple)
-    allowed_modes = forms.MultipleChoiceField(choices=(), required=False, widget=forms.SelectMultiple)
+    allowed_bands = forms.MultipleChoiceField(label='Bandas permitidas', choices=(), required=False, widget=forms.CheckboxSelectMultiple)
+    allowed_modes = forms.MultipleChoiceField(label='Modos permitidos', choices=(), required=False, widget=forms.CheckboxSelectMultiple)
+    image = forms.FileField(label='Imagen del indicativo especial', required=False,
+        help_text='JPG, PNG o GIF. Máximo 5 MB y 20 megapíxeles. Al subir otra imagen se sustituye la actual.',
+        widget=forms.FileInput(attrs={'accept': 'image/jpeg,image/png,image/gif'}))
+    remove_image = forms.BooleanField(label='Quitar la imagen actual', required=False)
     class Meta:
         from .models import Award
         model = Award
-        fields = ['name', 'description', 'start_date', 'end_date', 'is_active', 'is_restricted', 'allowed_bands', 'allowed_modes', 'managers', 'members']
+        fields = ['name', 'description', 'start_date', 'end_date', 'qrz_link', 'image', 'remove_image', 'is_active', 'is_restricted', 'allowed_bands', 'allowed_modes', 'managers', 'members']
         labels = {'name': 'Nombre del indicativo especial', 'description': 'Descripción',
                   'start_date': 'Fecha de inicio', 'end_date': 'Fecha de fin',
                   'is_active': 'Activo', 'is_restricted': 'Acceso restringido',
                   'allowed_bands': 'Bandas permitidas', 'allowed_modes': 'Modos permitidos',
+                  'qrz_link': 'Enlace a la página QRZ',
                   'managers': 'Gestores', 'members': 'Operadores autorizados'}
         widgets = {'description': forms.Textarea(attrs={'rows': 4}),
                    'start_date': forms.DateInput(attrs={'type': 'date'}, format='%Y-%m-%d'),
                    'end_date': forms.DateInput(attrs={'type': 'date'}, format='%Y-%m-%d'),
-                   'allowed_bands': forms.SelectMultiple(), 'allowed_modes': forms.SelectMultiple()}
+                   'qrz_link': forms.URLInput(attrs={'placeholder': 'https://www.qrz.com/db/INDICATIVO'})}
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -50,8 +56,28 @@ class AwardForm(forms.ModelForm):
         if self.instance and self.instance.pk and not self.is_bound:
             self.initial['allowed_bands'] = self.instance.allowed_bands or []
             self.initial['allowed_modes'] = self.instance.allowed_modes or []
-        self.fields['allowed_bands'].help_text = 'Si no seleccionas ninguna, se permiten todas las bandas compatibles.'
-        self.fields['allowed_modes'].help_text = 'Si no seleccionas ninguno, se permiten todos los modos compatibles.'
+        self.fields['allowed_bands'].help_text = 'Sin casillas marcadas: todas las bandas. Marca solo las que quieras permitir.'
+        self.fields['allowed_modes'].help_text = 'Sin casillas marcadas: todos los modos. Se respetan las combinaciones compatibles con cada banda.'
+        self.has_image = bool(self.instance.pk and AwardImage.objects.filter(award_id=self.instance.pk).exists())
+        if not self.has_image:
+            self.fields.pop('remove_image')
+
+    def clean_image(self):
+        upload = self.cleaned_data.get('image')
+        if upload:
+            if upload.size > MAX_IMAGE_BYTES:
+                raise forms.ValidationError('La imagen debe ocupar como máximo 5 MB.')
+            self.image_bytes = upload.read(MAX_IMAGE_BYTES + 1)
+            self.image_type = validate_image(self.image_bytes)
+        return upload
+
+    def _save_m2m(self):
+        super()._save_m2m()
+        if self.cleaned_data.get('remove_image'):
+            AwardImage.objects.filter(award=self.instance).delete()
+        elif self.cleaned_data.get('image'):
+            AwardImage.objects.update_or_create(award=self.instance,
+                defaults={'data': self.image_bytes, 'content_type': self.image_type})
 
     def clean_allowed_bands(self):
         return self.cleaned_data.get('allowed_bands') or []
@@ -63,4 +89,10 @@ class AwardForm(forms.ModelForm):
         data = super().clean()
         if data.get('start_date') and data.get('end_date') and data['end_date'] < data['start_date']:
             self.add_error('end_date', 'La fecha de fin debe ser posterior o igual a la de inicio.')
+        if data.get('image') and data.get('remove_image'):
+            self.add_error('remove_image', 'Elige entre sustituir la imagen o quitarla.')
+        if 'allowed_bands' in data and 'allowed_modes' in data:
+            bands, modes = data['allowed_bands'] or BANDS, data['allowed_modes'] or MODES
+            if not any(mode in BAND_MODES[band] for band in bands for mode in modes):
+                raise forms.ValidationError('Selecciona al menos una combinación compatible de banda y modo.')
         return data

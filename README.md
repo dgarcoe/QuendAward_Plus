@@ -34,7 +34,7 @@ En PowerShell, usa `.venv\Scripts\Activate.ps1` y `$env:DJANGO_DEBUG="1"`. Abre 
 ## Roles y bajas
 
 - Operador: reserva en diplomas abiertos o en aquellos en los que sea miembro.
-- Gestor de diploma: accede a ese diploma y libera reservas de otros operadores. Puede editar los datos y miembros de su diploma desde la pestaña de gestión. Solo un coordinador global puede asignar gestores.
+- Gestor de diploma: accede a ese diploma y edita sus datos, imagen, enlace QRZ, bandas/modos y miembros desde la pestaña de gestión. **No puede liberar reservas ajenas**. Solo un coordinador global puede asignar gestores.
 - Coordinador global (`is_coordinator`): acceso operativo a todos los diplomas; no concede acceso al panel Django.
 - Administrador técnico: superusuario Django; crea cuentas y configura diplomas y permisos.
 
@@ -130,13 +130,22 @@ puedes revertir restaurando el location previo y recargando Nginx.
 La interfaz sigue el diseño oscuro de QuendAward: cabecera amplia, pestañas, selector de indicativo,
 matriz de 15 bandas por 6 modos, estados libre/ocupado/no disponible y métricas de ocupación.
 El acceso abre el primer indicativo disponible. Cada casilla libre reserva mediante POST con CSRF;
-las casillas ocupadas muestran el operador y permiten liberar al propietario o gestor autorizado.
+las casillas ocupadas muestran el operador y permiten liberar solo al propietario o a un administrador global (coordinador o superusuario).
 La información del diploma es desplegable. La reserva se hace directamente desde la matriz; se ha retirado el formulario alternativo y el bloque de últimas operaciones finalizadas de esta pantalla. La matriz muestra todas las columnas dentro del ancho del móvil.
 
 La pestaña Estadísticas muestra activaciones **finalizadas**, tiempo total, duración media,
 tiempo por operador e historial reciente. No incluye el tiempo de reservas todavía abiertas.
 La pestaña Gestión permite crear/editar indicativos, fechas, miembros, gestores y las bandas/modos permitidos según permisos. Una selección vacía significa todos; además se aplica la compatibilidad operativa de banda/modo del proyecto. Las casillas no permitidas aparecen deshabilitadas y el servidor vuelve a validar la combinación al reservar.
-No se han añadido controles ficticios para chat, QSO, QRZ, subida de imágenes ni selección
+
+Las bandas y modos se eligen con casillas, también en móvil. Cambiar esa selección no finaliza reservas abiertas: siguen visibles hasta que las libere su propietario o un administrador. No se admiten nuevas reservas en las combinaciones deshabilitadas.
+
+Cada indicativo admite un enlace HTTP(S) de QRZ y una imagen JPG, PNG o GIF (hasta 5 MB y 20 megapíxeles). La imagen se puede añadir, sustituir o quitar desde Gestión y aparece en la información del indicativo. Se valida el contenido real del archivo; su consulta exige sesión y acceso al indicativo. Se almacena en una tabla separada de PostgreSQL, incluida en sus copias de seguridad y sin cargar los binarios en la matriz que se actualiza cada segundo. No necesita volúmenes ni reglas de Nginx adicionales.
+
+La migración `0006` añade el enlace QRZ y las imágenes. Aplica la secuencia de actualización con `manage.py migrate` antes de levantar la nueva versión. El importador para destino vacío también conserva `qrz_link` e `image_data` cuando existen en el origen; valida las imágenes y detecta su tipo real, sin modificar la copia fuente. Una imagen corrupta o un QRZ inválido cancela la importación completa con error, sin descartar datos silenciosamente.
+
+La revisión de equivalencia y sus diferencias intencionadas están documentadas en [docs/revision-fases-1-2.md](docs/revision-fases-1-2.md).
+
+No se han añadido controles ficticios para chat, QSO ni selección
 multilingüe; esas funciones siguen pendientes. El idioma de esta entrega es español.
 
 ## Administración integrada, confirmaciones y actualización automática

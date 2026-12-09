@@ -1,1 +1,13 @@
-{% extends 'base.html' %}{% block title %}{{ award.name }} · QuendAward{% endblock %}{% block content %}{% include 'coordination/selector.html' %}<details class="outlined award-info"><summary>ℹ️ Información del indicativo especial</summary><div><h2>{{ award.name }}</h2><p>{{ award.description|default:'Sin descripción.'|linebreaksbr }}</p><p>{% if award.start_date %}Desde {{ award.start_date|date:'d/m/Y' }}{% endif %} {% if award.end_date %}Hasta {{ award.end_date|date:'d/m/Y' }}{% endif %}</p></div></details><div class="matrix-toolbar"><span>Selecciona una casilla libre para reservar.</span><a class="secondary" href="{% url 'award' award.pk %}">↻ Actualizar</a></div><div id="live-matrix" data-live-url="{% url 'activity-state' award.pk %}">{% include 'coordination/live_matrix.html' %}</div><p class="muted small"><span id="live-status" role="status" aria-live="polite">Conectando la actualización automática…</span></p>{% endblock %}
+{% extends 'base.html' %}{% block title %}{{ award.name }} · QuendAward{% endblock %}
+{% block content %}
+{% include 'coordination/selector.html' %}
+<details class="outlined award-info"><summary>ℹ️ Información del indicativo especial</summary><div class="award-presentation">
+{% if has_image %}<img class="award-picture" src="{% url 'award-image' award.pk %}" alt="Imagen de {{ award.name }}" loading="lazy">{% endif %}
+<div><h2>{{ award.name }}</h2><p>{{ award.description|default:'Sin descripción.'|linebreaksbr }}</p><p>{% if award.start_date %}Desde {{ award.start_date|date:'d/m/Y' }}{% endif %} {% if award.end_date %}Hasta {{ award.end_date|date:'d/m/Y' }}{% endif %}</p>
+{% if award.qrz_link %}<a class="secondary" href="{{ award.qrz_link }}" target="_blank" rel="noopener noreferrer">Ver en QRZ ↗</a>{% endif %}
+<p class="muted small">Bandas: {% if award.allowed_bands %}{{ award.allowed_bands|join:', ' }}{% else %}todas{% endif %}<br>Modos: {% if award.allowed_modes %}{{ award.allowed_modes|join:', ' }}{% else %}todos{% endif %}</p></div>
+</div></details>
+<div class="matrix-toolbar"><span>Selecciona una casilla libre para reservar.</span><a class="secondary" href="{% url 'award' award.pk %}">↻ Actualizar</a></div>
+<div id="live-matrix" data-live-url="{% url 'activity-state' award.pk %}">{% include 'coordination/live_matrix.html' %}</div>
+<p class="muted small"><span id="live-status" role="status" aria-live="polite">Conectando la actualización automática…</span></p>
+{% endblock %}

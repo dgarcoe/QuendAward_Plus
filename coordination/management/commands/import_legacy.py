@@ -5,7 +5,8 @@ from pathlib import Path
 from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 from django.utils.dateparse import parse_date, parse_datetime
-from coordination.models import Operator, Award, Reservation, Announcement, AnnouncementRead
+from coordination.models import Operator, Award, AwardImage, Reservation, Announcement, AnnouncementRead
+from coordination.award_media import validate_image
 
 
 def timestamp(value):
@@ -63,8 +64,13 @@ class Command(BaseCommand):
             award = Award(name=row["name"], description=row["description"] or "", legacy_id=row["id"],
                 is_active=bool(row["is_active"]), is_restricted=bool(row["is_restricted"]),
                 start_date=date(row["start_date"]), end_date=date(row["end_date"]))
+            if 'qrz_link' in row.keys():
+                award.qrz_link = row['qrz_link'] or ''
             award.full_clean()
             award.save()
+            if 'image_data' in row.keys() and row['image_data']:
+                content_type = validate_image(row['image_data'])
+                AwardImage.objects.create(award=award, data=row['image_data'], content_type=content_type)
             awards[row["id"]] = award
         for table, field in [("award_members", "members"), ("award_managers", "managers")]:
             for row in conn.execute(f"SELECT * FROM {table}"):

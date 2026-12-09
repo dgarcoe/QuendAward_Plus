@@ -4,6 +4,14 @@ from django.utils import timezone
 from .models import Award, Operator, Reservation, BAND_MODES
 
 
+def is_admin(user):
+    return user.is_authenticated and user.is_active and (user.is_superuser or user.is_coordinator)
+
+
+def can_release(user, reservation):
+    return user.is_authenticated and user.is_active and (user.pk == reservation.operator_id or is_admin(user))
+
+
 def can_access(user, award):
     return user.is_authenticated and user.is_active and ((user.is_superuser or user.is_coordinator) or not award.is_restricted
         or award.members.filter(pk=user.pk).exists() or award.managers.filter(pk=user.pk).exists())
@@ -46,7 +54,7 @@ def release(user, reservation_id):
     user = Operator.objects.select_for_update().get(pk=user.pk)
     row = Reservation.objects.get(pk=reservation_id)
     award = Award.objects.select_for_update().get(pk=row.award_id)
-    if not user.is_active or not (user.pk == row.operator_id or can_manage(user, award)):
+    if not can_release(user, row):
         raise PermissionDenied("No puedes liberar esta reserva.")
     # Conditional update is idempotent and keeps the original audit information.
     Reservation.objects.filter(pk=row.pk, ended_at__isnull=True).update(ended_at=timezone.now(), released_by=user)

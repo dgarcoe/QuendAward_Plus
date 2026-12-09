@@ -4,13 +4,15 @@ from django.contrib.auth.decorators import login_required
 from django.contrib.auth.views import LoginView
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db.models import Q
+from django.db import transaction
+from django.http import HttpResponse
 from django.urls import reverse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_POST
 from .forms import CallsignAuthenticationForm, ReservationForm, AwardForm
-from .models import Award, Reservation, BANDS, MODES, BAND_MODES
-from .services import can_manage, release, release_own, require_access, reserve
+from .models import Award, AwardImage, Operator, Reservation, BANDS, MODES, BAND_MODES
+from .services import can_manage, can_release, is_admin, release, release_own, require_access, reserve
 
 class OperatorLoginView(LoginView):
     template_name = "registration/login.html"
@@ -48,11 +50,11 @@ def activity_context(request, award):
     slots = {(row.band, row.mode): row for row in rows}
     matrix = [{'band': band, 'cells': [{'band': band, 'mode': mode, 'enabled': award.allows(band, mode) and mode in BAND_MODES[band],
                 'reservation': slots.get((band, mode))} for mode in MODES]} for band in reversed(BANDS)]
-    history = Reservation.objects.filter(award=award, ended_at__isnull=False).select_related('operator', 'released_by')[:20]
     return {'award': award, 'awards': visible_awards(request.user),
         'reservations': rows, 'matrix': matrix, 'modes': MODES, 'tab': 'activity',
         'operator_count': len({row.operator_id for row in rows}), 'band_count': len({row.band for row in rows}),
-        'history': history, 'form': ReservationForm(award=award), 'can_manage': can_manage(request.user, award)}
+        'has_image': AwardImage.objects.filter(award=award).exists(),
+        'can_release_others': is_admin(request.user), 'can_manage': can_manage(request.user, award)}
 
 
 @login_required
@@ -66,7 +68,7 @@ def activity_state(request, pk):
     require_access(request.user, award)
     context = activity_context(request, award)
     rows = context['reservations']
-    signature = [award.name, award.is_active, award.allowed_bands, award.allowed_modes, context['can_manage'],
+    signature = [award.name, award.is_active, award.allowed_bands, award.allowed_modes, context['can_release_others'],
                  [(row.pk, row.band, row.mode, row.operator_id, row.operator.username) for row in rows]]
     revision = hashlib.sha256(json.dumps(signature).encode()).hexdigest()
     if request.GET.get('revision') == revision:
@@ -94,12 +96,16 @@ def statistics(request, pk):
 
 @login_required
 @never_cache
+@transaction.atomic
 def manage_awards(request, pk=None):
-    global_admin = request.user.is_superuser or request.user.is_coordinator
-    award = get_object_or_404(Award, pk=pk) if pk else None
+    if request.method == 'POST':
+        request.user = Operator.objects.select_for_update().get(pk=request.user.pk)
+    global_admin = is_admin(request.user)
+    awards_query = Award.objects.select_for_update() if request.method == 'POST' else Award.objects.all()
+    award = get_object_or_404(awards_query, pk=pk) if pk else None
     if not global_admin and (award is None or not can_manage(request.user, award)):
         raise PermissionDenied
-    form = AwardForm(request.POST or None, instance=award)
+    form = AwardForm(request.POST if request.method == 'POST' else None, request.FILES or None, instance=award)
     if not global_admin:
         # Only global coordinators can appoint managers, including themselves.
         form.fields.pop('managers')
@@ -109,7 +115,18 @@ def manage_awards(request, pk=None):
         return redirect('manage-award', pk=award.pk)
     awards = Award.objects.all() if global_admin else request.user.managed_awards.all()
     return render(request, 'coordination/manage.html', {'award': award, 'awards': awards.order_by('name'),
-        'form': form, 'tab': 'manage', 'global_admin': global_admin, 'can_manage': bool(award)})
+        'form': form, 'tab': 'manage', 'global_admin': global_admin, 'can_manage': bool(award), 'has_image': form.has_image})
+
+
+@login_required
+@never_cache
+def award_image(request, pk):
+    award = get_object_or_404(Award, pk=pk)
+    require_access(request.user, award)
+    picture = get_object_or_404(AwardImage, award=award)
+    response = HttpResponse(bytes(picture.data), content_type=picture.content_type)
+    response['X-Content-Type-Options'] = 'nosniff'
+    return response
 
 
 @login_required
@@ -137,7 +154,7 @@ def reserve_view(request, pk):
 @require_POST
 def release_view(request, pk):
     row = get_object_or_404(Reservation, pk=pk)
-    if not (row.operator_id == request.user.pk or can_manage(request.user, row.award)):
+    if not can_release(request.user, row):
         raise PermissionDenied
     if request.POST.get('confirmed') != '1':
         return render(request, 'coordination/confirm.html', {

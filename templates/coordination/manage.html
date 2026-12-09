@@ -1,1 +1,29 @@
-{% extends 'base.html' %}{% block content %}<h2 class="section-heading">🏆 Gestión de indicativos especiales</h2><div class="notice info">Crea y gestiona indicativos especiales. Los operadores pueden seleccionar en qué indicativo quieren trabajar.</div><h2>{% if award %}Editar {{ award.name }}{% else %}Crear nuevo indicativo especial{% endif %}</h2><form class="management-form" method="post">{% csrf_token %}{{ form.non_field_errors }}<div class="form-grid">{% for field in form %}<div class="field {% if field.name == 'start_date' or field.name == 'end_date' or field.name == 'is_active' or field.name == 'is_restricted' %}half{% endif %}">{{ field.label_tag }}{{ field }}{{ field.errors }}{% if field.help_text %}<p class="muted">{{ field.help_text }}</p>{% endif %}{% if field.name == 'members' or field.name == 'managers' or field.name == 'allowed_bands' or field.name == 'allowed_modes' %}<p class="muted small">Mantén Ctrl (Windows) o Cmd (Mac) para seleccionar varios.</p>{% endif %}</div>{% endfor %}</div><button>{% if award %}Guardar cambios{% else %}Crear indicativo especial{% endif %}</button>{% if award and global_admin %}<a class="secondary" href="{% url 'manage-awards' %}">Crear otro indicativo</a>{% endif %}</form><hr><h2>Indicativos existentes</h2><div class="award-list">{% for item in awards %}<a class="outlined award-card" href="{% url 'manage-award' item.pk %}"><strong>{{ item.name }}</strong><span>{% if item.is_active %}Activo{% else %}Inactivo{% endif %} · {% if item.allowed_bands %}{{ item.allowed_bands|length }} bandas{% else %}todas las bandas{% endif %} · {% if item.allowed_modes %}{{ item.allowed_modes|length }} modos{% else %}todos los modos{% endif %} · Editar →</span></a>{% empty %}<p>No hay indicativos creados.</p>{% endfor %}</div>{% endblock %}
+{% extends 'base.html' %}
+{% block content %}
+<h2 class="section-heading">🏆 Gestión de indicativos especiales</h2>
+<div class="notice info">Configura la información, las bandas y modos y el acceso de los operadores al indicativo.</div>
+<h2>{% if award %}Editar {{ award.name }}{% else %}Crear nuevo indicativo especial{% endif %}</h2>
+{% if has_image %}<figure class="award-image-preview"><img src="{% url 'award-image' award.pk %}" alt="Imagen actual de {{ award.name }}"><figcaption class="muted small">Imagen actual</figcaption></figure>{% endif %}
+<form class="management-form" method="post" enctype="multipart/form-data">
+{% csrf_token %}{{ form.non_field_errors }}
+<div class="form-grid">
+{% for field in form %}
+{% if field.name == 'allowed_bands' or field.name == 'allowed_modes' %}
+<fieldset class="field choice-group"><legend>{{ field.label }}</legend>{{ field }}{{ field.errors }}<p class="muted small">{{ field.help_text }}</p></fieldset>
+{% else %}
+<div class="field {% if field.name == 'start_date' or field.name == 'end_date' or field.name == 'is_active' or field.name == 'is_restricted' %}half{% endif %}">
+{{ field.label_tag }}{{ field }}{{ field.errors }}
+{% if field.help_text %}<p class="muted small">{{ field.help_text }}</p>{% endif %}
+{% if field.name == 'members' or field.name == 'managers' %}<p class="muted small">Mantén Ctrl (Windows) o Cmd (Mac) para seleccionar varios.</p>{% endif %}
+</div>
+{% endif %}
+{% endfor %}
+</div>
+<button>{% if award %}Guardar cambios{% else %}Crear indicativo especial{% endif %}</button>
+{% if award %}<a class="secondary" href="{% url 'award' award.pk %}">Ver panel de actividad</a>{% endif %}
+{% if award and global_admin %}<a class="secondary" href="{% url 'manage-awards' %}">Crear otro indicativo</a>{% endif %}
+</form>
+<hr><h2>Indicativos existentes</h2><div class="award-list">
+{% for item in awards %}<a class="outlined award-card" href="{% url 'manage-award' item.pk %}"><strong>{{ item.name }}</strong><span>{% if item.is_active %}Activo{% else %}Inactivo{% endif %} · {% if item.allowed_bands %}{{ item.allowed_bands|length }} bandas{% else %}todas las bandas{% endif %} · {% if item.allowed_modes %}{{ item.allowed_modes|length }} modos{% else %}todos los modos{% endif %} · Editar →</span></a>{% empty %}<p>No hay indicativos creados.</p>{% endfor %}
+</div>
+{% endblock %}

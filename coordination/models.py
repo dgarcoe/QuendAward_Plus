@@ -3,6 +3,8 @@ from django.db import models
 from django.utils import timezone
 from django.db.models import Q
 from django.db.models.functions import Upper
+from .award_media import validate_qrz_link
+from django.core.exceptions import ValidationError
 
 BANDS = ["160m", "80m", "60m", "40m", "30m", "20m", "17m", "15m", "12m", "10m", "8m", "6m", "2m", "70cm", "SAT"]
 MODES = ["SSB", "CW", "FM", "FT8", "FT4", "RTTY"]
@@ -14,6 +16,16 @@ for b in ["60m", "30m"]:
     BAND_MODES[b] = ["CW", "FT8", "FT4", "RTTY"]
 BAND_MODES["8m"] = ["SSB", "CW", "FT8", "FT4"]
 BAND_MODES["SAT"] = ["SSB", "CW", "FM"]
+
+
+def validate_bands(value):
+    if not isinstance(value, list) or any(b not in BANDS for b in value):
+        raise ValidationError('Selecciona bandas válidas.')
+
+
+def validate_modes(value):
+    if not isinstance(value, list) or any(m not in MODES for m in value):
+        raise ValidationError('Selecciona modos válidos.')
 
 class Operator(AbstractUser):
     """Stable numeric identity; username is the operator's callsign."""
@@ -42,12 +54,13 @@ class ExternalIdentity(models.Model):
 class Award(models.Model):
     name = models.CharField(max_length=120, unique=True)
     description = models.TextField(blank=True)
+    qrz_link = models.URLField(max_length=500, blank=True, validators=[validate_qrz_link])
     start_date = models.DateField(null=True, blank=True)
     end_date = models.DateField(null=True, blank=True)
     is_active = models.BooleanField(default=True)
     is_restricted = models.BooleanField(default=False)
-    allowed_bands = models.JSONField(default=list, blank=True)
-    allowed_modes = models.JSONField(default=list, blank=True)
+    allowed_bands = models.JSONField(default=list, blank=True, validators=[validate_bands])
+    allowed_modes = models.JSONField(default=list, blank=True, validators=[validate_modes])
     legacy_id = models.PositiveIntegerField(null=True, blank=True, unique=True, editable=False)
     members = models.ManyToManyField(Operator, related_name="member_awards", blank=True)
     managers = models.ManyToManyField(Operator, related_name="managed_awards", blank=True)
@@ -57,6 +70,14 @@ class Award(models.Model):
 
     def allows(self, band, mode):
         return band in (self.allowed_bands or BANDS) and mode in (self.allowed_modes or MODES)
+
+
+class AwardImage(models.Model):
+    # Keep binary data out of award lists and the one-second activity polling.
+    award = models.OneToOneField(Award, on_delete=models.CASCADE, related_name='picture')
+    data = models.BinaryField()
+    content_type = models.CharField(max_length=30)
+
 
 class Reservation(models.Model):
     award = models.ForeignKey(Award, on_delete=models.PROTECT)

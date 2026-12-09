@@ -89,11 +89,15 @@ class CoordinationTests(TestCase):
         self.award.members.add(self.user)
         reserve(self.user, self.award.pk, "20m", "SSB")
 
-    def test_manager_can_release_other_operator(self):
+    def test_only_admin_can_release_other_operator(self):
         row = reserve(self.user, self.award.pk, "20m", "SSB")
         with self.assertRaises(PermissionDenied):
             release(self.other, row.pk)
         self.award.managers.add(self.other)
+        with self.assertRaises(PermissionDenied):
+            release(self.other, row.pk)
+        self.other.is_coordinator = True
+        self.other.save()
         release(self.other, row.pk)
         row.refresh_from_db()
         self.assertEqual(row.released_by, self.other)
@@ -223,6 +227,33 @@ class ImportTests(TestCase):
         self.assertEqual(Award.objects.get().members.get(), user)
         with self.assertRaises(CommandError):
             call_command("import_legacy", str(self.path), apply=True)
+
+    def test_import_award_image_and_qrz_preserves_source(self):
+        from .models import AwardImage
+        from .test_award_details import image_bytes
+        data = image_bytes()
+        with sqlite3.connect(self.path) as conn:
+            conn.execute('ALTER TABLE awards ADD COLUMN qrz_link TEXT')
+            conn.execute('ALTER TABLE awards ADD COLUMN image_data BLOB')
+            conn.execute('ALTER TABLE awards ADD COLUMN image_type TEXT')
+            conn.execute('UPDATE awards SET qrz_link=?, image_data=?, image_type=?',
+                         ('https://www.qrz.com/db/EG1TEST', data, 'wrong-client-type'))
+        original = self.path.read_bytes()
+        call_command('import_legacy', str(self.path))
+        self.assertFalse(AwardImage.objects.exists())
+        call_command('import_legacy', str(self.path), apply=True)
+        self.assertEqual(self.path.read_bytes(), original)
+        self.assertEqual(Award.objects.get().qrz_link, 'https://www.qrz.com/db/EG1TEST')
+        self.assertEqual(bytes(AwardImage.objects.get().data), data)
+        self.assertEqual(AwardImage.objects.get().content_type, 'image/png')
+
+    def test_corrupt_legacy_image_rolls_back(self):
+        with sqlite3.connect(self.path) as conn:
+            conn.execute('ALTER TABLE awards ADD COLUMN image_data BLOB')
+            conn.execute('UPDATE awards SET image_data=?', (b'not-an-image',))
+        with self.assertRaises(CommandError):
+            call_command('import_legacy', str(self.path), apply=True)
+        self.assertFalse(User.objects.exists())
 
     def test_import_announcements_reads_and_rollback(self):
         from .models import Announcement, AnnouncementRead

@@ -3,6 +3,7 @@ from django.contrib.auth.admin import UserAdmin
 from django.contrib.auth.forms import UserChangeForm, AdminUserCreationForm
 from django.utils import timezone
 from .models import Operator, Award, Reservation, ExternalIdentity
+from .forms import AwardForm
 
 class OperatorCreationForm(AdminUserCreationForm):
     class Meta(AdminUserCreationForm.Meta):
@@ -41,6 +42,7 @@ class OperatorAdmin(UserAdmin):
 
 @admin.register(Award)
 class AwardAdmin(admin.ModelAdmin):
+    form = AwardForm
     list_display = ("name", "is_active", "is_restricted")
     filter_horizontal = ("members", "managers")
 
