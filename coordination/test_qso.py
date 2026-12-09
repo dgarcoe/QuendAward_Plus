@@ -50,3 +50,12 @@ class QSOTests(TestCase):
         self.assertNotEqual(cells['SSB']['color'], cells['FT8']['color'])
         self.assertEqual(response.context['matrix_max'], 2)
         self.assertNotContains(response, 'linear-gradient(90deg')
+
+    def test_dxcc_bars_are_scaled_to_largest_entity(self):
+        for index, call in enumerate(('EA1AAA', 'EA2BBB', 'DL1AAA')):
+            QSO.objects.create(award=self.award, operator=self.user, call=call, band='20m', mode='SSB',
+                qso_date=date(2026, 12, 9), time_on=time(13, index), batch_id=uuid.uuid4())
+        response = self.client.get(self.url, {'section': 'dxcc'})
+        self.assertEqual(response.context['dxcc'][0]['entity'], 'Spain')
+        self.assertEqual(response.context['dxcc'][0]['percent'], 100)
+        self.assertEqual(response.context['dxcc'][1]['percent'], 50)

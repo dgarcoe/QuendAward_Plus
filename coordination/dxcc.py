@@ -19,6 +19,12 @@ ENTITIES = {
     'SV': 'Greece', 'SY': 'Greece', 'SZ': 'Greece', 'UR': 'Ukraine', 'US': 'Ukraine', 'UT': 'Ukraine', 'UX': 'Ukraine', 'UY': 'Ukraine',
     'R': 'European Russia', 'UA': 'European Russia', '4L': 'Georgia', 'A6': 'United Arab Emirates',
     'CT': 'Portugal', 'CU': 'Azores', 'LA': 'Norway', 'LB': 'Norway', 'LC': 'Norway', 'SM': 'Sweden', 'SA': 'Sweden', 'OH': 'Finland', 'OZ': 'Denmark',
+    'LX': 'Luxembourg', '3A': 'Monaco', 'T7': 'San Marino', 'HV': 'Vatican City', 'TK': 'Corsica', 'IS': 'Sardinia',
+    '9A': 'Croatia', 'S5': 'Slovenia', 'YU': 'Serbia', 'YT': 'Serbia', 'E7': 'Bosnia-Herzegovina', 'Z3': 'North Macedonia', 'ZA': 'Albania',
+    'OM': 'Slovak Republic', 'HA': 'Hungary', 'HG': 'Hungary', 'YO': 'Romania', 'LZ': 'Bulgaria', 'LY': 'Lithuania', 'YL': 'Latvia', 'ES': 'Estonia', 'EU': 'Belarus', 'ER': 'Moldova',
+    '9H': 'Malta', '5B': 'Cyprus', 'TA': 'Turkey', '4X': 'Israel', '4Z': 'Israel', 'CN': 'Morocco', '7X': 'Algeria', 'SU': 'Egypt', 'ZS': 'South Africa',
+    'UN': 'Kazakhstan', 'EX': 'Kyrgyzstan', 'BY': 'China', 'BA': 'China', 'HL': 'Republic of Korea', 'YB': 'Indonesia', 'HS': 'Thailand', 'VU': 'India',
+    'A4': 'Oman', 'A7': 'Qatar', 'A9': 'Bahrain', 'AP': 'Pakistan', '9K': 'Kuwait', 'OD': 'Lebanon', 'JY': 'Jordan', 'HZ': 'Saudi Arabia',
     'K': 'United States', 'N': 'United States', 'W': 'United States', 'VE': 'Canada', 'VA': 'Canada', 'JA': 'Japan', 'PY': 'Brazil', 'LU': 'Argentina', 'VK': 'Australia', 'ZL': 'New Zealand',
 }
 

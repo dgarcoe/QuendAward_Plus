@@ -181,6 +181,9 @@ def qso_log(request, pk):
         entity, prefix = resolve(qso_call); entities[entity][prefix] += 1
     dxcc = [{'entity': entity, 'total': sum(prefixes.values()), 'prefixes': [{'prefix': prefix, 'count': count, 'percent': round(count * 100 / max(total, 1))} for prefix, count in prefixes.most_common()]} for entity, prefixes in entities.items()]
     dxcc.sort(key=lambda row: (-row['total'], row['entity']))
+    dxcc_max = max((row['total'] for row in dxcc), default=1)
+    for row in dxcc:
+        row['percent'] = round(row['total'] * 100 / dxcc_max, 2)
     active_days = len(charts['dates']); busiest = max(charts['dates'], key=lambda x:x['count'], default=None); peak = max(charts['hours'], key=lambda x:x['count'], default=None)
     summary = {'main_band': charts['bands'][0]['band'] if charts['bands'] else '—', 'main_mode': charts['modes'][0]['mode'] if charts['modes'] else '—', 'busiest': busiest, 'average': round(total / active_days, 1) if active_days else 0, 'peak': peak, 'active_days': active_days}
     return render(request, 'coordination/qso_log.html', {'award': award, 'awards': visible_awards(request.user), 'tab': 'qso', 'section': section, 'form': form, 'qsos': page, 'page': page, 'result': result, 'qso_count': total, 'unique_count': all_qsos.values('call').distinct().count(), 'summary': summary, 'dxcc': dxcc, 'bands': BANDS, 'modes': MODES, 'operators': Operator.objects.filter(qsos__award=award).distinct().order_by('username'), 'selected_band': band, 'selected_mode': mode, 'selected_operator': operator, 'date_from': date_from, 'date_to': date_to, 'call': call, 'charts': charts, 'matrix': matrix, 'matrix_max': matrix_max, 'batches': QSOUploadBatch.objects.filter(award=award).select_related('operator')[:20], 'can_manage': can_manage(request.user, award)})
