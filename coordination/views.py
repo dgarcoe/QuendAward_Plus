@@ -108,14 +108,16 @@ def qso_log(request, pk):
         from .adif import parse
         import uuid
         upload = form.cleaned_data['file']; raw = upload.read().decode('utf-8', errors='replace'); batch = uuid.uuid4(); parsed = list(parse(raw)); record_count = raw.lower().count('<eor'); created = 0
-        for item in parsed:
-            item.update(award=award, operator=request.user, batch_id=batch)
-            identity = {key:item[key] for key in ('award','operator','call','qso_date','time_on','band','mode')}
-            defaults = {key:value for key,value in item.items() if key not in identity}
-            _, inserted = QSO.objects.get_or_create(**identity, defaults=defaults)
-            created += int(inserted)
-        result = {'parsed': record_count, 'inserted': created, 'duplicates': len(parsed) - created, 'invalid': max(0, record_count-len(parsed))}
-        QSOUploadBatch.objects.create(token=batch, award=award, operator=request.user, filename=upload.name[:255], **result); form = ADIFUploadForm()
+        with transaction.atomic():
+            for item in parsed:
+                item.update(award=award, operator=request.user, batch_id=batch)
+                identity = {key:item[key] for key in ('award','operator','call','qso_date','time_on','band','mode')}
+                defaults = {key:value for key,value in item.items() if key not in identity}
+                _, inserted = QSO.objects.get_or_create(**identity, defaults=defaults)
+                created += int(inserted)
+            result = {'parsed': record_count, 'inserted': created, 'duplicates': len(parsed) - created, 'invalid': max(0, record_count-len(parsed))}
+            QSOUploadBatch.objects.create(token=batch, award=award, operator=request.user, filename=upload.name[:255], **result)
+        form = ADIFUploadForm()
     from django.core.paginator import Paginator
     qs = QSO.objects.filter(award=award).select_related('operator')
     band, mode, operator = request.GET.get('band',''), request.GET.get('mode',''), request.GET.get('operator','')
@@ -130,6 +132,8 @@ def qso_log(request, pk):
     all_qsos = QSO.objects.filter(award=award)
     from django.db.models import Count
     charts = {'bands': all_qsos.values('band').annotate(count=Count('id')).order_by('-count'), 'modes': all_qsos.values('mode').annotate(count=Count('id')).order_by('-count'), 'operators': all_qsos.values('operator__username').annotate(count=Count('id')).order_by('-count'), 'dates': all_qsos.values('qso_date').annotate(count=Count('id')).order_by('qso_date')}
+    hour_counts = {hour: count for hour, count in all_qsos.values_list('time_on__hour').annotate(count=Count('id'))}
+    charts['hours'] = [{'hour': hour, 'count': hour_counts.get(hour, 0)} for hour in range(24)]
     pair_counts = {(x['band'],x['mode']):x['count'] for x in all_qsos.values('band','mode').annotate(count=Count('id'))}
     matrix = [{'band': b, 'cells': [{'mode':m,'count':pair_counts.get((b,m),0)} for m in MODES]} for b in BANDS]
     return render(request, 'coordination/qso_log.html', {'award': award, 'awards': visible_awards(request.user), 'tab': 'qso', 'form': form, 'qsos': page, 'page': page, 'result': result, 'qso_count': all_qsos.count(), 'unique_count': all_qsos.values('call').distinct().count(), 'bands': BANDS, 'modes': MODES, 'operators': Operator.objects.filter(qsos__award=award).distinct().order_by('username'), 'selected_band': band, 'selected_mode': mode, 'selected_operator': operator, 'date_from': date_from, 'date_to': date_to, 'call': call, 'charts': charts, 'matrix': matrix, 'batches': QSOUploadBatch.objects.filter(award=award).select_related('operator')[:20], 'can_manage': can_manage(request.user, award)})

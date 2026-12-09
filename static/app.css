@@ -44,11 +44,12 @@ fieldset.choice-group{min-width:0;margin:0;padding:16px;border:1px solid #363b44
 .chart-columns{display:grid;grid-template-columns:1fr 1fr;gap:40px}
 .chart-columns section{min-width:0}
 .chart-columns h3{font-size:16px;font-weight:500;color:#a7aab5;margin:0}
+.hour-chart{display:grid;grid-template-columns:repeat(24,minmax(18px,1fr));gap:5px;height:230px;align-items:end;margin:22px 0 34px;border-bottom:1px solid #343943}.hour-column{height:100%;display:grid;grid-template-rows:20px 1fr 22px;gap:4px;text-align:center;min-width:0}.hour-column>span,.hour-column>small{font-size:11px;color:#a7aab5}.hour-bar{height:100%;display:flex;align-items:end;background:#151a22}.hour-bar i{display:block;width:100%;min-height:2px;background:#4db7e5}
 .chart-tooltip{position:absolute;left:8px;right:8px;top:0;margin:0;padding:8px 12px;background:#262730;border:1px solid #555b66;border-radius:6px;pointer-events:none;z-index:1;font-size:13px;overflow-wrap:anywhere}
 .chart-legend{display:flex;justify-content:center;flex-wrap:wrap;gap:8px 18px;list-style:none;padding:0;font-size:12px}
 .chart-swatch{display:inline-block;width:10px;height:10px;margin-right:6px}
 .chart-data summary{font-size:13px;font-weight:400;color:#a7aab5}
-@media(max-width:750px){.chart-columns{grid-template-columns:1fr;gap:24px}.metrics strong{font-size:28px}.stats-chart{margin-top:16px}}
+@media(max-width:750px){.chart-columns{grid-template-columns:1fr;gap:24px}.metrics strong{font-size:28px}.stats-chart{margin-top:16px}.hour-chart{gap:2px;height:170px}.hour-column>span{display:none}.hour-column{grid-template-rows:1fr 18px}.hour-column>small{font-size:8px;writing-mode:vertical-rl}}
 /* Spot history remains readable without horizontal scrolling on phones. */
 .dx-history{list-style:none;padding:0;overflow-wrap:anywhere}.dx-history li{padding:1rem 0;border-bottom:1px solid #30343c}.dx-history p{margin:.4rem 0}
 .dx-body{padding:0 20px 20px}.dx-body .account-form{padding:0}

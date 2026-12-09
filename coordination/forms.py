@@ -109,6 +109,12 @@ class AwardForm(forms.ModelForm):
             bands, modes = data['allowed_bands'] or BANDS, data['allowed_modes'] or MODES
             if not any(mode in BAND_MODES[band] for band in bands for mode in modes):
                 raise forms.ValidationError('Selecciona al menos una combinación compatible de banda y modo.')
+        # MultipleHiddenInput omits an empty list from POST. Django then preserves
+        # the previous JSONField value because the model field has a default,
+        # instead of applying our documented "empty means all" semantics.
+        self.instance.allowed_bands = data.get('allowed_bands', [])
+        self.instance.allowed_modes = data.get('allowed_modes', [])
+        self.instance.allowed_slots = data.get('allowed_slots', [])
         return data
 
 
