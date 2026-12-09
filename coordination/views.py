@@ -118,6 +118,9 @@ def qso_log(request, pk):
             result = {'parsed': record_count, 'inserted': created, 'duplicates': len(parsed) - created, 'invalid': max(0, record_count-len(parsed))}
             QSOUploadBatch.objects.create(token=batch, award=award, operator=request.user, filename=upload.name[:255], **result)
         form = ADIFUploadForm()
+    section = request.GET.get('section', 'timeline')
+    if section not in ('timeline', 'matrix', 'bands', 'hours', 'dxcc'):
+        section = 'timeline'
     from django.core.paginator import Paginator
     qs = QSO.objects.filter(award=award).select_related('operator')
     band, mode, operator = request.GET.get('band',''), request.GET.get('mode',''), request.GET.get('operator','')
@@ -131,12 +134,40 @@ def qso_log(request, pk):
     page = Paginator(qs, 50).get_page(request.GET.get('page'))
     all_qsos = QSO.objects.filter(award=award)
     from django.db.models import Count
-    charts = {'bands': all_qsos.values('band').annotate(count=Count('id')).order_by('-count'), 'modes': all_qsos.values('mode').annotate(count=Count('id')).order_by('-count'), 'operators': all_qsos.values('operator__username').annotate(count=Count('id')).order_by('-count'), 'dates': all_qsos.values('qso_date').annotate(count=Count('id')).order_by('qso_date')}
+    charts = {'bands': list(all_qsos.values('band').annotate(count=Count('id')).order_by('-count')), 'modes': list(all_qsos.values('mode').annotate(count=Count('id')).order_by('-count')), 'operators': list(all_qsos.values('operator__username').annotate(count=Count('id')).order_by('-count')), 'dates': list(all_qsos.values('qso_date').annotate(count=Count('id')).order_by('qso_date'))}
     hour_counts = {hour: count for hour, count in all_qsos.values_list('time_on__hour').annotate(count=Count('id'))}
-    charts['hours'] = [{'hour': hour, 'count': hour_counts.get(hour, 0)} for hour in range(24)]
+    max_hour = max(hour_counts.values(), default=1)
+    charts['hours'] = [{'hour': hour, 'count': hour_counts.get(hour, 0), 'percent': round(hour_counts.get(hour, 0) * 100 / max_hour, 2)} for hour in range(24)]
+    max_band = max((x['count'] for x in charts['bands']), default=1)
+    for item in charts['bands']:
+        item['percent'] = round(item['count'] * 100 / max_band, 2)
+    total = all_qsos.count()
+    mode_offset = 0
+    for item in charts['modes']:
+        item['percent'] = round(item['count'] * 100 / total, 2) if total else 0
+        item['offset'] = -mode_offset
+        mode_offset += item['percent']
+    max_date = max((x['count'] for x in charts['dates']), default=1)
+    cumulative = 0; timeline_points = []
+    for index, item in enumerate(charts['dates']):
+        cumulative += item['count']; item['cumulative'] = cumulative
+        item['percent'] = round(item['count'] * 100 / max_date, 2)
+        x = 50 if len(charts['dates']) == 1 else index * 100 / (len(charts['dates']) - 1)
+        y = 100 - (cumulative * 100 / total if total else 0)
+        timeline_points.append(f'{x:.2f},{y:.2f}')
+    charts['timeline_points'] = ' '.join(timeline_points)
     pair_counts = {(x['band'],x['mode']):x['count'] for x in all_qsos.values('band','mode').annotate(count=Count('id'))}
-    matrix = [{'band': b, 'cells': [{'mode':m,'count':pair_counts.get((b,m),0)} for m in MODES]} for b in BANDS]
-    return render(request, 'coordination/qso_log.html', {'award': award, 'awards': visible_awards(request.user), 'tab': 'qso', 'form': form, 'qsos': page, 'page': page, 'result': result, 'qso_count': all_qsos.count(), 'unique_count': all_qsos.values('call').distinct().count(), 'bands': BANDS, 'modes': MODES, 'operators': Operator.objects.filter(qsos__award=award).distinct().order_by('username'), 'selected_band': band, 'selected_mode': mode, 'selected_operator': operator, 'date_from': date_from, 'date_to': date_to, 'call': call, 'charts': charts, 'matrix': matrix, 'batches': QSOUploadBatch.objects.filter(award=award).select_related('operator')[:20], 'can_manage': can_manage(request.user, award)})
+    matrix = [{'band': b, 'cells': [{'mode':m,'count':pair_counts.get((b,m),0)} for m in MODES]} for b in BANDS if any(pair_counts.get((b,m),0) for m in MODES)]
+    from collections import defaultdict, Counter
+    from .dxcc import resolve
+    entities = defaultdict(Counter)
+    for qso_call in all_qsos.values_list('call', flat=True):
+        entity, prefix = resolve(qso_call); entities[entity][prefix] += 1
+    dxcc = [{'entity': entity, 'total': sum(prefixes.values()), 'prefixes': [{'prefix': prefix, 'count': count, 'percent': round(count * 100 / max(total, 1))} for prefix, count in prefixes.most_common()]} for entity, prefixes in entities.items()]
+    dxcc.sort(key=lambda row: (-row['total'], row['entity']))
+    active_days = len(charts['dates']); busiest = max(charts['dates'], key=lambda x:x['count'], default=None); peak = max(charts['hours'], key=lambda x:x['count'], default=None)
+    summary = {'main_band': charts['bands'][0]['band'] if charts['bands'] else '—', 'main_mode': charts['modes'][0]['mode'] if charts['modes'] else '—', 'busiest': busiest, 'average': round(total / active_days, 1) if active_days else 0, 'peak': peak, 'active_days': active_days}
+    return render(request, 'coordination/qso_log.html', {'award': award, 'awards': visible_awards(request.user), 'tab': 'qso', 'section': section, 'form': form, 'qsos': page, 'page': page, 'result': result, 'qso_count': total, 'unique_count': all_qsos.values('call').distinct().count(), 'summary': summary, 'dxcc': dxcc, 'bands': BANDS, 'modes': MODES, 'operators': Operator.objects.filter(qsos__award=award).distinct().order_by('username'), 'selected_band': band, 'selected_mode': mode, 'selected_operator': operator, 'date_from': date_from, 'date_to': date_to, 'call': call, 'charts': charts, 'matrix': matrix, 'batches': QSOUploadBatch.objects.filter(award=award).select_related('operator')[:20], 'can_manage': can_manage(request.user, award)})
 
 
 @login_required

@@ -24,7 +24,7 @@ class QSOTests(TestCase):
         self.assertEqual(QSO.objects.count(), 1)
         page = self.client.get(self.url)
         self.assertContains(page, 'Indicativos únicos')
-        self.assertContains(page, 'Activaciones por hora (UTC)')
+        self.assertContains(page, 'Actividad por hora (UTC)')
         self.assertEqual(page.context['charts']['hours'][12]['count'], 1)
         export = self.client.get(reverse('qso-export', args=[self.award.pk]))
         self.assertContains(export, '<call:6>EA1ABC')
