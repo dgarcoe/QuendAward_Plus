@@ -102,7 +102,7 @@ def statistics(request, pk):
 def qso_log(request, pk):
     award = get_object_or_404(Award, pk=pk)
     require_access(request.user, award)
-    form = ADIFUploadForm(request.FILES or None)
+    form = ADIFUploadForm(request.POST or None, request.FILES or None)
     result = None
     if request.method == 'POST' and form.is_valid():
         from .adif import parse
