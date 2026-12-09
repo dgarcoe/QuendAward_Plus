@@ -25,6 +25,7 @@ urlpatterns = [
     path("awards/<int:pk>/statistics/", views.statistics, name="statistics"),
     path("awards/<int:pk>/qsos/", views.qso_log, name="qso-log"),
     path("awards/<int:pk>/qsos/export/", views.qso_export, name="qso-export"),
+    path("awards/<int:pk>/qsos/batches/<uuid:token>/delete/", views.qso_batch_delete, name="qso-batch-delete"),
     path("awards/<int:pk>/chat/", views.chat, name="chat"),
     path("awards/<int:pk>/", views.award_detail, name="award"),
     path("awards/<int:pk>/reserve/", views.reserve_view, name="reserve"),

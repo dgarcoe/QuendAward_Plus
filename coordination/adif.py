@@ -27,7 +27,11 @@ def parse(text):
             band = next((b for lo,hi,b in _BAND_RANGES if lo <= float(freq) <= hi), '')
         mode = fields.get('submode') or fields.get('mode','')
         if not band or not mode: continue
-        yield {'call': call, 'band': band, 'mode': mode.upper(), 'qso_date': date(int(d[:4]),int(d[4:6]),int(d[6:])), 'time_on': time(int(t[:2]),int(t[2:4])), 'frequency': freq, 'rst_sent': fields.get('rst_sent',''), 'rst_rcvd': fields.get('rst_rcvd',''), 'name': fields.get('name',''), 'qth': fields.get('qth',''), 'gridsquare': fields.get('gridsquare','').upper(), 'comment': fields.get('comment', fields.get('notes','')), 'batch_id': uuid.uuid4()}
+        try:
+            qso_date = date(int(d[:4]),int(d[4:6]),int(d[6:])); time_on = time(int(t[:2]),int(t[2:4]),int(t[4:6]) if len(t) >= 6 else 0)
+        except ValueError:
+            continue
+        yield {'call': call, 'band': band, 'mode': mode.upper(), 'qso_date': qso_date, 'time_on': time_on, 'frequency': freq, 'rst_sent': fields.get('rst_sent',''), 'rst_rcvd': fields.get('rst_rcvd',''), 'name': fields.get('name',''), 'qth': fields.get('qth',''), 'gridsquare': fields.get('gridsquare','').upper(), 'comment': fields.get('comment', fields.get('notes','')), 'batch_id': uuid.uuid4()}
 
 def export(rows):
     out = ['ADIF export from QuendAward Plus', '<adif_ver:5>3.1.4', '<eoh>']

@@ -11,7 +11,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_POST
 from .forms import CallsignAuthenticationForm, ReservationForm, AwardForm, ADIFUploadForm
-from .models import Award, AwardImage, Operator, Reservation, QSO, ChatMessage, BANDS, MODES, BAND_MODES
+from .models import Award, AwardImage, Operator, Reservation, QSO, QSOUploadBatch, ChatMessage, BANDS, MODES, BAND_MODES
 from .services import can_manage, can_release, is_admin, release, release_own, require_access, reserve
 
 class OperatorLoginView(LoginView):
@@ -107,12 +107,15 @@ def qso_log(request, pk):
     if request.method == 'POST' and form.is_valid():
         from .adif import parse
         import uuid
-        batch = uuid.uuid4(); parsed = list(parse(form.cleaned_data['file'].read().decode('utf-8', errors='replace'))); created = 0
+        upload = form.cleaned_data['file']; raw = upload.read().decode('utf-8', errors='replace'); batch = uuid.uuid4(); parsed = list(parse(raw)); record_count = raw.lower().count('<eor'); created = 0
         for item in parsed:
             item.update(award=award, operator=request.user, batch_id=batch)
-            try: QSO.objects.create(**item); created += 1
-            except Exception: pass
-        result = {'inserted': created, 'duplicates': len(parsed) - created}; form = ADIFUploadForm()
+            identity = {key:item[key] for key in ('award','operator','call','qso_date','time_on','band','mode')}
+            defaults = {key:value for key,value in item.items() if key not in identity}
+            _, inserted = QSO.objects.get_or_create(**identity, defaults=defaults)
+            created += int(inserted)
+        result = {'parsed': record_count, 'inserted': created, 'duplicates': len(parsed) - created, 'invalid': max(0, record_count-len(parsed))}
+        QSOUploadBatch.objects.create(token=batch, award=award, operator=request.user, filename=upload.name[:255], **result); form = ADIFUploadForm()
     from django.core.paginator import Paginator
     qs = QSO.objects.filter(award=award).select_related('operator')
     band, mode, operator = request.GET.get('band',''), request.GET.get('mode',''), request.GET.get('operator','')
@@ -126,8 +129,10 @@ def qso_log(request, pk):
     page = Paginator(qs, 50).get_page(request.GET.get('page'))
     all_qsos = QSO.objects.filter(award=award)
     from django.db.models import Count
-    charts = {'bands': all_qsos.values('band').annotate(count=Count('id')).order_by('-count'), 'modes': all_qsos.values('mode').annotate(count=Count('id')).order_by('-count'), 'operators': all_qsos.values('operator__username').annotate(count=Count('id')).order_by('-count')}
-    return render(request, 'coordination/qso_log.html', {'award': award, 'awards': visible_awards(request.user), 'tab': 'qso', 'form': form, 'qsos': page, 'page': page, 'result': result, 'qso_count': all_qsos.count(), 'bands': BANDS, 'modes': MODES, 'operators': Operator.objects.filter(qsos__award=award).distinct().order_by('username'), 'selected_band': band, 'selected_mode': mode, 'selected_operator': operator, 'date_from': date_from, 'date_to': date_to, 'call': call, 'charts': charts})
+    charts = {'bands': all_qsos.values('band').annotate(count=Count('id')).order_by('-count'), 'modes': all_qsos.values('mode').annotate(count=Count('id')).order_by('-count'), 'operators': all_qsos.values('operator__username').annotate(count=Count('id')).order_by('-count'), 'dates': all_qsos.values('qso_date').annotate(count=Count('id')).order_by('qso_date')}
+    pair_counts = {(x['band'],x['mode']):x['count'] for x in all_qsos.values('band','mode').annotate(count=Count('id'))}
+    matrix = [{'band': b, 'cells': [{'mode':m,'count':pair_counts.get((b,m),0)} for m in MODES]} for b in BANDS]
+    return render(request, 'coordination/qso_log.html', {'award': award, 'awards': visible_awards(request.user), 'tab': 'qso', 'form': form, 'qsos': page, 'page': page, 'result': result, 'qso_count': all_qsos.count(), 'unique_count': all_qsos.values('call').distinct().count(), 'bands': BANDS, 'modes': MODES, 'operators': Operator.objects.filter(qsos__award=award).distinct().order_by('username'), 'selected_band': band, 'selected_mode': mode, 'selected_operator': operator, 'date_from': date_from, 'date_to': date_to, 'call': call, 'charts': charts, 'matrix': matrix, 'batches': QSOUploadBatch.objects.filter(award=award).select_related('operator')[:20], 'can_manage': can_manage(request.user, award)})
 
 
 @login_required
@@ -138,6 +143,17 @@ def qso_export(request, pk):
     response = HttpResponse(export(QSO.objects.filter(award=award)), content_type='application/adif')
     response['Content-Disposition'] = f'attachment; filename="{award.name}-qsos.adif"'
     return response
+
+@login_required
+@require_POST
+@transaction.atomic
+def qso_batch_delete(request, pk, token):
+    award = get_object_or_404(Award, pk=pk); require_access(request.user, award)
+    batch = get_object_or_404(QSOUploadBatch.objects.select_for_update(), award=award, token=token)
+    if batch.operator_id != request.user.pk and not can_manage(request.user, award): raise PermissionDenied
+    removed = QSO.objects.filter(award=award, batch_id=token).delete()[0]; batch.delete()
+    messages.success(request, f'Importación deshecha: {removed} QSOs eliminados.')
+    return redirect('qso-log', pk=pk)
 
 @login_required
 @never_cache

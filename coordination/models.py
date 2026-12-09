@@ -175,6 +175,19 @@ class QSO(models.Model):
         constraints = [models.UniqueConstraint(fields=['award', 'operator', 'call', 'qso_date', 'time_on', 'band', 'mode'], name='unique_qso_import')]
         ordering = ['-qso_date', '-time_on', '-pk']
 
+class QSOUploadBatch(models.Model):
+    token = models.UUIDField(unique=True)
+    award = models.ForeignKey(Award, on_delete=models.CASCADE, related_name='qso_batches')
+    operator = models.ForeignKey(Operator, on_delete=models.PROTECT)
+    filename = models.CharField(max_length=255)
+    parsed = models.PositiveIntegerField(default=0)
+    inserted = models.PositiveIntegerField(default=0)
+    duplicates = models.PositiveIntegerField(default=0)
+    invalid = models.PositiveIntegerField(default=0)
+    created_at = models.DateTimeField(default=timezone.now)
+    class Meta:
+        ordering = ['-created_at', '-pk']
+
 class ChatMessage(models.Model):
     award = models.ForeignKey(Award, on_delete=models.CASCADE, related_name='chat_messages')
     operator = models.ForeignKey(Operator, on_delete=models.PROTECT)

@@ -1,0 +1,36 @@
+from django.core.files.uploadedfile import SimpleUploadedFile
+from django.test import TestCase
+from django.urls import reverse
+from .models import Award, Operator, QSO, QSOUploadBatch
+
+ADIF = b'<adif_ver:5>3.1.4<eoh><call:6>EA1ABC<band:3>20m<mode:3>SSB<qso_date:8>20261209<time_on:6>120000<freq:6>14.250<eor><call:6>EA1BAD<eor>'
+
+class QSOTests(TestCase):
+    def setUp(self):
+        self.user = Operator.objects.create_user(username='EA1TEST')
+        self.manager = Operator.objects.create_user(username='EA1MGR')
+        self.award = Award.objects.create(name='EG1QSO')
+        self.award.managers.add(self.manager)
+        self.url = reverse('qso-log', args=[self.award.pk])
+        self.client.force_login(self.user)
+
+    def test_import_duplicate_stats_export_and_undo(self):
+        response = self.client.post(self.url, {'file': SimpleUploadedFile('test.adi', ADIF)})
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(QSO.objects.count(), 1)
+        batch = QSOUploadBatch.objects.get()
+        self.assertEqual((batch.parsed, batch.inserted, batch.invalid), (2, 1, 1))
+        self.client.post(self.url, {'file': SimpleUploadedFile('again.adi', ADIF)})
+        self.assertEqual(QSO.objects.count(), 1)
+        self.assertContains(self.client.get(self.url), 'Indicativos únicos')
+        export = self.client.get(reverse('qso-export', args=[self.award.pk]))
+        self.assertContains(export, '<call:6>EA1ABC')
+        self.client.post(reverse('qso-batch-delete', args=[self.award.pk, batch.token]))
+        self.assertEqual(QSO.objects.count(), 0)
+
+    def test_manager_can_undo_other_operator_batch(self):
+        self.client.post(self.url, {'file': SimpleUploadedFile('test.adi', ADIF)})
+        batch = QSOUploadBatch.objects.get()
+        self.client.force_login(self.manager)
+        self.client.post(reverse('qso-batch-delete', args=[self.award.pk, batch.token]))
+        self.assertFalse(QSO.objects.exists())
