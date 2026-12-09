@@ -42,7 +42,10 @@ def award_detail(request, pk):
     award = get_object_or_404(Award, pk=pk)
     require_access(request.user, award)
     request.session['current_award_id'] = award.pk
-    return render(request, 'coordination/award.html', activity_context(request, award))
+    from .dx_cluster import panel_context
+    context = activity_context(request, award)
+    context.update(panel_context(request.user, award))
+    return render(request, 'coordination/award.html', context)
 
 
 def activity_context(request, award):

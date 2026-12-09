@@ -1,0 +1,20 @@
+<details class="outlined" id="dx-cluster" {% if dx_open %}open{% endif %}>
+<summary>📡 Spot DX Cluster</summary>
+<div class="dx-body">
+<p>Publica la actividad del indicativo especial. La banda y el modo se toman de tu reserva al preparar el envío.</p>
+{% if not dx_config.enabled %}<p class="notice info">El envío al DX Cluster está desactivado. Un administrador puede configurar la conexión.</p>
+{% else %}
+{% if dx_reservation %}<p>Tu reserva al abrir esta página: <strong>{{ dx_reservation.band }} · {{ dx_reservation.mode }}</strong>.</p>
+{% else %}<p class="notice info">Reserva una banda y modo en la tabla antes de enviar el spot.</p>{% endif %}
+<form method="post" action="{% url 'dx-spot' award.pk %}" class="account-form">
+{% csrf_token %}{{ dx_form.as_p }}
+<button>Revisar y enviar spot</button>
+</form>
+{% endif %}
+{% if dx_spots %}<h3>Últimos spots de este indicativo</h3>
+<ul class="dx-history">{% for spot in dx_spots %}<li>
+<strong>{{ spot.spotted }} · {{ spot.frequency }} kHz</strong> · {{ spot.band }}/{{ spot.mode }}
+<p class="small">{{ spot.created_at|date:'d/m/Y H:i:s' }} UTC · Spotter: {{ spot.spotter }} · Usuario: {{ spot.operator.username }}</p>
+<p>{{ spot.comment }}</p><p>{% if spot.status == 'pending' %}En proceso o sin resultado registrado. Comprueba el clúster antes de repetir.{% else %}{{ spot.result }}{% endif %}</p>
+</li>{% endfor %}</ul>{% endif %}
+</div></details>

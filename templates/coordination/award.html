@@ -10,4 +10,5 @@
 <div class="matrix-toolbar"><span>Selecciona una casilla libre para reservar.</span><a class="secondary" href="{% url 'award' award.pk %}">↻ Actualizar</a></div>
 <div id="live-matrix" data-live-url="{% url 'activity-state' award.pk %}">{% include 'coordination/live_matrix.html' %}</div>
 <p class="muted small"><span id="live-status" role="status" aria-live="polite">Conectando la actualización automática…</span></p>
+{% include 'coordination/dx_panel.html' %}
 {% endblock %}

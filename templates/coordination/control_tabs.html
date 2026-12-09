@@ -2,4 +2,5 @@
   <a href="{% url 'control' %}" {% if section == 'operators' %}class="active" aria-current="page"{% endif %}>👥 Operadores</a>
   <a href="{% url 'control' %}?section=blocks" {% if section == 'blocks' %}class="active" aria-current="page"{% endif %}>🔒 Bloqueos activos</a>
   <a href="{% url 'control' %}?section=awards" {% if section == 'awards' %}class="active" aria-current="page"{% endif %}>🏆 Indicativos especiales</a>
-<a {% if section == 'announcements' %}class="active"{% endif %} href="{% url 'announcement-manage' %}">📢 Anuncios</a></nav>
+<a {% if section == 'announcements' %}class="active"{% endif %} href="{% url 'announcement-manage' %}">📢 Anuncios</a>
+<a {% if section == 'dx' %}class="active" aria-current="page"{% endif %} href="{% url 'dx-config' %}">📡 DX Cluster</a></nav>

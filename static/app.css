@@ -47,3 +47,6 @@ fieldset.choice-group{min-width:0;margin:0;padding:16px;border:1px solid #363b44
 .chart-swatch{display:inline-block;width:10px;height:10px;margin-right:6px}
 .chart-data summary{font-size:13px;font-weight:400;color:#a7aab5}
 @media(max-width:750px){.chart-columns{grid-template-columns:1fr;gap:24px}.metrics strong{font-size:28px}.stats-chart{margin-top:16px}}
+/* Spot history remains readable without horizontal scrolling on phones. */
+.dx-history{list-style:none;padding:0;overflow-wrap:anywhere}.dx-history li{padding:1rem 0;border-bottom:1px solid #30343c}.dx-history p{margin:.4rem 0}
+.dx-body{padding:0 20px 20px}.dx-body .account-form{padding:0}

@@ -1,7 +1,9 @@
 from django.contrib import admin
 from django.urls import path
-from coordination import views, control, announcements
+from coordination import views, control, announcements, dx_cluster
 urlpatterns = [
+    path('control/dx-cluster/', dx_cluster.configure, name='dx-config'),
+    path('awards/<int:pk>/spot/', dx_cluster.submit, name='dx-spot'),
     path("announcements/", announcements.index, name="announcements"),
     path("announcements/read-all/", announcements.mark_read, name="announcement-read-all"),
     path("announcements/<int:pk>/read/", announcements.mark_read, name="announcement-read"),

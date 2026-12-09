@@ -22,6 +22,9 @@ TEMPLATES = [{"BACKEND": "django.template.backends.django.DjangoTemplates", "DIR
               "APP_DIRS": True, "OPTIONS": {"context_processors": ["django.template.context_processors.request",
               "django.contrib.auth.context_processors.auth", "django.contrib.messages.context_processors.messages", "coordination.announcements.notification_context"]}}]
 WSGI_APPLICATION = "config.wsgi.application"
+DX_CLUSTER_PASSWORD = os.getenv('DX_CLUSTER_PASSWORD', '')
+if any(ord(c) < 32 or ord(c) > 126 for c in DX_CLUSTER_PASSWORD):
+    raise ImproperlyConfigured('DX_CLUSTER_PASSWORD must contain printable ASCII characters only')
 if os.getenv("POSTGRES_HOST"):
     DATABASES = {"default": {"ENGINE": "django.db.backends.postgresql", "HOST": os.environ["POSTGRES_HOST"],
         "NAME": os.getenv("POSTGRES_DB", "quendaward"), "USER": os.getenv("POSTGRES_USER", "quendaward"),

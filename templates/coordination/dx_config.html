@@ -1,0 +1,8 @@
+{% extends 'base.html' %}{% block content %}
+<h2>🔐 Panel de administración</h2>
+{% include 'coordination/control_tabs.html' %}
+<h3>📡 Conexión al DX Cluster</h3>
+<p>Configura un nodo Telnet compatible con el comando DX. Cada envío inicia sesión con el spotter elegido por el operador.</p>
+<form method="post" class="account-form">{% csrf_token %}{{ form.as_p }}<button>Guardar configuración</button></form>
+<p class="muted">Si el nodo requiere contraseña, configura DX_CLUSTER_PASSWORD en el servidor. Debe ser válida para el spotter elegido. Guardar esta configuración no envía ningún spot.</p>
+{% endblock %}

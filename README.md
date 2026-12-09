@@ -90,10 +90,12 @@ La prueba de dos reservas simultáneas requiere PostgreSQL y se omite con SQLite
 
 ## Siguientes fases
 
+El envío al **DX Cluster** ya está disponible debajo de la matriz, con spotter editable, confirmación e historial. Requiere la migración `0007` y habilitar el nodo en **Panel de administración → DX Cluster**. Consulta [configuración, uso y resultados](docs/dx-cluster.md).
+
 1. OIDC con Authentik, vinculación controlada por `(issuer, sub)`, acceso central y revocación. Existe únicamente el modelo `ExternalIdentity`; **no hay SSO implementado**.
 2. Valorar SSE/WebSockets si el número de usuarios exige sustituir el sondeo incremental de un segundo.
 3. Registro QSO/importación ADIF y migración de sus históricos.
-4. Chat, Telegram con vinculación por código temporal y DX Cluster.
+4. Chat y Telegram con vinculación por código temporal.
 5. Idiomas gallego/inglés, pruebas de carga, revisión de seguridad y ensayo completo de migración antes de producción.
 
 El cambio de framework no demuestra por sí solo un aumento de rendimiento; esta fase no incluye una comparativa de carga.

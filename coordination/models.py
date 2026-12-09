@@ -115,3 +115,28 @@ class AnnouncementRead(models.Model):
 
     class Meta:
         constraints = [models.UniqueConstraint(fields=['announcement', 'operator'], name='one_announcement_read_per_operator')]
+
+
+class DXClusterConfig(models.Model):
+    enabled = models.BooleanField(default=False)
+    host = models.CharField(max_length=253, blank=True)
+    port = models.PositiveIntegerField(default=7300)
+
+
+class DXSpot(models.Model):
+    token = models.UUIDField(unique=True)
+    award = models.ForeignKey(Award, on_delete=models.PROTECT)
+    operator = models.ForeignKey(Operator, on_delete=models.PROTECT)
+    spotter = models.CharField(max_length=20)
+    spotted = models.CharField(max_length=20)
+    frequency = models.DecimalField(max_digits=7, decimal_places=1)
+    comment = models.CharField(max_length=30, blank=True)
+    band = models.CharField(max_length=10)
+    mode = models.CharField(max_length=10)
+    endpoint = models.CharField(max_length=270)
+    created_at = models.DateTimeField(default=timezone.now)
+    status = models.CharField(max_length=12, default='pending')
+    result = models.CharField(max_length=300, blank=True)
+
+    class Meta:
+        ordering = ['-created_at', '-pk']
