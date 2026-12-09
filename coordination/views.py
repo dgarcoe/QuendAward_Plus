@@ -116,14 +116,18 @@ def qso_log(request, pk):
     from django.core.paginator import Paginator
     qs = QSO.objects.filter(award=award).select_related('operator')
     band, mode, operator = request.GET.get('band',''), request.GET.get('mode',''), request.GET.get('operator','')
+    date_from, date_to, call = request.GET.get('date_from',''), request.GET.get('date_to',''), request.GET.get('call','')
     if band: qs = qs.filter(band=band)
     if mode: qs = qs.filter(mode=mode)
     if operator: qs = qs.filter(operator_id=operator)
+    if date_from: qs = qs.filter(qso_date__gte=date_from)
+    if date_to: qs = qs.filter(qso_date__lte=date_to)
+    if call: qs = qs.filter(call__icontains=call.strip().upper())
     page = Paginator(qs, 50).get_page(request.GET.get('page'))
     all_qsos = QSO.objects.filter(award=award)
     from django.db.models import Count
-    charts = {'bands': all_qsos.values('band').annotate(count=Count('id')).order_by('-count'), 'modes': all_qsos.values('mode').annotate(count=Count('id')).order_by('-count')}
-    return render(request, 'coordination/qso_log.html', {'award': award, 'awards': visible_awards(request.user), 'tab': 'qso', 'form': form, 'qsos': page, 'page': page, 'result': result, 'qso_count': all_qsos.count(), 'bands': BANDS, 'modes': MODES, 'operators': Operator.objects.filter(qsos__award=award).distinct().order_by('username'), 'selected_band': band, 'selected_mode': mode, 'selected_operator': operator, 'charts': charts})
+    charts = {'bands': all_qsos.values('band').annotate(count=Count('id')).order_by('-count'), 'modes': all_qsos.values('mode').annotate(count=Count('id')).order_by('-count'), 'operators': all_qsos.values('operator__username').annotate(count=Count('id')).order_by('-count')}
+    return render(request, 'coordination/qso_log.html', {'award': award, 'awards': visible_awards(request.user), 'tab': 'qso', 'form': form, 'qsos': page, 'page': page, 'result': result, 'qso_count': all_qsos.count(), 'bands': BANDS, 'modes': MODES, 'operators': Operator.objects.filter(qsos__award=award).distinct().order_by('username'), 'selected_band': band, 'selected_mode': mode, 'selected_operator': operator, 'date_from': date_from, 'date_to': date_to, 'call': call, 'charts': charts})
 
 
 @login_required
