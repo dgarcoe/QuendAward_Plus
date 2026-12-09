@@ -21,6 +21,8 @@ class ReservationForm(forms.Form):
 
     def clean(self):
         data = super().clean()
+        if 'allowed_slots' not in self.data:
+            data['allowed_slots'] = []
         award = getattr(self, 'award', None)
         if award and data.get('band') and data.get('mode') and (not award.allows(data['band'], data['mode']) or data['mode'] not in BAND_MODES.get(data['band'], [])):
             raise forms.ValidationError('Esta combinación no está permitida para el indicativo especial.')
@@ -28,8 +30,9 @@ class ReservationForm(forms.Form):
 
 
 class AwardForm(forms.ModelForm):
-    allowed_bands = forms.MultipleChoiceField(label='Bandas permitidas', choices=(), required=False, widget=forms.CheckboxSelectMultiple)
-    allowed_modes = forms.MultipleChoiceField(label='Modos permitidos', choices=(), required=False, widget=forms.CheckboxSelectMultiple)
+    allowed_bands = forms.MultipleChoiceField(label='Bandas permitidas', choices=(), required=False, widget=forms.MultipleHiddenInput)
+    allowed_modes = forms.MultipleChoiceField(label='Modos permitidos', choices=(), required=False, widget=forms.MultipleHiddenInput)
+    allowed_slots = forms.MultipleChoiceField(label='Combinaciones permitidas', choices=(), required=False, widget=forms.MultipleHiddenInput)
     image = forms.FileField(label='Imagen del indicativo especial', required=False,
         help_text='JPG, PNG o GIF. Máximo 5 MB y 20 megapíxeles. Al subir otra imagen se sustituye la actual.',
         widget=forms.FileInput(attrs={'accept': 'image/jpeg,image/png,image/gif'}))
@@ -37,11 +40,11 @@ class AwardForm(forms.ModelForm):
     class Meta:
         from .models import Award
         model = Award
-        fields = ['name', 'description', 'start_date', 'end_date', 'qrz_link', 'image', 'remove_image', 'is_active', 'is_restricted', 'allowed_bands', 'allowed_modes', 'managers', 'members']
+        fields = ['name', 'description', 'start_date', 'end_date', 'qrz_link', 'image', 'remove_image', 'is_active', 'is_restricted', 'allowed_bands', 'allowed_modes', 'allowed_slots', 'managers', 'members']
         labels = {'name': 'Nombre del indicativo especial', 'description': 'Descripción',
                   'start_date': 'Fecha de inicio', 'end_date': 'Fecha de fin',
                   'is_active': 'Activo', 'is_restricted': 'Acceso restringido',
-                  'allowed_bands': 'Bandas permitidas', 'allowed_modes': 'Modos permitidos',
+                  'allowed_bands': 'Bandas permitidas', 'allowed_modes': 'Modos permitidos', 'allowed_slots': 'Combinaciones permitidas',
                   'qrz_link': 'Enlace a la página QRZ',
                   'managers': 'Gestores', 'members': 'Operadores autorizados'}
         widgets = {'description': forms.Textarea(attrs={'rows': 4}),
@@ -53,9 +56,11 @@ class AwardForm(forms.ModelForm):
         super().__init__(*args, **kwargs)
         self.fields['allowed_bands'].choices = [(band, band) for band in BANDS]
         self.fields['allowed_modes'].choices = [(mode, mode) for mode in MODES]
+        self.fields['allowed_slots'].choices = [(f'{band}|{mode}', f'{band} · {mode}') for band in BANDS for mode in BAND_MODES[band]]
         if self.instance and self.instance.pk and not self.is_bound:
             self.initial['allowed_bands'] = self.instance.allowed_bands or []
             self.initial['allowed_modes'] = self.instance.allowed_modes or []
+            self.initial['allowed_slots'] = [f'{band}|{mode}' for band, mode in (self.instance.allowed_slots or [])]
         self.fields['allowed_bands'].help_text = 'Sin casillas marcadas: todas las bandas. Marca solo las que quieras permitir.'
         self.fields['allowed_modes'].help_text = 'Sin casillas marcadas: todos los modos. Se respetan las combinaciones compatibles con cada banda.'
         self.has_image = bool(self.instance.pk and AwardImage.objects.filter(award_id=self.instance.pk).exists())
@@ -85,13 +90,23 @@ class AwardForm(forms.ModelForm):
     def clean_allowed_modes(self):
         return self.cleaned_data.get('allowed_modes') or []
 
+    def clean_allowed_slots(self):
+        result = []
+        for value in self.cleaned_data.get('allowed_slots') or []:
+            band, mode = value.split('|', 1)
+            result.append([band, mode])
+        return result
+
     def clean(self):
         data = super().clean()
         if data.get('start_date') and data.get('end_date') and data['end_date'] < data['start_date']:
             self.add_error('end_date', 'La fecha de fin debe ser posterior o igual a la de inicio.')
         if data.get('image') and data.get('remove_image'):
             self.add_error('remove_image', 'Elige entre sustituir la imagen o quitarla.')
-        if 'allowed_bands' in data and 'allowed_modes' in data:
+        if 'allowed_slots' in data and data['allowed_slots']:
+            data['allowed_bands'] = sorted({x[0] for x in data['allowed_slots']}, key=BANDS.index)
+            data['allowed_modes'] = sorted({x[1] for x in data['allowed_slots']}, key=MODES.index)
+        elif 'allowed_bands' in data and 'allowed_modes' in data:
             bands, modes = data['allowed_bands'] or BANDS, data['allowed_modes'] or MODES
             if not any(mode in BAND_MODES[band] for band in bands for mode in modes):
                 raise forms.ValidationError('Selecciona al menos una combinación compatible de banda y modo.')

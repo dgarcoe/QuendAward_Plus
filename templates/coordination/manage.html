@@ -1,5 +1,6 @@
 {% extends 'base.html' %}
 {% block content %}
+{% if award %}{% include 'coordination/selector.html' %}{% endif %}
 <h2 class="section-heading">🏆 Gestión de indicativos especiales</h2>
 <div class="notice info">Configura la información, las bandas y modos y el acceso de los operadores al indicativo.</div>
 <h2>{% if award %}Editar {{ award.name }}{% else %}Crear nuevo indicativo especial{% endif %}</h2>
@@ -8,7 +9,7 @@
 {% csrf_token %}{{ form.non_field_errors }}
 <div class="form-grid">
 {% for field in form %}
-{% if field.name == 'allowed_bands' or field.name == 'allowed_modes' %}
+{% if field.name == 'allowed_bands' or field.name == 'allowed_modes' or field.name == 'allowed_slots' %}
 {% else %}
 <div class="field {% if field.name == 'start_date' or field.name == 'end_date' or field.name == 'is_active' or field.name == 'is_restricted' %}half{% endif %}">
 {{ field.label_tag }}{{ field }}{{ field.errors }}
@@ -19,10 +20,11 @@
 {% endfor %}
 </div>
 <fieldset class="field band-mode-config"><legend>Bandas y modos permitidos</legend>
-<p class="muted small">Marca las bandas en las filas y los modos en las columnas. Las celdas grises no son combinaciones compatibles. Si no marcas ninguna banda o modo, se permiten todas las opciones compatibles.</p>
-<div class="band-mode-scroll"><table class="permission-grid"><thead><tr><th>Banda / modo</th>{% for mode in modes %}<th><label><input type="checkbox" name="allowed_modes" class="mode-choice" value="{{ mode }}" {% if mode in mode_selection %}checked{% endif %}>{{ mode }}</label></th>{% endfor %}</tr></thead><tbody>
-{% for row in permission_rows %}<tr><th><label><input type="checkbox" name="allowed_bands" class="band-choice" value="{{ row.band }}" {% if row.band in band_selection %}checked{% endif %}>{{ row.band }}</label></th>{% for allowed in row.allowed %}<td class="{% if not allowed %}incompatible{% endif %}">{% if allowed %}✓{% else %}—{% endif %}</td>{% endfor %}</tr>{% endfor %}
+<p class="muted small">Marca directamente cada combinación permitida, como en la tabla de actividad. Las celdas grises no son compatibles. Si no marcas ninguna casilla, se permiten todas las combinaciones compatibles.</p>
+<div class="band-mode-scroll"><table class="permission-grid"><thead><tr><th>Banda / modo</th>{% for mode in modes %}<th>{{ mode }}</th>{% endfor %}</tr></thead><tbody>
+{% for row in permission_rows %}<tr><th>{{ row.band }}</th>{% for cell in row.cells %}<td class="{% if not cell.compatible %}incompatible{% endif %}">{% if cell.compatible %}<label class="slot-label"><input type="checkbox" name="allowed_slots" value="{{ cell.value }}" {% if cell.value in slot_selection %}checked{% endif %}><span>✓</span></label>{% else %}—{% endif %}</td>{% endfor %}</tr>{% endfor %}
 </tbody></table></div>
+<input type="checkbox" name="allowed_bands" value="" hidden><input type="checkbox" name="allowed_modes" value="" hidden>
 {{ form.allowed_bands.errors }}{{ form.allowed_modes.errors }}
 </fieldset>
 <button>{% if award %}Guardar cambios{% else %}Crear indicativo especial{% endif %}</button>

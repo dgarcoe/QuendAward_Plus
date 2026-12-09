@@ -105,8 +105,12 @@ def manage_awards(request, pk=None):
         request.user = Operator.objects.select_for_update().get(pk=request.user.pk)
     global_admin = is_admin(request.user)
     awards_query = Award.objects.select_for_update() if request.method == 'POST' else Award.objects.all()
-    award = get_object_or_404(awards_query, pk=pk) if pk else None
-    if not global_admin and (award is None or not can_manage(request.user, award)):
+    if pk:
+        award = get_object_or_404(awards_query, pk=pk)
+    else:
+        selected = request.session.get('current_award_id')
+        award = get_object_or_404(awards_query, pk=selected) if selected else None
+    if not global_admin and (pk is None or award is None or not can_manage(request.user, award)):
         raise PermissionDenied
     form = AwardForm(request.POST if request.method == 'POST' else None, request.FILES or None, instance=award)
     if not global_admin:
@@ -117,13 +121,12 @@ def manage_awards(request, pk=None):
         messages.success(request, 'Indicativo especial guardado.')
         return redirect('manage-award', pk=award.pk)
     awards = Award.objects.all() if global_admin else request.user.managed_awards.all()
-    band_selection = (form.data.getlist('allowed_bands') if form.is_bound else (award.allowed_bands if award else []))
-    mode_selection = (form.data.getlist('allowed_modes') if form.is_bound else (award.allowed_modes if award else []))
-    permission_rows = [{'band': band, 'allowed': [mode in BAND_MODES[band] for mode in MODES]} for band in BANDS]
+    slot_selection = (form.data.getlist('allowed_slots') if form.is_bound else ([f'{b}|{m}' for b, m in award.allowed_slots] if award and award.allowed_slots else []))
+    permission_rows = [{'band': band, 'cells': [{'mode': mode, 'compatible': mode in BAND_MODES[band], 'value': f'{band}|{mode}'} for mode in MODES]} for band in BANDS]
     return render(request, 'coordination/manage.html', {'award': award, 'awards': awards.order_by('name'),
         'form': form, 'tab': 'manage', 'global_admin': global_admin, 'can_manage': bool(award), 'has_image': form.has_image,
         'bands': BANDS, 'modes': MODES, 'permission_rows': permission_rows,
-        'band_selection': band_selection, 'mode_selection': mode_selection})
+        'slot_selection': slot_selection})
 
 
 @login_required

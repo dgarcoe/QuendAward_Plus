@@ -61,6 +61,8 @@ class Award(models.Model):
     is_restricted = models.BooleanField(default=False)
     allowed_bands = models.JSONField(default=list, blank=True, validators=[validate_bands])
     allowed_modes = models.JSONField(default=list, blank=True, validators=[validate_modes])
+    # Explicit band/mode cells; empty keeps the legacy meaning of all compatible cells.
+    allowed_slots = models.JSONField(default=list, blank=True)
     legacy_id = models.PositiveIntegerField(null=True, blank=True, unique=True, editable=False)
     members = models.ManyToManyField(Operator, related_name="member_awards", blank=True)
     managers = models.ManyToManyField(Operator, related_name="managed_awards", blank=True)
@@ -69,6 +71,15 @@ class Award(models.Model):
         return self.name
 
     def allows(self, band, mode):
+        # A long-lived request object can predate an administrative update.
+        if self.pk and self._state.db:
+            current = type(self).objects.filter(pk=self.pk).values('allowed_bands', 'allowed_modes', 'allowed_slots').first()
+            if current and (current['allowed_bands'], current['allowed_modes'], current['allowed_slots']) != (self.allowed_bands, self.allowed_modes, self.allowed_slots):
+                self.allowed_bands, self.allowed_modes, self.allowed_slots = current['allowed_bands'], current['allowed_modes'], current['allowed_slots']
+        if not self.allowed_bands and not self.allowed_modes and not self.allowed_slots:
+            return mode in BAND_MODES.get(band, [])
+        if self.allowed_slots:
+            return [band, mode] in self.allowed_slots and mode in BAND_MODES.get(band, [])
         return band in (self.allowed_bands or BANDS) and mode in (self.allowed_modes or MODES)
 
 
