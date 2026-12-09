@@ -179,7 +179,13 @@ def qso_log(request, pk):
     entities = defaultdict(Counter)
     for qso_call in all_qsos.values_list('call', flat=True):
         entity, prefix = resolve(qso_call); entities[entity][prefix] += 1
-    dxcc = [{'entity': entity, 'total': sum(prefixes.values()), 'prefixes': [{'prefix': prefix, 'count': count, 'percent': round(count * 100 / max(total, 1))} for prefix, count in prefixes.most_common()]} for entity, prefixes in entities.items()]
+    dxcc = []
+    for entity, prefixes in entities.items():
+        entity_total = sum(prefixes.values())
+        dxcc.append({'entity': entity, 'total': entity_total, 'prefixes': [
+            {'prefix': prefix, 'count': count, 'percent': round(count * 100 / max(entity_total, 1), 2)}
+            for prefix, count in prefixes.most_common()
+        ]})
     dxcc.sort(key=lambda row: (-row['total'], row['entity']))
     dxcc_max = max((row['total'] for row in dxcc), default=1)
     for row in dxcc:

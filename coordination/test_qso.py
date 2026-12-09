@@ -59,3 +59,5 @@ class QSOTests(TestCase):
         self.assertEqual(response.context['dxcc'][0]['entity'], 'Spain')
         self.assertEqual(response.context['dxcc'][0]['percent'], 100)
         self.assertEqual(response.context['dxcc'][1]['percent'], 50)
+        self.assertAlmostEqual(sum(item['percent'] for item in response.context['dxcc'][0]['prefixes']), 100)
+        self.assertContains(response, '?section=matrix#qso-charts')
