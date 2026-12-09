@@ -148,50 +148,110 @@ if (notificationLink) {
 }
 
 const qsoTabs = document.querySelector('[data-qso-tabs]');
-if (qsoTabs && window.Plotly) {
+if (qsoTabs) {
   const plot = document.getElementById('qso-plot');
   const data = JSON.parse(document.getElementById('qso-chart-data').textContent);
-  const colors = ['#81c784','#4fc3f7','#ffd54f','#ff8a65','#ba68c8','#71d3df','#aed581','#7986cb','#a1887f','#e57373'];
-  const base = {
-    paper_bgcolor:'#0e1117', plot_bgcolor:'#0e1117', font:{color:'#fafafa',size:12},
-    margin:{l:60,r:45,t:30,b:45}, hoverlabel:{bgcolor:'#262730',font:{color:'#fff'}},
-    xaxis:{fixedrange:true,gridcolor:'#30343c',zerolinecolor:'#30343c'},
-    yaxis:{fixedrange:true,gridcolor:'#30343c',zerolinecolor:'#30343c'}
-  };
-  const config = {responsive:true,displayModeBar:false};
-  function render(kind) {
-    let traces = [], layout = {...base};
-    if (kind === 'timeline') {
-      traces = [
-        {type:'bar',x:data.dates.map(x=>x.date),y:data.dates.map(x=>x.count),name:'Diarios',marker:{color:'#4fc3f7'},hovertemplate:'%{x}: %{y} QSOs<extra></extra>'},
-        {type:'scatter',mode:'lines',x:data.dates.map(x=>x.date),y:data.dates.map(x=>x.cumulative),name:'Acumulados',line:{color:'#ffd54f',width:2},yaxis:'y2',hovertemplate:'%{x}: %{y} acumulados<extra></extra>'}
-      ];
-      layout = {...layout,height:340,legend:{orientation:'h',x:1,xanchor:'right',y:1.12},yaxis:{...base.yaxis,title:'Diarios'},yaxis2:{title:'Acumulados',overlaying:'y',side:'right',fixedrange:true,gridcolor:'#30343c'}};
-    } else if (kind === 'matrix') {
-      const modes = data.matrix.length ? data.matrix[0].cells.map(x=>x.mode) : [];
-      traces = [{type:'heatmap',x:modes,y:data.matrix.map(x=>x.band),z:data.matrix.map(row=>row.cells.map(cell=>cell.count || null)),text:data.matrix.map(row=>row.cells.map(cell=>cell.count || '')),texttemplate:'%{text}',colorscale:[[0,'#1a237e'],[.25,'#1565c0'],[.5,'#42a5f5'],[.75,'#ffb74d'],[1,'#ff5722']],colorbar:{title:'QSOs'},xgap:2,ygap:2,hovertemplate:'%{y} / %{x}: %{z} QSOs<extra></extra>',xaxis:'x',yaxis:'y'},
-        {type:'pie',labels:data.modes.map(x=>x.mode),values:data.modes.map(x=>x.count),hole:.48,marker:{colors},textinfo:'label+percent',hovertemplate:'%{label}: %{value} QSOs (%{percent})<extra></extra>',domain:{x:[.36,.64],y:[0,.36]},showlegend:false}];
-      layout = {...layout,height:Math.max(560,data.matrix.length*35+350),xaxis:{...base.xaxis,side:'top',domain:[0,1]},yaxis:{...base.yaxis,domain:[.48,1],autorange:'reversed'}};
-    } else if (kind === 'bands') {
-      traces = [{type:'bar',orientation:'h',x:data.bands.map(x=>x.count),y:data.bands.map(x=>x.band),marker:{color:'#4fc3f7'},text:data.bands.map(x=>x.count),textposition:'outside',cliponaxis:false,hovertemplate:'%{y}: %{x} QSOs<extra></extra>'}];
-      layout = {...layout,height:Math.max(240,data.bands.length*38+70),yaxis:{...base.yaxis,autorange:'reversed',gridcolor:'#0e1117'},xaxis:{...base.xaxis,showgrid:false}};
-    } else if (kind === 'hours') {
-      const max = Math.max(...data.hours.map(x=>x.count),1);
-      traces = [{type:'bar',x:data.hours.map(x=>String(x.hour).padStart(2,'0')),y:data.hours.map(x=>x.count),marker:{color:data.hours.map(x=>`rgba(79,195,247,${x.count ? .3+.7*x.count/max : .08})`)},hovertemplate:'%{x}:00 UTC: %{y} QSOs<extra></extra>'}];
-      layout = {...layout,height:320,xaxis:{...base.xaxis,title:'UTC',dtick:2},showlegend:false};
-    } else {
-      const entities = data.dxcc.map(x=>x.entity), totals = Object.fromEntries(data.dxcc.map(x=>[x.entity,x.total]));
-      const prefixes = [...new Set(data.dxcc.flatMap(x=>x.prefixes.map(p=>p.prefix)))];
-      traces = prefixes.map((prefix,index)=>({type:'bar',orientation:'h',name:prefix,y:entities,x:data.dxcc.map(row=>(row.prefixes.find(p=>p.prefix===prefix)||{}).count||0),marker:{color:colors[index%colors.length]},text:data.dxcc.map(row=>{const p=row.prefixes.find(p=>p.prefix===prefix);return p&&p.count/totals[row.entity]>=.08?prefix:''}),textposition:'inside',insidetextanchor:'end',hovertemplate:`%{y}<br>${prefix}: %{x} QSOs<extra></extra>`,showlegend:false}));
-      layout = {...layout,barmode:'stack',height:Math.max(400,entities.length*30+70),margin:{l:170,r:70,t:25,b:35},yaxis:{...base.yaxis,autorange:'reversed',gridcolor:'#0e1117'},xaxis:{...base.xaxis,showgrid:false},uniformtext:{mode:'hide',minsize:10},showlegend:false};
-    }
-    Plotly.react(plot,traces,layout,config);
+  const palette = ['#81C784','#4FC3F7','#FFD54F','#FF8A65','#BA68C8','#4DD0E1','#AED581','#FFB74D','#F06292','#90A4AE','#DCE775','#7986CB','#A1887F','#80DEEA','#E6EE9C'];
+  const modeColors = ['#4FC3F7','#FFD54F','#81C784','#FF8A65','#BA68C8','#4DB6AC'];
+  const bandOrder = ['160m','80m','60m','40m','30m','20m','17m','15m','12m','10m','8m','6m','2m','70cm','SAT'];
+  const bands = [...data.bands].sort((a,b)=>(bandOrder.indexOf(a.band)<0?99:bandOrder.indexOf(a.band))-(bandOrder.indexOf(b.band)<0?99:bandOrder.indexOf(b.band)));
+  const config = {responsive:true,displayModeBar:false,scrollZoom:false};
+  const axis = {fixedrange:true,gridcolor:'#30343c',zerolinecolor:'#30343c',tickfont:{size:11},automargin:true};
+  const panels = {};
+  let selected = 'timeline';
+  function layout(height, extra={}) {
+    return {height,autosize:true,paper_bgcolor:'#0e1117',plot_bgcolor:'#0e1117',
+      font:{color:'#fafafa',size:12},margin:{l:50,r:50,t:35,b:40},
+      xaxis:{...axis},yaxis:{...axis},showlegend:false,
+      hoverlabel:{bgcolor:'#262730',font:{color:'#fff'}},...extra};
   }
-  qsoTabs.addEventListener('click', event => {
-    const button = event.target.closest('button[data-chart]');
-    if (!button) return;
-    qsoTabs.querySelectorAll('button').forEach(item=>item.classList.toggle('active',item===button));
-    render(button.dataset.chart);
+  function draw(target, traces, settings) {
+    return Plotly.newPlot(target,traces,settings,config);
+  }
+  function element(parent) {
+    const node=document.createElement('div'); node.className='qso-plot-canvas'; parent.append(node); return node;
+  }
+  async function render(kind, panel) {
+    if (!data.dates.length) { panel.textContent='Todavía no hay QSOs para mostrar.'; return; }
+    if (kind==='timeline') {
+      await draw(element(panel),[
+        {type:'bar',x:data.dates.map(r=>r.date),y:data.dates.map(r=>r.count),name:'Diarios',marker:{color:'#4FC3F7'},hovertemplate:'%{x}: %{y} QSOs<extra></extra>'},
+        {type:'scatter',mode:'lines',x:data.dates.map(r=>r.date),y:data.dates.map(r=>r.cumulative),name:'Acumulados',line:{color:'#FFD54F',width:2},yaxis:'y2'}
+      ],layout(260,{bargap:.15,showlegend:true,legend:{orientation:'h',x:1,xanchor:'right',y:1.04,yanchor:'bottom'},
+        xaxis:{...axis,type:'date',showgrid:false},
+        yaxis:{...axis,rangemode:'tozero',title:{text:'Diarios',font:{color:'#4FC3F7',size:11}}},
+        yaxis2:{...axis,title:{text:'Acumulados',font:{color:'#FFD54F',size:11}},overlaying:'y',side:'right',showgrid:false,tickfont:{color:'#FFD54F',size:10}}}));
+    } else if (kind==='matrix') {
+      const modes=data.matrix[0].cells.filter((c,i)=>data.matrix.some(r=>r.cells[i].count>0)).map(c=>c.mode);
+      await draw(element(panel),[{type:'heatmap',x:modes,y:data.matrix.map(r=>r.band),
+        z:data.matrix.map(r=>modes.map(m=>r.cells.find(c=>c.mode===m).count||null)),
+        text:data.matrix.map(r=>modes.map(m=>r.cells.find(c=>c.mode===m).count||'')),
+        texttemplate:'%{text}',textfont:{size:12,color:'#fff'},hoverongaps:false,
+        colorscale:[[0,'#1a237e'],[.25,'#1565c0'],[.5,'#42a5f5'],[.75,'#ffb74d'],[1,'#ff5722']],
+        colorbar:{title:{text:'QSOs'},thickness:20,len:.85},xgap:2,ygap:2,hovertemplate:'%{y} / %{x}: %{z} QSOs<extra></extra>'}],
+        layout(Math.max(150,data.matrix.length*28+60),{margin:{l:50,r:65,t:35,b:5},xaxis:{...axis,side:'top',type:'category'},yaxis:{...axis,autorange:'reversed',type:'category'}}));
+      await draw(element(panel),[{type:'pie',labels:data.modes.map(r=>r.mode),values:data.modes.map(r=>r.count),
+        hole:.45,sort:false,marker:{colors:modeColors},textinfo:'label+percent',textposition:'inside',
+        textfont:{size:12,color:'#fff'},hovertemplate:'%{label}: %{value} QSOs (%{percent})<extra></extra>'}],
+        layout(280,{margin:{l:5,r:5,t:15,b:5},uniformtext:{minsize:10,mode:'hide'}}));
+    } else if (kind==='bands') {
+      const max=Math.max(...bands.map(r=>r.count));
+      await draw(element(panel),[{type:'bar',orientation:'h',x:bands.map(r=>r.count),y:bands.map(r=>r.band),
+        marker:{color:'#4FC3F7'},text:bands.map(r=>r.count),textposition:'outside',cliponaxis:false,
+        hovertemplate:'%{y}: %{x} QSOs<extra></extra>'}],
+        layout(Math.max(180,bands.length*28+50),{margin:{l:50,r:35,t:5,b:35},bargap:.2,
+          xaxis:{...axis,range:[0,max*1.05],showgrid:false},yaxis:{...axis,autorange:'reversed',type:'category',showgrid:false}}));
+    } else if (kind==='hours') {
+      const max=Math.max(...data.hours.map(r=>r.count),1);
+      await draw(element(panel),[{type:'bar',x:data.hours.map(r=>r.hour),y:data.hours.map(r=>r.count),
+        marker:{color:data.hours.map(r=>'rgba(79,195,247,'+(.3+.7*r.count/max)+')')},
+        hovertemplate:'%{x}:00 UTC: %{y} QSOs<extra></extra>'}],
+        layout(240,{margin:{l:40,r:10,t:20,b:45},bargap:.2,xaxis:{...axis,title:{text:'UTC'},range:[-.5,23.5],dtick:2,showgrid:false},yaxis:{...axis,rangemode:'tozero'}}));
+    } else {
+      const rows=[...data.dxcc].sort((a,b)=>b.total-a.total), names=rows.map(r=>r.entity);
+      const note=document.createElement('p'); note.className='muted';
+      note.textContent='Entidades DXCC: '+rows.filter(r=>r.entity!=='Other / unknown').length;
+      panel.append(note);
+      const max=Math.max(...rows.map(r=>r.total),1);
+      const prefixes=[...new Set(rows.flatMap(r=>r.prefixes.map(p=>p.prefix)))];
+      const width=panel.clientWidth;
+      const traces=prefixes.map((prefix,i)=>({
+        type:'bar',orientation:'h',name:prefix,y:names,
+        x:rows.map(r=>(r.prefixes.find(p=>p.prefix===prefix)||{}).count||0),
+        marker:{color:palette[i%palette.length]},text:rows.map(r=>{
+          const count=(r.prefixes.find(p=>p.prefix===prefix)||{}).count||0;
+          return count/max*Math.max(100,width-220)>prefix.length*7+12?prefix:'';
+        }),textposition:'inside',insidetextanchor:'end',textfont:{size:11,color:'#fff'},constraintext:'inside',
+        hovertemplate:'%{y}<br>'+prefix+': %{x} QSOs<extra></extra>',showlegend:false
+      }));
+      await draw(element(panel),traces,layout(Math.max(200,rows.length*30+40),{
+        barmode:'stack',bargap:.18,margin:{l:width<600?105:150,r:40,t:10,b:10},
+        xaxis:{...axis,range:[0,max*1.05],visible:false},
+        yaxis:{...axis,type:'category',categoryorder:'array',categoryarray:names,autorange:'reversed',showgrid:false,tickfont:{size:width<600?10:12}},
+        uniformtext:{minsize:10,mode:'hide'},annotations:rows.map(r=>({x:r.total,y:r.entity,xref:'x',yref:'y',text:String(r.total),showarrow:false,xanchor:'left',xshift:5,font:{size:11,color:'#fff'}}))
+      }));
+    }
+  }
+  async function select(kind) {
+    if (!window.Plotly) { plot.textContent='No se pudo cargar el motor de gráficas. Recarga la página para reintentar.'; return; }
+    selected=kind;
+    qsoTabs.querySelectorAll('button').forEach(button=>{
+      const active=button.dataset.chart===kind; button.classList.toggle('active',active);
+      button.setAttribute('aria-selected',String(active)); button.setAttribute('role','tab');
+    });
+    Object.values(panels).forEach(panel=>{panel.hidden=true;});
+    if (!panels[kind]) {
+      const panel=element(plot); panel.setAttribute('role','tabpanel'); panels[kind]=panel;
+      await render(kind,panel);
+      panel.hidden=selected!==kind;
+    } else {
+      panels[kind].hidden=false;
+      panels[kind].querySelectorAll('.js-plotly-plot').forEach(node=>Plotly.Plots.resize(node));
+    }
+  }
+  qsoTabs.setAttribute('role','tablist');
+  qsoTabs.addEventListener('click',event=>{
+    const button=event.target.closest('button[data-chart]'); if(button) select(button.dataset.chart);
   });
-  render('timeline');
+  select('timeline');
 }
