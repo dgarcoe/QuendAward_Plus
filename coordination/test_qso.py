@@ -1,6 +1,8 @@
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import TestCase
 from django.urls import reverse
+from datetime import date, time
+import uuid
 from .models import Award, Operator, QSO, QSOUploadBatch
 
 ADIF = b'<adif_ver:5>3.1.4<eoh><call:6>EA1ABC<band:3>20m<mode:3>SSB<qso_date:8>20261209<time_on:6>120000<freq:6>14.250<eor><call:6>EA1BAD<eor>'
@@ -37,3 +39,14 @@ class QSOTests(TestCase):
         self.client.force_login(self.manager)
         self.client.post(reverse('qso-batch-delete', args=[self.award.pk, batch.token]))
         self.assertFalse(QSO.objects.exists())
+
+    def test_heatmap_uses_one_color_per_cell_scaled_by_count(self):
+        for index, mode in enumerate(('SSB', 'SSB', 'FT8')):
+            QSO.objects.create(award=self.award, operator=self.user, call=f'EA1A{index}', band='20m', mode=mode,
+                qso_date=date(2026, 12, 9), time_on=time(12, index), batch_id=uuid.uuid4())
+        response = self.client.get(self.url, {'section': 'matrix'})
+        row = next(item for item in response.context['matrix'] if item['band'] == '20m')
+        cells = {item['mode']: item for item in row['cells']}
+        self.assertNotEqual(cells['SSB']['color'], cells['FT8']['color'])
+        self.assertEqual(response.context['matrix_max'], 2)
+        self.assertNotContains(response, 'linear-gradient(90deg')

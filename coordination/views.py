@@ -157,7 +157,23 @@ def qso_log(request, pk):
         timeline_points.append(f'{x:.2f},{y:.2f}')
     charts['timeline_points'] = ' '.join(timeline_points)
     pair_counts = {(x['band'],x['mode']):x['count'] for x in all_qsos.values('band','mode').annotate(count=Count('id'))}
-    matrix = [{'band': b, 'cells': [{'mode':m,'count':pair_counts.get((b,m),0)} for m in MODES]} for b in BANDS if any(pair_counts.get((b,m),0) for m in MODES)]
+    matrix_max = max(pair_counts.values(), default=0)
+    heat_stops = [(0.0, (49,54,149)), (.25, (69,117,180)), (.5, (116,173,209)), (.7, (254,224,144)), (.85, (253,174,97)), (1.0, (244,109,67))]
+    def heat_style(count):
+        if not count or not matrix_max: return '', '#fff'
+        ratio = count / matrix_max; left, right = heat_stops[0], heat_stops[-1]
+        for index in range(1, len(heat_stops)):
+            if ratio <= heat_stops[index][0]: left, right = heat_stops[index - 1], heat_stops[index]; break
+        position = (ratio - left[0]) / (right[0] - left[0] or 1)
+        rgb = tuple(round(left[1][channel] + (right[1][channel] - left[1][channel]) * position) for channel in range(3))
+        return '#%02x%02x%02x' % rgb, ('#10131a' if ratio >= .58 else '#fff')
+    matrix = []
+    for band_name in BANDS:
+        cells = []
+        for mode_name in MODES:
+            count = pair_counts.get((band_name, mode_name), 0); color, text_color = heat_style(count)
+            cells.append({'mode': mode_name, 'count': count, 'color': color, 'text_color': text_color})
+        if any(cell['count'] for cell in cells): matrix.append({'band': band_name, 'cells': cells})
     from collections import defaultdict, Counter
     from .dxcc import resolve
     entities = defaultdict(Counter)
@@ -167,7 +183,7 @@ def qso_log(request, pk):
     dxcc.sort(key=lambda row: (-row['total'], row['entity']))
     active_days = len(charts['dates']); busiest = max(charts['dates'], key=lambda x:x['count'], default=None); peak = max(charts['hours'], key=lambda x:x['count'], default=None)
     summary = {'main_band': charts['bands'][0]['band'] if charts['bands'] else '—', 'main_mode': charts['modes'][0]['mode'] if charts['modes'] else '—', 'busiest': busiest, 'average': round(total / active_days, 1) if active_days else 0, 'peak': peak, 'active_days': active_days}
-    return render(request, 'coordination/qso_log.html', {'award': award, 'awards': visible_awards(request.user), 'tab': 'qso', 'section': section, 'form': form, 'qsos': page, 'page': page, 'result': result, 'qso_count': total, 'unique_count': all_qsos.values('call').distinct().count(), 'summary': summary, 'dxcc': dxcc, 'bands': BANDS, 'modes': MODES, 'operators': Operator.objects.filter(qsos__award=award).distinct().order_by('username'), 'selected_band': band, 'selected_mode': mode, 'selected_operator': operator, 'date_from': date_from, 'date_to': date_to, 'call': call, 'charts': charts, 'matrix': matrix, 'batches': QSOUploadBatch.objects.filter(award=award).select_related('operator')[:20], 'can_manage': can_manage(request.user, award)})
+    return render(request, 'coordination/qso_log.html', {'award': award, 'awards': visible_awards(request.user), 'tab': 'qso', 'section': section, 'form': form, 'qsos': page, 'page': page, 'result': result, 'qso_count': total, 'unique_count': all_qsos.values('call').distinct().count(), 'summary': summary, 'dxcc': dxcc, 'bands': BANDS, 'modes': MODES, 'operators': Operator.objects.filter(qsos__award=award).distinct().order_by('username'), 'selected_band': band, 'selected_mode': mode, 'selected_operator': operator, 'date_from': date_from, 'date_to': date_to, 'call': call, 'charts': charts, 'matrix': matrix, 'matrix_max': matrix_max, 'batches': QSOUploadBatch.objects.filter(award=award).select_related('operator')[:20], 'can_manage': can_manage(request.user, award)})
 
 
 @login_required
