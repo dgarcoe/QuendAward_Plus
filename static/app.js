@@ -146,3 +146,52 @@ if (notificationLink) {
   document.addEventListener('visibilitychange', () => { if (!document.hidden) refreshNotifications(); });
   refreshNotifications();
 }
+
+const qsoTabs = document.querySelector('[data-qso-tabs]');
+if (qsoTabs && window.Plotly) {
+  const plot = document.getElementById('qso-plot');
+  const data = JSON.parse(document.getElementById('qso-chart-data').textContent);
+  const colors = ['#81c784','#4fc3f7','#ffd54f','#ff8a65','#ba68c8','#71d3df','#aed581','#7986cb','#a1887f','#e57373'];
+  const base = {
+    paper_bgcolor:'#0e1117', plot_bgcolor:'#0e1117', font:{color:'#fafafa',size:12},
+    margin:{l:60,r:45,t:30,b:45}, hoverlabel:{bgcolor:'#262730',font:{color:'#fff'}},
+    xaxis:{fixedrange:true,gridcolor:'#30343c',zerolinecolor:'#30343c'},
+    yaxis:{fixedrange:true,gridcolor:'#30343c',zerolinecolor:'#30343c'}
+  };
+  const config = {responsive:true,displayModeBar:false};
+  function render(kind) {
+    let traces = [], layout = {...base};
+    if (kind === 'timeline') {
+      traces = [
+        {type:'bar',x:data.dates.map(x=>x.date),y:data.dates.map(x=>x.count),name:'Diarios',marker:{color:'#4fc3f7'},hovertemplate:'%{x}: %{y} QSOs<extra></extra>'},
+        {type:'scatter',mode:'lines',x:data.dates.map(x=>x.date),y:data.dates.map(x=>x.cumulative),name:'Acumulados',line:{color:'#ffd54f',width:2},yaxis:'y2',hovertemplate:'%{x}: %{y} acumulados<extra></extra>'}
+      ];
+      layout = {...layout,height:340,legend:{orientation:'h',x:1,xanchor:'right',y:1.12},yaxis:{...base.yaxis,title:'Diarios'},yaxis2:{title:'Acumulados',overlaying:'y',side:'right',fixedrange:true,gridcolor:'#30343c'}};
+    } else if (kind === 'matrix') {
+      const modes = data.matrix.length ? data.matrix[0].cells.map(x=>x.mode) : [];
+      traces = [{type:'heatmap',x:modes,y:data.matrix.map(x=>x.band),z:data.matrix.map(row=>row.cells.map(cell=>cell.count || null)),text:data.matrix.map(row=>row.cells.map(cell=>cell.count || '')),texttemplate:'%{text}',colorscale:[[0,'#1a237e'],[.25,'#1565c0'],[.5,'#42a5f5'],[.75,'#ffb74d'],[1,'#ff5722']],colorbar:{title:'QSOs'},xgap:2,ygap:2,hovertemplate:'%{y} / %{x}: %{z} QSOs<extra></extra>',xaxis:'x',yaxis:'y'},
+        {type:'pie',labels:data.modes.map(x=>x.mode),values:data.modes.map(x=>x.count),hole:.48,marker:{colors},textinfo:'label+percent',hovertemplate:'%{label}: %{value} QSOs (%{percent})<extra></extra>',domain:{x:[.36,.64],y:[0,.36]},showlegend:false}];
+      layout = {...layout,height:Math.max(560,data.matrix.length*35+350),xaxis:{...base.xaxis,side:'top',domain:[0,1]},yaxis:{...base.yaxis,domain:[.48,1],autorange:'reversed'}};
+    } else if (kind === 'bands') {
+      traces = [{type:'bar',orientation:'h',x:data.bands.map(x=>x.count),y:data.bands.map(x=>x.band),marker:{color:'#4fc3f7'},text:data.bands.map(x=>x.count),textposition:'outside',cliponaxis:false,hovertemplate:'%{y}: %{x} QSOs<extra></extra>'}];
+      layout = {...layout,height:Math.max(240,data.bands.length*38+70),yaxis:{...base.yaxis,autorange:'reversed',gridcolor:'#0e1117'},xaxis:{...base.xaxis,showgrid:false}};
+    } else if (kind === 'hours') {
+      const max = Math.max(...data.hours.map(x=>x.count),1);
+      traces = [{type:'bar',x:data.hours.map(x=>String(x.hour).padStart(2,'0')),y:data.hours.map(x=>x.count),marker:{color:data.hours.map(x=>`rgba(79,195,247,${x.count ? .3+.7*x.count/max : .08})`)},hovertemplate:'%{x}:00 UTC: %{y} QSOs<extra></extra>'}];
+      layout = {...layout,height:320,xaxis:{...base.xaxis,title:'UTC',dtick:2},showlegend:false};
+    } else {
+      const entities = data.dxcc.map(x=>x.entity), totals = Object.fromEntries(data.dxcc.map(x=>[x.entity,x.total]));
+      const prefixes = [...new Set(data.dxcc.flatMap(x=>x.prefixes.map(p=>p.prefix)))];
+      traces = prefixes.map((prefix,index)=>({type:'bar',orientation:'h',name:prefix,y:entities,x:data.dxcc.map(row=>(row.prefixes.find(p=>p.prefix===prefix)||{}).count||0),marker:{color:colors[index%colors.length]},text:data.dxcc.map(row=>{const p=row.prefixes.find(p=>p.prefix===prefix);return p&&p.count/totals[row.entity]>=.08?prefix:''}),textposition:'inside',insidetextanchor:'end',hovertemplate:`%{y}<br>${prefix}: %{x} QSOs<extra></extra>`,showlegend:false}));
+      layout = {...layout,barmode:'stack',height:Math.max(400,entities.length*30+70),margin:{l:170,r:70,t:25,b:35},yaxis:{...base.yaxis,autorange:'reversed',gridcolor:'#0e1117'},xaxis:{...base.xaxis,showgrid:false},uniformtext:{mode:'hide',minsize:10},showlegend:false};
+    }
+    Plotly.react(plot,traces,layout,config);
+  }
+  qsoTabs.addEventListener('click', event => {
+    const button = event.target.closest('button[data-chart]');
+    if (!button) return;
+    qsoTabs.querySelectorAll('button').forEach(item=>item.classList.toggle('active',item===button));
+    render(button.dataset.chart);
+  });
+  render('timeline');
+}

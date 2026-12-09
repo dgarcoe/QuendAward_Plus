@@ -60,4 +60,5 @@ class QSOTests(TestCase):
         self.assertEqual(response.context['dxcc'][0]['percent'], 100)
         self.assertEqual(response.context['dxcc'][1]['percent'], 50)
         self.assertAlmostEqual(sum(item['percent'] for item in response.context['dxcc'][0]['prefixes']), 100)
-        self.assertContains(response, '?section=matrix#qso-charts')
+        self.assertContains(response, 'data-chart="matrix"')
+        self.assertContains(response, 'plotly-3.3.0.min.js')
