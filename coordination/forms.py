@@ -22,8 +22,6 @@ class ReservationForm(forms.Form):
 
     def clean(self):
         data = super().clean()
-        if 'allowed_slots' not in self.data:
-            data['allowed_slots'] = []
         award = getattr(self, 'award', None)
         if award and data.get('band') and data.get('mode') and (not award.allows(data['band'], data['mode']) or data['mode'] not in BAND_MODES.get(data['band'], [])):
             raise forms.ValidationError('Esta combinación no está permitida para el indicativo especial.')
