@@ -174,3 +174,11 @@ class QSO(models.Model):
     class Meta:
         constraints = [models.UniqueConstraint(fields=['award', 'operator', 'call', 'qso_date', 'time_on', 'band', 'mode'], name='unique_qso_import')]
         ordering = ['-qso_date', '-time_on', '-pk']
+
+class ChatMessage(models.Model):
+    award = models.ForeignKey(Award, on_delete=models.CASCADE, related_name='chat_messages')
+    operator = models.ForeignKey(Operator, on_delete=models.PROTECT)
+    content = models.CharField(max_length=500)
+    created_at = models.DateTimeField(default=timezone.now)
+    class Meta:
+        ordering = ['created_at', 'pk']

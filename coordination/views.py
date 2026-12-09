@@ -11,7 +11,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_POST
 from .forms import CallsignAuthenticationForm, ReservationForm, AwardForm, ADIFUploadForm
-from .models import Award, AwardImage, Operator, Reservation, QSO, BANDS, MODES, BAND_MODES
+from .models import Award, AwardImage, Operator, Reservation, QSO, ChatMessage, BANDS, MODES, BAND_MODES
 from .services import can_manage, can_release, is_admin, release, release_own, require_access, reserve
 
 class OperatorLoginView(LoginView):
@@ -138,6 +138,16 @@ def qso_export(request, pk):
     response = HttpResponse(export(QSO.objects.filter(award=award)), content_type='application/adif')
     response['Content-Disposition'] = f'attachment; filename="{award.name}-qsos.adif"'
     return response
+
+@login_required
+@never_cache
+def chat(request, pk):
+    award = get_object_or_404(Award, pk=pk); require_access(request.user, award)
+    if request.method == 'POST':
+        content = request.POST.get('content', '').strip()
+        if content and len(content) <= 500: ChatMessage.objects.create(award=award, operator=request.user, content=content)
+        return redirect('chat', pk=pk)
+    return render(request, 'coordination/chat.html', {'award': award, 'awards': visible_awards(request.user), 'tab': 'chat', 'messages_chat': ChatMessage.objects.filter(award=award).select_related('operator')[:100]})
 
 
 @login_required

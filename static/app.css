@@ -52,3 +52,4 @@ fieldset.choice-group{min-width:0;margin:0;padding:16px;border:1px solid #363b44
 /* Spot history remains readable without horizontal scrolling on phones. */
 .dx-history{list-style:none;padding:0;overflow-wrap:anywhere}.dx-history li{padding:1rem 0;border-bottom:1px solid #30343c}.dx-history p{margin:.4rem 0}
 .dx-body{padding:0 20px 20px}.dx-body .account-form{padding:0}
+.chat-box{border:1px solid #363b44;border-radius:10px;padding:16px;max-height:520px;overflow:auto}.chat-box article{padding:10px 0;border-bottom:1px solid #30343c}.chat-box time{color:#a7aab5;font-size:12px;margin-left:10px}.chat-box p{margin:5px 0}.chat-form{display:grid;gap:8px;margin-top:18px;max-width:800px}
