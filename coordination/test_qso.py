@@ -51,6 +51,24 @@ class QSOTests(TestCase):
         self.assertEqual(response.context['matrix_max'], 2)
         self.assertNotContains(response, 'linear-gradient(90deg')
 
+    def test_cty_lookup(self):
+        from .dxcc import resolve
+        self.assertEqual(resolve("EA8/EA1RFI"), ("Canary Islands", "EA8"))
+        self.assertEqual(resolve("EA1RFI/P"), ("Spain", "EA1"))
+        self.assertEqual(resolve("K1ABC"), ("United States", "K1"))
+        self.assertEqual(resolve("KH6ABC")[0], "Hawaii")
+        self.assertEqual(resolve("9M4SDX")[0], "Spratly Islands")
+        self.assertEqual(resolve("EA1RFI/MM")[0], "Other / unknown")
+
+    def test_matrix_includes_external_modes(self):
+        for minute in (1, 2):
+            QSO.objects.create(award=self.award, operator=self.user, call="EA1AAA", band="23cm", mode="Q65",
+                qso_date=date(2026, 12, 9), time_on=time(13, minute), batch_id=uuid.uuid4())
+        data = self.client.get(self.url).context["qso_chart_data"]
+        self.assertEqual(data["dxcc"][0]["total"], 2)
+        self.assertEqual(data["matrix"][0]["band"], "23cm")
+        self.assertEqual(next(c["count"] for c in data["matrix"][0]["cells"] if c["mode"] == "Q65"), 2)
+
     def test_dxcc_bars_are_scaled_to_largest_entity(self):
         for index, call in enumerate(('EA1AAA', 'EA2BBB', 'DL1AAA')):
             QSO.objects.create(award=self.award, operator=self.user, call=call, band='20m', mode='SSB',

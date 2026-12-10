@@ -209,17 +209,20 @@ def qso_log(request, pk):
         rgb = tuple(round(left[1][channel] + (right[1][channel] - left[1][channel]) * position) for channel in range(3))
         return '#%02x%02x%02x' % rgb, ('#10131a' if ratio >= .58 else '#fff')
     matrix = []
-    for band_name in BANDS:
+    log_bands = list(BANDS) + sorted({b for b, _ in pair_counts} - set(BANDS))
+    log_modes = list(MODES) + sorted({m for _, m in pair_counts} - set(MODES))
+    for band_name in log_bands:
         cells = []
-        for mode_name in MODES:
+        for mode_name in log_modes:
             count = pair_counts.get((band_name, mode_name), 0); color, text_color = heat_style(count)
             cells.append({'mode': mode_name, 'count': count, 'color': color, 'text_color': text_color})
         if any(cell['count'] for cell in cells): matrix.append({'band': band_name, 'cells': cells})
     from collections import defaultdict, Counter
     from .dxcc import resolve
     entities = defaultdict(Counter)
-    for qso_call in all_qsos.values_list('call', flat=True):
-        entity, prefix = resolve(qso_call); entities[entity][prefix] += 1
+    for row in all_qsos.order_by().values('call').annotate(total=Count('id')):
+        entity, prefix = resolve(row['call'])
+        entities[entity][prefix] += row['total']
     dxcc = []
     for entity, prefixes in entities.items():
         entity_total = sum(prefixes.values())
