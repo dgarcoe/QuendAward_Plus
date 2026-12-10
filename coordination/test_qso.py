@@ -62,3 +62,33 @@ class QSOTests(TestCase):
         self.assertAlmostEqual(sum(item['percent'] for item in response.context['dxcc'][0]['prefixes']), 100)
         self.assertContains(response, 'data-chart="matrix"')
         self.assertContains(response, 'plotly-3.3.0.min.js')
+
+    def test_delegated_log_and_scope(self):
+        self.client.force_login(self.manager)
+        self.client.post(self.url, {'upload_for': self.user.pk, 'file': SimpleUploadedFile('own.adi', ADIF)})
+        self.client.post(self.url, {'file': SimpleUploadedFile('private.adi', ADIF.replace(b'EA1ABC', b'EA2ABC'))})
+        export = reverse('qso-export', args=[self.award.pk])
+        self.assertEqual(self.client.get(self.url).context['qso_count'], 2)
+        self.assertContains(self.client.get(export), '<operator:7>EA1TEST')
+        self.assertContains(self.client.get(export), '<station_callsign:6>EG1QSO')
+        self.assertNotContains(self.client.get(export, {'operator': self.user.pk}), 'EA2ABC')
+        self.client.force_login(self.user)
+        page = self.client.get(self.url)
+        self.assertNotContains(page, 'private.adi')
+        self.assertEqual(page.context['qso_count'], 1)
+        self.assertNotContains(self.client.get(export), 'EA2ABC')
+        self.assertNotContains(self.client.get(export, {'operator': self.manager.pk}), 'EA2ABC')
+        self.assertEqual(self.client.post(self.url, {'upload_for': self.manager.pk}).status_code, 403)
+
+    def test_restricted_upload_requires_membership(self):
+        self.award.is_restricted = True
+        self.award.save()
+        self.client.force_login(self.manager)
+        def upload():
+            return self.client.post(self.url, {'upload_for': self.user.pk,
+                                              'file': SimpleUploadedFile('log.adi', ADIF)})
+        self.assertIn('upload_for', upload().context['form'].errors)
+        self.assertFalse(QSO.objects.exists())
+        self.award.members.add(self.user)
+        upload()
+        self.assertEqual(QSO.objects.get().operator, self.user)

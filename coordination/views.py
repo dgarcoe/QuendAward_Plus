@@ -97,42 +97,83 @@ def statistics(request, pk):
     return render(request, 'coordination/statistics.html', context)
 
 
+def scoped_log(request, award):
+    from django import forms
+
+    class Filters(forms.Form):
+        operator = forms.IntegerField(required=False, min_value=1, max_value=2**63-1)
+        date_from = forms.DateField(required=False)
+        date_to = forms.DateField(required=False)
+        call = forms.CharField(required=False)
+        band = forms.CharField(required=False)
+        mode = forms.CharField(required=False)
+
+    rows = QSO.objects.filter(award=award)
+    if not can_manage(request.user, award):
+        rows = rows.filter(operator=request.user)
+    filters = Filters(request.GET)
+    if not filters.is_valid():
+        return rows.none()
+    for field, lookup in [('operator', 'operator_id'), ('call', 'call__icontains'),
+                          ('date_from', 'qso_date__gte'), ('date_to', 'qso_date__lte'),
+                          ('band', 'band'), ('mode', 'mode')]:
+        value = filters.cleaned_data[field]
+        if value:
+            rows = rows.filter(**{lookup: value})
+    return rows
+
+
 @login_required
 @never_cache
 def qso_log(request, pk):
     award = get_object_or_404(Award, pk=pk)
     require_access(request.user, award)
-    form = ADIFUploadForm(request.POST or None, request.FILES or None)
+    from django import forms
+    manager = can_manage(request.user, award)
+    batches = award.qso_batches.select_related('operator')
+    operators = Operator.objects.filter(qsos__award=award).distinct().order_by('username')
+    if not manager:
+        batches = batches.filter(operator=request.user)
+        operators = operators.filter(pk=request.user.pk)
+        if request.POST.get('upload_for'):
+            raise PermissionDenied
+
+    def upload_form(bound=False):
+        form = ADIFUploadForm(request.POST if bound else None, request.FILES if bound else None)
+        if manager:
+            targets = Operator.objects.filter(is_active=True)
+            if award.is_restricted:
+                targets = targets.filter(Q(member_awards=award) | Q(managed_awards=award) |
+                                         Q(is_superuser=True) | Q(is_coordinator=True)).distinct()
+            form.fields['upload_for'] = forms.ModelChoiceField(
+                queryset=targets.order_by('username'), required=False, initial=request.user.pk,
+                label='Subir en nombre de', empty_label='Mi cuenta')
+            form.order_fields(['upload_for', 'file'])
+        return form
+
+    form = upload_form(request.method == 'POST')
     result = None
     if request.method == 'POST' and form.is_valid():
         from .adif import parse
         import uuid
         upload = form.cleaned_data['file']; raw = upload.read().decode('utf-8', errors='replace'); batch = uuid.uuid4(); parsed = list(parse(raw)); record_count = raw.lower().count('<eor'); created = 0
+        owner = form.cleaned_data.get('upload_for') or request.user
         with transaction.atomic():
-            for item in parsed:
-                item.update(award=award, operator=request.user, batch_id=batch)
-                identity = {key:item[key] for key in ('award','operator','call','qso_date','time_on','band','mode')}
-                defaults = {key:value for key,value in item.items() if key not in identity}
-                _, inserted = QSO.objects.get_or_create(**identity, defaults=defaults)
-                created += int(inserted)
+            rows = (QSO(**{**item, 'batch_id': batch}, award=award, operator=owner) for item in parsed)
+            QSO.objects.bulk_create(rows, batch_size=500, ignore_conflicts=True)
+            created = QSO.objects.filter(award=award, batch_id=batch).count()
             result = {'parsed': record_count, 'inserted': created, 'duplicates': len(parsed) - created, 'invalid': max(0, record_count-len(parsed))}
-            QSOUploadBatch.objects.create(token=batch, award=award, operator=request.user, filename=upload.name[:255], **result)
-        form = ADIFUploadForm()
+            QSOUploadBatch.objects.create(token=batch, award=award, operator=owner, filename=upload.name[:255], **result)
+        form = upload_form()
     section = request.GET.get('section', 'timeline')
     if section not in ('timeline', 'matrix', 'bands', 'hours', 'dxcc'):
         section = 'timeline'
     from django.core.paginator import Paginator
-    qs = QSO.objects.filter(award=award).select_related('operator')
+    qs = scoped_log(request, award).select_related('operator')
     band, mode, operator = request.GET.get('band',''), request.GET.get('mode',''), request.GET.get('operator','')
     date_from, date_to, call = request.GET.get('date_from',''), request.GET.get('date_to',''), request.GET.get('call','')
-    if band: qs = qs.filter(band=band)
-    if mode: qs = qs.filter(mode=mode)
-    if operator: qs = qs.filter(operator_id=operator)
-    if date_from: qs = qs.filter(qso_date__gte=date_from)
-    if date_to: qs = qs.filter(qso_date__lte=date_to)
-    if call: qs = qs.filter(call__icontains=call.strip().upper())
     page = Paginator(qs, 50).get_page(request.GET.get('page'))
-    all_qsos = QSO.objects.filter(award=award)
+    all_qsos = qs.order_by()
     from django.db.models import Count
     charts = {'bands': list(all_qsos.values('band').annotate(count=Count('id')).order_by('-count')), 'modes': list(all_qsos.values('mode').annotate(count=Count('id')).order_by('-count')), 'operators': list(all_qsos.values('operator__username').annotate(count=Count('id')).order_by('-count')), 'dates': list(all_qsos.values('qso_date').annotate(count=Count('id')).order_by('qso_date'))}
     hour_counts = {hour: count for hour, count in all_qsos.values_list('time_on__hour').annotate(count=Count('id'))}
@@ -193,7 +234,7 @@ def qso_log(request, pk):
     active_days = len(charts['dates']); busiest = max(charts['dates'], key=lambda x:x['count'], default=None); peak = max(charts['hours'], key=lambda x:x['count'], default=None)
     summary = {'main_band': charts['bands'][0]['band'] if charts['bands'] else '—', 'main_mode': charts['modes'][0]['mode'] if charts['modes'] else '—', 'busiest': busiest, 'average': round(total / active_days, 1) if active_days else 0, 'peak': peak, 'active_days': active_days}
     chart_data = {'dates': [{'date': item['qso_date'], 'count': item['count'], 'cumulative': item['cumulative']} for item in charts['dates']], 'bands': charts['bands'], 'modes': charts['modes'], 'hours': charts['hours'], 'matrix': matrix, 'dxcc': dxcc}
-    return render(request, 'coordination/qso_log.html', {'award': award, 'awards': visible_awards(request.user), 'tab': 'qso', 'section': section, 'form': form, 'qsos': page, 'page': page, 'result': result, 'qso_count': total, 'unique_count': all_qsos.values('call').distinct().count(), 'summary': summary, 'dxcc': dxcc, 'qso_chart_data': chart_data, 'bands': BANDS, 'modes': MODES, 'operators': Operator.objects.filter(qsos__award=award).distinct().order_by('username'), 'selected_band': band, 'selected_mode': mode, 'selected_operator': operator, 'date_from': date_from, 'date_to': date_to, 'call': call, 'charts': charts, 'matrix': matrix, 'matrix_max': matrix_max, 'batches': QSOUploadBatch.objects.filter(award=award).select_related('operator')[:20], 'can_manage': can_manage(request.user, award)})
+    return render(request, 'coordination/qso_log.html', {'award': award, 'awards': visible_awards(request.user), 'tab': 'qso', 'section': section, 'form': form, 'qsos': page, 'page': page, 'result': result, 'qso_count': total, 'unique_count': all_qsos.values('call').distinct().count(), 'summary': summary, 'dxcc': dxcc, 'qso_chart_data': chart_data, 'bands': BANDS, 'modes': MODES, 'operators': operators, 'selected_band': band, 'selected_mode': mode, 'selected_operator': operator, 'date_from': date_from, 'date_to': date_to, 'call': call, 'charts': charts, 'matrix': matrix, 'matrix_max': matrix_max, 'batches': batches[:20], 'can_manage': can_manage(request.user, award)})
 
 
 @login_required
@@ -201,7 +242,7 @@ def qso_export(request, pk):
     award = get_object_or_404(Award, pk=pk); require_access(request.user, award)
     from django.http import HttpResponse
     from .adif import export
-    response = HttpResponse(export(QSO.objects.filter(award=award)), content_type='application/adif')
+    response = HttpResponse(export(scoped_log(request, award).select_related('operator', 'award')), content_type='application/adif')
     response['Content-Disposition'] = f'attachment; filename="{award.name}-qsos.adif"'
     return response
 

@@ -36,7 +36,7 @@ def parse(text):
 def export(rows):
     out = ['ADIF export from QuendAward Plus', '<adif_ver:5>3.1.4', '<eoh>']
     for row in rows:
-        values = [('call',row.call),('band',row.band),('mode',row.mode),('qso_date',row.qso_date.strftime('%Y%m%d')),('time_on',row.time_on.strftime('%H%M%S'))]
+        values = [('operator',row.operator.username),('station_callsign',row.award.name),('call',row.call),('band',row.band),('mode',row.mode),('qso_date',row.qso_date.strftime('%Y%m%d')),('time_on',row.time_on.strftime('%H%M%S'))]
         values += [('freq',row.frequency),('rst_sent',row.rst_sent),('rst_rcvd',row.rst_rcvd),('name',row.name),('qth',row.qth),('gridsquare',row.gridsquare),('comment',row.comment)]
         out.append(''.join(f'<{k}:{len(str(v))}>{v}' for k,v in values if v not in (None,'')) + '<eor>')
     return '\n'.join(out) + '\n'
