@@ -10,6 +10,16 @@ services:
       db:
         condition: service_healthy
     restart: unless-stopped
+  qso-worker:
+    build: .
+    env_file: .env
+    environment:
+      POSTGRES_HOST: db
+    command: ["python", "manage.py", "qso_worker"]
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
   db:
     image: postgres:17
     env_file: .env

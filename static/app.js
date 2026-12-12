@@ -255,3 +255,37 @@ if (qsoTabs) {
   });
   select('timeline');
 }
+
+document.querySelectorAll('[data-import-progress]').forEach(container => {
+  const meter = container.querySelector('progress');
+  const label = container.querySelector('span');
+  async function update() {
+    try {
+      const response = await fetch(container.dataset.importProgress, {cache: 'no-store'});
+      if ([403, 404].includes(response.status)) {
+        label.textContent = 'Importación no disponible.';
+        meter.hidden = true;
+        return;
+      }
+      if (!response.ok) throw new Error();
+      const state = await response.json();
+      meter.value = state.percent;
+      if (state.failed) {
+        label.textContent = 'Error de importación. Puedes volver a subir el archivo.';
+        meter.hidden = true;
+        return;
+      }
+      if (state.done) {
+        label.textContent = state.inserted + ' importados · ' + state.duplicates +
+          ' duplicados · ' + state.invalid + ' inválidos';
+        container.querySelector('a').hidden = false;
+        return;
+      }
+      label.textContent = state.percent ? state.percent + '% procesado' : 'Pendiente de procesar';
+    } catch {
+      label.textContent = 'Reconectando…';
+    }
+    window.setTimeout(update, 1200);
+  }
+  update();
+});

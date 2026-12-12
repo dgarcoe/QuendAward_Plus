@@ -161,7 +161,7 @@ class QSO(models.Model):
     mode = models.CharField(max_length=20)
     qso_date = models.DateField()
     time_on = models.TimeField()
-    frequency = models.DecimalField(max_digits=10, decimal_places=5, null=True, blank=True)
+    frequency = models.DecimalField(max_digits=13, decimal_places=6, null=True, blank=True)
     rst_sent = models.CharField(max_length=10, blank=True)
     rst_rcvd = models.CharField(max_length=10, blank=True)
     name = models.CharField(max_length=120, blank=True)
@@ -195,3 +195,11 @@ class ChatMessage(models.Model):
     created_at = models.DateTimeField(default=timezone.now)
     class Meta:
         ordering = ['created_at', 'pk']
+
+
+class QSOImportJob(models.Model):
+    batch = models.OneToOneField(QSOUploadBatch, on_delete=models.CASCADE, related_name='job')
+    payload = models.BinaryField()
+    size = models.PositiveIntegerField()
+    offset = models.PositiveIntegerField(default=0)
+    failed = models.BooleanField(default=False)

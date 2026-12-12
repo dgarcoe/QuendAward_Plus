@@ -4,7 +4,46 @@ from datetime import date, time
 from decimal import Decimal, InvalidOperation
 
 MAX_ADIF_BYTES = 10 * 1024 * 1024
-_BAND_RANGES = [(1.8,2.0,'160m'),(3.5,4.0,'80m'),(5.3,5.5,'60m'),(7.0,7.3,'40m'),(10.1,10.15,'30m'),(14.0,14.35,'20m'),(18.068,18.168,'17m'),(21,21.45,'15m'),(24.89,24.99,'12m'),(28,29.7,'10m'),(50,54,'6m'),(144,148,'2m'),(420,450,'70cm')]
+# ADIF 3.1.4 Band Enumeration, lower and upper frequencies in MHz.
+_BAND_RANGES = [
+    (band, Decimal(low), Decimal(high))
+    for band, low, high in (line.split() for line in """
+2190m .1357 .1378
+630m .472 .479
+560m .501 .504
+160m 1.8 2
+80m 3.5 4
+60m 5.06 5.45
+40m 7 7.3
+30m 10.1 10.15
+20m 14 14.35
+17m 18.068 18.168
+15m 21 21.45
+12m 24.89 24.99
+10m 28 29.7
+8m 40 45
+6m 50 54
+5m 54.000001 69.9
+4m 70 71
+2m 144 148
+1.25m 222 225
+70cm 420 450
+33cm 902 928
+23cm 1240 1300
+13cm 2300 2450
+9cm 3300 3500
+6cm 5650 5925
+3cm 10000 10500
+1.25cm 24000 24250
+6mm 47000 47200
+4mm 75500 81000
+2.5mm 119980 123000
+2mm 134000 149000
+1mm 241000 250000
+submm 300000 7500000
+""".strip().splitlines())
+]
+
 
 def parse(text):
     if '<eoh>' in text.lower(): text = re.split(r'<eoh>', text, flags=re.I, maxsplit=1)[1]
@@ -23,8 +62,10 @@ def parse(text):
         band = fields.get('band','').lower()
         try: freq = Decimal(fields.get('freq','')) if fields.get('freq') else None
         except InvalidOperation: freq = None
+        if freq is not None and (not freq.is_finite() or not 0 < freq < 10000000):
+            freq = None
         if not band and freq:
-            band = next((b for lo,hi,b in _BAND_RANGES if lo <= float(freq) <= hi), '')
+            band = next((name for name, low, high in _BAND_RANGES if low <= freq <= high), '')
         mode = fields.get('submode') or fields.get('mode','')
         if not band or not mode: continue
         try:

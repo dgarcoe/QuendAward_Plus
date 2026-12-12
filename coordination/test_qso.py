@@ -110,3 +110,39 @@ class QSOTests(TestCase):
         self.award.members.add(self.user)
         upload()
         self.assertEqual(QSO.objects.get().operator, self.user)
+
+    def test_large_import_resumes_and_reports_progress(self):
+        from .models import QSOImportJob
+        from .qso_import import process_job
+        data = ADIF + (ADIF.split(b'<eoh>')[1] * 2400)
+        response = self.client.post(self.url, {'file': SimpleUploadedFile('large.adi', data)})
+        self.assertRedirects(response, self.url)
+        job = QSOImportJob.objects.get()
+        status = reverse('qso-progress', args=[self.award.pk, job.batch.token])
+        self.assertContains(self.client.get(self.url), status)
+        self.assertFalse(self.client.get(status).json()['done'])
+        process_job(job.pk)
+        self.assertEqual(self.client.get(status).json(), {
+            'done': True, 'failed': False, 'percent': 100, 'inserted': 1,
+            'duplicates': 2400, 'invalid': 2401,
+        })
+
+    def test_frequency_only_and_explicit_band(self):
+        from .adif import parse
+        data = ADIF.decode().replace('<band:3>20m', '').replace('<freq:6>14.250', '<freq:4>1240')
+        self.assertEqual(next(parse(data))['band'], '23cm')
+        self.assertEqual(next(parse(data.replace('<freq:', '<band:3>40m<freq:')))['band'], '40m')
+        self.assertEqual(list(parse(data.replace('1240', '1200'))), [])
+
+    def test_clear_requires_manager_and_exact_award(self):
+        self.client.post(self.url, {'file': SimpleUploadedFile('test.adi', ADIF)})
+        other = Award.objects.create(name='EG2QSO')
+        self.client.post(reverse('qso-log', args=[other.pk]), {'file': SimpleUploadedFile('other.adi', ADIF)})
+        url = reverse('qso-clear', args=[self.award.pk])
+        self.assertEqual(self.client.post(url, {'confirm': self.award.name}).status_code, 403)
+        self.client.force_login(self.manager)
+        self.client.post(url, {'confirm': other.name})
+        self.assertEqual(QSO.objects.count(), 2)
+        self.client.post(url, {'confirm': self.award.name})
+        self.assertEqual(list(QSO.objects.values_list('award_id', flat=True)), [other.pk])
+        self.assertEqual(list(QSOUploadBatch.objects.values_list('award_id', flat=True)), [other.pk])

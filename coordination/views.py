@@ -154,16 +154,21 @@ def qso_log(request, pk):
     form = upload_form(request.method == 'POST')
     result = None
     if request.method == 'POST' and form.is_valid():
-        from .adif import parse
         import uuid
-        upload = form.cleaned_data['file']; raw = upload.read().decode('utf-8', errors='replace'); batch = uuid.uuid4(); parsed = list(parse(raw)); record_count = raw.lower().count('<eor'); created = 0
+        from .models import QSOImportJob
+        from .qso_import import ASYNC_THRESHOLD, END, insert_records
+        upload = form.cleaned_data['file']
+        raw = upload.read()
         owner = form.cleaned_data.get('upload_for') or request.user
         with transaction.atomic():
-            rows = (QSO(**{**item, 'batch_id': batch}, award=award, operator=owner) for item in parsed)
-            QSO.objects.bulk_create(rows, batch_size=500, ignore_conflicts=True)
-            created = QSO.objects.filter(award=award, batch_id=batch).count()
-            result = {'parsed': record_count, 'inserted': created, 'duplicates': len(parsed) - created, 'invalid': max(0, record_count-len(parsed))}
-            QSOUploadBatch.objects.create(token=batch, award=award, operator=owner, filename=upload.name[:255], **result)
+            Award.objects.select_for_update().get(pk=award.pk)
+            batch = QSOUploadBatch.objects.create(token=uuid.uuid4(), award=award, operator=owner,
+                                                  filename=upload.name[:255])
+            if len(raw) >= ASYNC_THRESHOLD:
+                QSOImportJob.objects.create(batch=batch, payload=raw, size=len(raw))
+                return redirect('qso-log', pk=pk)
+            insert_records(batch, raw, sum(1 for _ in END.finditer(raw)))
+            result = batch
         form = upload_form()
     section = request.GET.get('section', 'timeline')
     if section not in ('timeline', 'matrix', 'bands', 'hours', 'dxcc'):
@@ -237,7 +242,7 @@ def qso_log(request, pk):
     active_days = len(charts['dates']); busiest = max(charts['dates'], key=lambda x:x['count'], default=None); peak = max(charts['hours'], key=lambda x:x['count'], default=None)
     summary = {'main_band': charts['bands'][0]['band'] if charts['bands'] else '—', 'main_mode': charts['modes'][0]['mode'] if charts['modes'] else '—', 'busiest': busiest, 'average': round(total / active_days, 1) if active_days else 0, 'peak': peak, 'active_days': active_days}
     chart_data = {'dates': [{'date': item['qso_date'], 'count': item['count'], 'cumulative': item['cumulative']} for item in charts['dates']], 'bands': charts['bands'], 'modes': charts['modes'], 'hours': charts['hours'], 'matrix': matrix, 'dxcc': dxcc}
-    return render(request, 'coordination/qso_log.html', {'award': award, 'awards': visible_awards(request.user), 'tab': 'qso', 'section': section, 'form': form, 'qsos': page, 'page': page, 'result': result, 'qso_count': total, 'unique_count': all_qsos.values('call').distinct().count(), 'summary': summary, 'dxcc': dxcc, 'qso_chart_data': chart_data, 'bands': BANDS, 'modes': MODES, 'operators': operators, 'selected_band': band, 'selected_mode': mode, 'selected_operator': operator, 'date_from': date_from, 'date_to': date_to, 'call': call, 'charts': charts, 'matrix': matrix, 'matrix_max': matrix_max, 'batches': batches[:20], 'can_manage': can_manage(request.user, award)})
+    return render(request, 'coordination/qso_log.html', {'award': award, 'awards': visible_awards(request.user), 'tab': 'qso', 'section': section, 'form': form, 'qsos': page, 'page': page, 'result': result, 'qso_count': total, 'unique_count': all_qsos.values('call').distinct().count(), 'summary': summary, 'dxcc': dxcc, 'qso_chart_data': chart_data, 'bands': BANDS, 'modes': MODES, 'operators': operators, 'selected_band': band, 'selected_mode': mode, 'selected_operator': operator, 'date_from': date_from, 'date_to': date_to, 'call': call, 'charts': charts, 'matrix': matrix, 'matrix_max': matrix_max, 'pending_batches': batches.filter(job__isnull=False).select_related('job').defer('job__payload'), 'batches': batches[:20], 'can_manage': can_manage(request.user, award)})
 
 
 @login_required
@@ -259,6 +264,40 @@ def qso_batch_delete(request, pk, token):
     removed = QSO.objects.filter(award=award, batch_id=token).delete()[0]; batch.delete()
     messages.success(request, f'Importación deshecha: {removed} QSOs eliminados.')
     return redirect('qso-log', pk=pk)
+
+@login_required
+@never_cache
+def qso_progress(request, pk, token):
+    from django.http import JsonResponse
+    from .models import QSOImportJob
+    award = get_object_or_404(Award, pk=pk)
+    require_access(request.user, award)
+    batch = get_object_or_404(QSOUploadBatch, award=award, token=token)
+    if batch.operator_id != request.user.pk and not can_manage(request.user, award):
+        raise PermissionDenied
+    job = QSOImportJob.objects.defer('payload').filter(batch=batch).first()
+    return JsonResponse({'done': job is None, 'failed': bool(job and job.failed),
+                         'percent': job.offset * 100 // job.size if job else 100,
+                         'inserted': batch.inserted, 'duplicates': batch.duplicates, 'invalid': batch.invalid})
+
+
+@login_required
+@require_POST
+@transaction.atomic
+def qso_clear(request, pk):
+    award = get_object_or_404(Award.objects.select_for_update(), pk=pk)
+    require_access(request.user, award)
+    if not can_manage(request.user, award):
+        raise PermissionDenied
+    if request.POST.get('confirm', '').strip().upper() != award.name.upper():
+        messages.error(request, 'Escribe el indicativo especial para confirmar el borrado.')
+        return redirect('qso-log', pk=pk)
+    list(award.qso_batches.select_for_update().order_by('pk').values_list('pk', flat=True))
+    removed = QSO.objects.filter(award=award).delete()[0]
+    award.qso_batches.all().delete()
+    messages.success(request, f'Libro de {award.name} vaciado. QSOs eliminados: {removed}.')
+    return redirect('qso-log', pk=pk)
+
 
 @login_required
 @never_cache

@@ -3,6 +3,14 @@
 {% include 'coordination/selector.html' %}
 <h2 class="section-heading">📒 Libro de QSOs</h2>
 <details class="outlined qso-import" open><summary>Importar archivo ADIF</summary><div><p class="muted">Sube un archivo ADIF exportado desde tu logger. Los duplicados se omiten automáticamente. Máximo 10 MB por subida.</p><form method="post" enctype="multipart/form-data" class="account-form">{% csrf_token %}{{ form.as_p }}<button>Importar QSOs</button></form></div></details>
+{% for batch in pending_batches %}
+<div data-import-progress="{% url 'qso-progress' award.pk batch.token %}" role="status">
+  <strong>{{ batch.filename }}</strong>
+  <progress max="100" value="0" aria-label="Progreso de importación"></progress>
+  <span>Consultando importación…</span>
+  <a hidden href="{% url 'qso-log' award.pk %}">Ver libro actualizado</a>
+</div>
+{% endfor %}
 {% if result %}<div class="notice success">{{ result.inserted }} QSOs importados; {{ result.duplicates }} duplicados y {{ result.invalid }} registros inválidos ignorados.</div>{% endif %}<div class="action-row"><a class="secondary" href="{% url 'qso-export' award.pk %}{% querystring page=None %}">Descargar ADIF (selección)</a></div><hr>
 <form class="qso-filters" method="get"><input type="hidden" name="section" value="{{ section }}"><label>Desde<input type="date" name="date_from" value="{{ date_from }}"></label><label>Hasta<input type="date" name="date_to" value="{{ date_to }}"></label><label>Indicativo<input name="call" value="{{ call }}" placeholder="EA1RFI"></label><label>Banda<select name="band"><option value="">Todas</option>{% for value in bands %}<option {% if value == selected_band %}selected{% endif %}>{{ value }}</option>{% endfor %}</select></label><label>Modo<select name="mode"><option value="">Todos</option>{% for value in modes %}<option {% if value == selected_mode %}selected{% endif %}>{{ value }}</option>{% endfor %}</select></label>{% if can_manage %}<label>Operador<select name="operator"><option value="">Todos</option>{% for value in operators %}<option value="{{ value.pk }}" {% if value.pk|stringformat:'s' == selected_operator %}selected{% endif %}>{{ value.username }}</option>{% endfor %}</select></label>{% endif %}<button>Filtrar</button> <a href="?">Limpiar filtros</a></form>
 <div class="qso-summary"><div><span>QSOs totales</span><strong>{{ qso_count }}</strong></div><div><span>Indicativos únicos</span><strong>{{ unique_count }}</strong></div><div><span>Banda principal</span><strong>{{ summary.main_band }}</strong></div><div><span>Modo principal</span><strong>{{ summary.main_mode }}</strong></div><div><span>Día más activo</span><strong>{% if summary.busiest %}{{ summary.busiest.qso_date|date:'Y-m-d' }}{% else %}—{% endif %}</strong>{% if summary.busiest %}<small>↑ {{ summary.busiest.count }} QSOs</small>{% endif %}</div><div><span>Media QSOs/día</span><strong>{{ summary.average }}</strong></div><div><span>Hora pico (UTC)</span><strong>{% if summary.peak %}{{ summary.peak.hour|stringformat:'02d' }}:00{% else %}—{% endif %}</strong>{% if summary.peak.count %}<small>↑ {{ summary.peak.count }} QSOs</small>{% endif %}</div><div><span>Días activos</span><strong>{{ summary.active_days }}</strong></div></div>
@@ -16,4 +24,13 @@
 <details class="outlined"><summary>Importaciones recientes</summary><div class="table-scroll"><table class="history-table"><thead><tr><th>Fecha</th><th>Archivo</th><th>Operador</th><th>Resultado</th><th></th></tr></thead><tbody>{% for batch in batches %}<tr><td>{{ batch.created_at|date:'d/m/Y H:i' }}</td><td>{{ batch.filename }}</td><td>{{ batch.operator.username }}</td><td>{{ batch.inserted }} importados · {{ batch.duplicates }} duplicados · {{ batch.invalid }} inválidos</td><td>{% if batch.operator_id == user.pk or can_manage %}<form method="post" action="{% url 'qso-batch-delete' award.pk batch.token %}" data-confirm="¿Deshacer la importación {{ batch.filename }}?">{% csrf_token %}<button class="secondary">Deshacer</button></form>{% endif %}</td></tr>{% empty %}<tr><td colspan="5">No hay lotes registrados.</td></tr>{% endfor %}</tbody></table></div></details>
 <div class="table-scroll"><table class="history-table"><thead><tr><th>Fecha</th><th>Hora</th><th>Indicativo</th><th>Banda</th><th>Modo</th><th>Frecuencia</th><th>RST</th><th>Operador</th></tr></thead><tbody>{% for qso in qsos %}<tr><td>{{ qso.qso_date }}</td><td>{{ qso.time_on }}</td><td>{{ qso.call }}</td><td>{{ qso.band }}</td><td>{{ qso.mode }}</td><td>{{ qso.frequency|default:'—' }}</td><td>{{ qso.rst_sent|default:'—' }}/{{ qso.rst_rcvd|default:'—' }}</td><td>{{ qso.operator.username }}</td></tr>{% empty %}<tr><td colspan="8">Todavía no hay QSOs registrados.</td></tr>{% endfor %}</tbody></table></div>
 <nav class="pagination">{% if page.has_previous %}<a class="secondary" href="{% querystring page=page.previous_page_number %}">Anterior</a>{% endif %}<span>Página {{ page.number }} de {{ page.paginator.num_pages }}</span>{% if page.has_next %}<a class="secondary" href="{% querystring page=page.next_page_number %}">Siguiente</a>{% endif %}</nav>
+{% if can_manage %}
+<details class="outlined"><summary>Vaciar el libro de {{ award.name }}</summary>
+<form method="post" action="{% url 'qso-clear' award.pk %}" class="account-form">
+  {% csrf_token %}
+  <p>Se eliminarán los QSOs de todos los operadores de {{ award.name }}, sus lotes y las importaciones pendientes. Esta acción es irreversible.</p>
+  <label>Escribe {{ award.name }} para confirmar<input name="confirm" required autocomplete="off"></label>
+  <button>Eliminar el libro completo de {{ award.name }}</button>
+</form></details>
+{% endif %}
 {% endblock %}
