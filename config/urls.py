@@ -1,6 +1,6 @@
 from django.contrib import admin
 from django.urls import path
-from coordination import views, control, announcements, dx_cluster
+from coordination import views, chat, control, announcements, dx_cluster
 urlpatterns = [
     path('control/dx-cluster/', dx_cluster.configure, name='dx-config'),
     path('awards/<int:pk>/spot/', dx_cluster.submit, name='dx-spot'),
@@ -28,7 +28,10 @@ urlpatterns = [
     path("awards/<int:pk>/qsos/clear/", views.qso_clear, name="qso-clear"),
     path("awards/<int:pk>/qsos/export/", views.qso_export, name="qso-export"),
     path("awards/<int:pk>/qsos/batches/<uuid:token>/delete/", views.qso_batch_delete, name="qso-batch-delete"),
-    path("awards/<int:pk>/chat/", views.chat, name="chat"),
+    path("awards/<int:pk>/chat/state/", chat.state, name="chat-state"),
+    path("awards/<int:pk>/chat/events/", chat.events, name="chat-events"),
+    path("awards/<int:pk>/chat/read/", chat.read, name="chat-read"),
+    path("awards/<int:pk>/chat/", chat.index, name="chat"),
     path("awards/<int:pk>/", views.award_detail, name="award"),
     path("awards/<int:pk>/reserve/", views.reserve_view, name="reserve"),
     path("reservations/<int:pk>/release/", views.release_view, name="release"),

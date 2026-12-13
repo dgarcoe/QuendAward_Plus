@@ -208,3 +208,21 @@ Las cinco subpestañas muestran actividad por fecha, tiempo por operador, barras
 
 
 Las gráficas siguen el estilo del QuendAward original: actividad diaria con barras azules de horas y línea amarilla de activaciones (dos ejes), barras horizontales amarillas por operador, barras azules por banda, anillo por modo y barras verticales por hora UTC. Los tiempos se presentan como horas y minutos; los porcentajes del anillo se calculan con la duración, no con el número de activaciones. En móvil, banda y modo se apilan y las etiquetas se adaptan al ancho. Cada gráfico ofrece detalles al pasar el ratón, tocar o enfocar con el teclado y una tabla desplegable de datos. El SVG se genera localmente, sin CDN ni librerías externas. Esta mejora visual no necesita migraciones nuevas.
+
+### Chat por indicativo
+
+Compose inicia `chat-broker` (Eclipse Mosquitto 2) en una red interna compartida con
+`web`. El broker usa el puerto 1883 dentro de esa red. Puede convivir con el
+Mosquitto del QuendAward original. Los mensajes y las lecturas se guardan en la
+base de datos. MQTT distribuye avisos de cambio a Django, que avisa al navegador
+por SSE a través del mismo dominio y prefijo que el libro de QSOs.
+
+Tras actualizar, reconstruye las imágenes, ejecuta `python manage.py migrate`
+con la imagen web nueva y levanta los servicios con Compose. En el panel de
+actividad puedes desplegar el chat del indicativo o abrir la pestaña Chat.
+Cuando se interrumpe la conexión, el cliente recupera mensajes por su último
+identificador. Si el broker está temporalmente caído, el cliente consulta el
+historial cada diez segundos mientras la página está visible.
+
+Para desarrollo local con MQTT, configura `CHAT_MQTT_HOST` y sirve
+`config.asgi:application` con Uvicorn. El Compose ya configura ambas cosas.

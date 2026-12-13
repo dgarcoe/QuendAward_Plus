@@ -203,3 +203,14 @@ class QSOImportJob(models.Model):
     size = models.PositiveIntegerField()
     offset = models.PositiveIntegerField(default=0)
     failed = models.BooleanField(default=False)
+
+
+class ChatRead(models.Model):
+    award = models.ForeignKey(Award, on_delete=models.CASCADE)
+    operator = models.ForeignKey(Operator, on_delete=models.CASCADE)
+    last_id = models.PositiveBigIntegerField(default=0)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=['award', 'operator'], name='unique_chat_read')
+        ]

@@ -301,17 +301,6 @@ def qso_clear(request, pk):
 
 @login_required
 @never_cache
-def chat(request, pk):
-    award = get_object_or_404(Award, pk=pk); require_access(request.user, award)
-    if request.method == 'POST':
-        content = request.POST.get('content', '').strip()
-        if content and len(content) <= 500: ChatMessage.objects.create(award=award, operator=request.user, content=content)
-        return redirect('chat', pk=pk)
-    return render(request, 'coordination/chat.html', {'award': award, 'awards': visible_awards(request.user), 'tab': 'chat', 'messages_chat': ChatMessage.objects.filter(award=award).select_related('operator')[:100]})
-
-
-@login_required
-@never_cache
 @transaction.atomic
 def manage_awards(request, pk=None):
     if request.method == 'POST':

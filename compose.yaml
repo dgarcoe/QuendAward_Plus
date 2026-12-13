@@ -4,11 +4,23 @@ services:
     env_file: .env
     environment:
       POSTGRES_HOST: db
+      CHAT_MQTT_HOST: chat-broker
+    networks:
+      default: {}
+      chat: {}
     ports:
       - "127.0.0.1:8001:8000"
     depends_on:
       db:
         condition: service_healthy
+    restart: unless-stopped
+  chat-broker:
+    image: eclipse-mosquitto:2
+    networks:
+      chat:
+        aliases: [chat-broker]
+    volumes:
+      - ./deploy/chat-mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
     restart: unless-stopped
   qso-worker:
     build: .
@@ -32,3 +44,6 @@ services:
     restart: unless-stopped
 volumes:
   postgres_data:
+networks:
+  chat:
+    internal: true
