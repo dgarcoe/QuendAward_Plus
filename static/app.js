@@ -1,3 +1,9 @@
+const languagePicker = document.querySelector('.language-picker');
+languagePicker?.addEventListener('change', event => {
+  if (event.target.name !== 'language') return;
+  languagePicker.elements.next.value = location.pathname + location.search + location.hash;
+  languagePicker.requestSubmit();
+});
 const uiMessages = JSON.parse(document.getElementById("client-translations")?.textContent || "{}");
 window.qaTranslate = text => uiMessages[text] ?? text;
 // Keep the selected tab visible on narrow screens without scrolling the page.
