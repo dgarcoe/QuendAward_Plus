@@ -1,9 +1,11 @@
 from django.contrib import admin
 from django.urls import path
 from coordination import views, chat, control, announcements, dx_cluster
-from coordination import backups, languages, telegram
+from coordination import backups, languages, oidc, telegram
 
 urlpatterns = [
+    path("accounts/oidc/login/", oidc.start, name="oidc-start"),
+    path("accounts/oidc/callback/", oidc.callback, name="oidc-callback"),
     path("control/backups/", backups.backups, name="backups"),
     path("language/", languages.choose, name="choose-language"),
     path("settings/telegram/", telegram.configure, name="telegram-config"),

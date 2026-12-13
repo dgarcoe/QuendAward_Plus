@@ -35,6 +35,16 @@ AUTH_USER_MODEL = "coordination.Operator"
 AUTH_PASSWORD_VALIDATORS = [{"NAME": "django.contrib.auth.password_validation." + x} for x in
     ["UserAttributeSimilarityValidator", "MinimumLengthValidator", "CommonPasswordValidator", "NumericPasswordValidator"]]
 LANGUAGE_CODE = "es"
+OIDC_ISSUER = os.getenv('OIDC_ISSUER', '')
+OIDC_CLIENT_ID = os.getenv('OIDC_CLIENT_ID', '')
+OIDC_CLIENT_SECRET = os.getenv('OIDC_CLIENT_SECRET', '')
+OIDC_CALLBACK = os.getenv('OIDC_CALLBACK', '')
+if OIDC_ISSUER:
+    if not (OIDC_ISSUER.startswith('https://') and OIDC_CALLBACK.startswith('https://')
+            and OIDC_CLIENT_ID and OIDC_CLIENT_SECRET):
+        raise ImproperlyConfigured('Configure the HTTPS Authentik issuer and callback and both client credentials.')
+    MIDDLEWARE.insert(MIDDLEWARE.index('django.contrib.auth.middleware.AuthenticationMiddleware') + 1,
+                      'coordination.oidc.IdentityMiddleware')
 TIME_ZONE = "UTC"
 USE_I18N = True
 USE_TZ = True

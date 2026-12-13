@@ -16,6 +16,10 @@ from .models import Award, AwardImage, Operator, Reservation, QSO, QSOUploadBatc
 from .services import can_manage, can_release, is_admin, release, release_own, require_access, reserve
 
 class OperatorLoginView(LoginView):
+    def get_context_data(self, **kwargs):
+        from django.conf import settings
+        return {**super().get_context_data(**kwargs), 'oidc_enabled': bool(settings.OIDC_ISSUER)}
+
     def form_valid(self, form):
         language = self.request.session.pop('guest_language', None)
         response = super().form_valid(form)
