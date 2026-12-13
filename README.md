@@ -94,9 +94,8 @@ El envío al **DX Cluster** ya está disponible debajo de la matriz, con spotter
 
 1. OIDC con Authentik, vinculación controlada por `(issuer, sub)`, acceso central y revocación. Existe únicamente el modelo `ExternalIdentity`; **no hay SSO implementado**.
 2. Valorar SSE/WebSockets si el número de usuarios exige sustituir el sondeo incremental de un segundo.
-3. Registro QSO/importación ADIF y migración de sus históricos.
-4. Chat y Telegram con vinculación por código temporal.
-5. Idiomas gallego/inglés, pruebas de carga, revisión de seguridad y ensayo completo de migración antes de producción.
+3. Migrar los históricos de QSOs, chat y servicios del despliegue anterior.
+4. Completar las pruebas de carga y el ensayo de relevo del servicio.
 
 El cambio de framework no demuestra por sí solo un aumento de rendimiento; esta fase no incluye una comparativa de carga.
 
@@ -253,3 +252,24 @@ El selector de la cabecera permite elegir castellano, galego o inglés antes o
 después de iniciar sesión. La elección se guarda en la cuenta del operador.
 En Telegram usa `/lang es`, `/lang gl` o `/lang en` para cambiar esa misma
 preferencia. Los catálogos de Django están en `locale/`.
+
+
+### Copias de seguridad de PostgreSQL
+
+Con la imagen web reconstruida y la migración 0020 aplicada, entra como
+superusuario en **Panel de administración → Copias de seguridad**. Guarda el
+archivo .dump fuera del VPS y compara su suma SHA-256 con la del historial.
+La copia contiene tablas y secuencias, imágenes de indicativos, usuarios, hashes
+de contraseñas, sesiones y configuración almacenada en PostgreSQL. Custodia por
+separado el .env y la configuración externa de Nginx y Docker.
+
+Para ensayar la recuperación, desde el host Docker ejecuta:
+
+    sh deploy/restore-rehearsal.sh /ruta/quendaward.dump
+
+Usa un archivo de confianza generado con 0020 o posterior. El script crea un
+PostgreSQL 17 temporal sin red ni puertos públicos, restaura en una transacción,
+muestra los recuentos de operadores, indicativos, contactos e imágenes y deja
+en el directorio actual un recibo privado con el usuario local, hora y SHA-256.
+Al salir elimina el contenedor temporal y su volumen. Compara los recuentos con
+los esperados para la fecha de la copia.

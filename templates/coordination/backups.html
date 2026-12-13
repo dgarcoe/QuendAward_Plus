@@ -1,0 +1,14 @@
+{% extends 'base.html' %}{% load i18n %}
+{% block content %}
+<h2>{% translate "🔐 Panel de administración" %}</h2>
+{% include 'coordination/control_tabs.html' %}
+<h3>{% translate "Copias de seguridad" %}</h3>
+{% if postgres %}
+<p>{% translate "La copia incluye toda la base de datos, con imágenes, cuentas y datos privados. Guárdala en un lugar protegido." %}</p>
+<form method="post">{% csrf_token %}<button>{% translate "Generar y descargar copia" %}</button></form>
+{% else %}<p>{% translate "La descarga requiere PostgreSQL." %}</p>{% endif %}
+<h3>{% translate "Historial de copias" %}</h3>
+<div class="table-scroll"><table class="history-table"><thead><tr><th>UTC</th><th>{% translate "Operador" %}</th><th>{% translate "Acción" %}</th><th>SHA-256</th></tr></thead><tbody>
+{% for entry in history %}<tr><td>{{ entry.created_at|date:'Y-m-d H:i' }}</td><td>{{ entry.actor }}</td><td>{{ entry.action }}</td><td><code>{{ entry.sha256 }}</code></td></tr>{% endfor %}
+</tbody></table></div>
+{% endblock %}

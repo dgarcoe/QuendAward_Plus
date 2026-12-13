@@ -34,7 +34,7 @@ Fuentes revisadas: `features/blocks.py`, `features/award_access.py`, `features/a
 - Altas exclusivamente administrativas y contraseñas Django; no se trasladan hashes antiguos ni existe OIDC todavía.
 - La baja conserva cuentas e historial. No se replica el borrado destructivo de indicativos con su historial: se pueden desactivar.
 - El limitador de login del original no está migrado aún; sigue vigente la configuración en el proxy documentada en el README.
-- Idiomas gallego/inglés, chat, QSO/ADIF, DX Cluster, Telegram y preferencias adicionales continúan en sus fases posteriores.
+- Las fases posteriores incorporaron gallego e inglés, chat, QSO/ADIF, DX Cluster y Telegram. Sigue pendiente completar la importación histórica.
 - Imágenes y descripción se renuevan al abrir/recargar la página; la actualización automática de un segundo corresponde a ocupación, permisos operativos y selección de bandas/modos.
 - No se ha realizado un ensayo con la base de producción ni un despliegue en el servidor del usuario.
 

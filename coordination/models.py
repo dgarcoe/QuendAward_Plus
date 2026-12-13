@@ -269,3 +269,10 @@ class TelegramDelivery(models.Model):
 
 class TelegramCursor(models.Model):
     offset = models.BigIntegerField(default=0)
+
+
+class BackupAudit(models.Model):
+    created_at = models.DateTimeField(default=timezone.now)
+    actor = models.CharField(max_length=150)
+    action = models.CharField(max_length=20)
+    sha256 = models.CharField(max_length=64)

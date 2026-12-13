@@ -1141,3 +1141,25 @@ msgstr "Escribe unha mensaxe…"
 
 msgid "Administrador de QuendAward"
 msgstr "Administrador de QuendAward"
+
+msgid "Copias de seguridad"
+msgstr "Copias de seguridade"
+
+msgid "Generar y descargar copia"
+msgstr "Xerar e descargar copia"
+
+msgid "Historial de copias"
+msgstr "Historial de copias"
+
+msgid "La descarga requiere PostgreSQL."
+msgstr "A descarga require PostgreSQL."
+
+msgid "No se pudo generar la copia de seguridad."
+msgstr "Non se puido xerar a copia de seguridade."
+
+msgid ""
+"La copia incluye toda la base de datos, con imágenes, cuentas y datos "
+"privados. Guárdala en un lugar protegido."
+msgstr ""
+"A copia inclúe toda a base de datos, con imaxes, contas e datos privados. "
+"Gárdaa nun lugar protexido."

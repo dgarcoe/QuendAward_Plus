@@ -1129,3 +1129,25 @@ msgstr "Write a message…"
 
 msgid "Administrador de QuendAward"
 msgstr "QuendAward administrator"
+
+msgid "Copias de seguridad"
+msgstr "Backups"
+
+msgid "Generar y descargar copia"
+msgstr "Create and download backup"
+
+msgid "Historial de copias"
+msgstr "Backup history"
+
+msgid "La descarga requiere PostgreSQL."
+msgstr "Downloads require PostgreSQL."
+
+msgid "No se pudo generar la copia de seguridad."
+msgstr "Could not create the backup."
+
+msgid ""
+"La copia incluye toda la base de datos, con imágenes, cuentas y datos "
+"privados. Guárdala en un lugar protegido."
+msgstr ""
+"The backup includes the entire database with images, accounts and private "
+"data. Store it securely."

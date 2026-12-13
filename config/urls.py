@@ -1,9 +1,10 @@
 from django.contrib import admin
 from django.urls import path
 from coordination import views, chat, control, announcements, dx_cluster
-from coordination import languages, telegram
+from coordination import backups, languages, telegram
 
 urlpatterns = [
+    path("control/backups/", backups.backups, name="backups"),
     path("language/", languages.choose, name="choose-language"),
     path("settings/telegram/", telegram.configure, name="telegram-config"),
     path('control/dx-cluster/', dx_cluster.configure, name='dx-config'),
