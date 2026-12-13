@@ -11,7 +11,4 @@
 <div id="live-matrix" data-live-url="{% url 'activity-state' award.pk %}">{% include 'coordination/live_matrix.html' %}</div>
 <p class="muted small"><span id="live-status" role="status" aria-live="polite">Conectando la actualización automática…</span></p>
 {% include 'coordination/dx_panel.html' %}
-<details class="outlined" data-chat-fold><summary>💬 Chat de {{ award.name }}</summary>
-{% include 'coordination/chat_panel.html' %}
-</details>
 {% endblock %}

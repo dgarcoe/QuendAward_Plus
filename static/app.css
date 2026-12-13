@@ -61,3 +61,17 @@ fieldset.choice-group{min-width:0;margin:0;padding:16px;border:1px solid #363b44
 .qso-chart-tabs{scroll-margin-top:16px}.dxcc-chart,.dxcc-row,.dxcc-measure{width:100%}.dxcc-row{grid-template-columns:150px minmax(0,1fr)}.dxcc-measure{position:relative;padding-right:42px}.dxcc-measure>strong{position:absolute;top:50%;transform:translate(8px,-50%);font-size:12px;font-weight:400}.dxcc-stack{width:100%}@media(max-width:750px){.dxcc-row{grid-template-columns:90px minmax(0,1fr)}.dxcc-measure{padding-right:30px}.dxcc-measure>strong{font-size:10px;transform:translate(5px,-50%)}}
 .qso-chart-tabs button{appearance:none;background:transparent;border:0;border-bottom:2px solid transparent;border-radius:0;color:#fafafa;padding:10px 0 12px;white-space:nowrap}.qso-chart-tabs button:hover{background:transparent;color:#ff7373}.qso-chart-tabs button.active{color:#ff5b5b;border-bottom-color:#ff5b5b}.qso-plot{width:100%;min-height:320px}.qso-plot .modebar{display:none!important}@media(max-width:750px){.qso-chart-tabs button{font-size:13px}.qso-plot{min-height:260px}}
 .qso-plot-canvas{width:100%;min-width:0}.qso-plot-canvas[hidden]{display:none!important}.qso-chart-panel{overflow-anchor:none}.qso-plot{min-height:260px}
+
+.chat-widget {background:#0e1117;border:1px solid #343841;border-radius:8px;overflow:hidden}
+.chat-rooms,.chat-compose {display:flex;align-items:center;gap:.45rem;background:#1a1d24;padding:.65rem .85rem}
+.chat-rooms {overflow-x:auto;scrollbar-width:none;border-bottom:1px solid #343841}
+.chat-rooms a {white-space:nowrap;border:1px solid #404551;background:#262b36;color:#ddd;border-radius:1rem;padding:.3rem .9rem;text-decoration:none}
+.chat-rooms a[aria-current] {background:#245ace;color:white}
+[data-chat-count]:not(:empty),[data-room-count]:not(:empty) {background:#be3343;color:white;padding:.1em .45em;border-radius:1em;font-size:.8em}
+.chat-widget .chat-box {height:min(52vh,26rem);display:flex;flex-direction:column;gap:.4rem;border:0;border-radius:0}
+.chat-widget article {align-self:flex-start;border:0;border-radius:8px;background:#1e2230;max-width:85%;padding:.4rem .7rem;overflow-wrap:anywhere}
+.chat-widget article.self {align-self:flex-end;background:#1a3a5c}
+.chat-widget article strong {color:#80b3ff;font-size:.85em}
+.chat-widget article time {display:block;text-align:right;font-size:.7em}
+.chat-compose input {min-width:0;flex:1}
+.chat-widget [data-chat-status] {margin:.3rem .85rem}

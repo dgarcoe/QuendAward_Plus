@@ -218,8 +218,8 @@ base de datos. MQTT distribuye avisos de cambio a Django, que avisa al navegador
 por SSE a través del mismo dominio y prefijo que el libro de QSOs.
 
 Tras actualizar, reconstruye las imágenes, ejecuta `python manage.py migrate`
-con la imagen web nueva y levanta los servicios con Compose. En el panel de
-actividad puedes desplegar el chat del indicativo o abrir la pestaña Chat.
+con la imagen web nueva y levanta los servicios con Compose. La pestaña Chat agrupa General, Administración y los indicativos activos accesibles.
+El contador de la pestaña suma los mensajes pendientes de esas salas.
 Cuando se interrumpe la conexión, el cliente recupera mensajes por su último
 identificador. Si el broker está temporalmente caído, el cliente consulta el
 historial cada diez segundos mientras la página está visible.

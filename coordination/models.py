@@ -188,8 +188,13 @@ class QSOUploadBatch(models.Model):
     class Meta:
         ordering = ['-created_at', '-pk']
 
+class SharedChatRoom(models.Model):
+    key = models.CharField(max_length=16, primary_key=True)
+
+
 class ChatMessage(models.Model):
-    award = models.ForeignKey(Award, on_delete=models.CASCADE, related_name='chat_messages')
+    shared = models.ForeignKey(SharedChatRoom, null=True, on_delete=models.CASCADE)
+    award = models.ForeignKey(Award, null=True, on_delete=models.CASCADE, related_name='chat_messages')
     operator = models.ForeignKey(Operator, on_delete=models.PROTECT)
     content = models.CharField(max_length=500)
     created_at = models.DateTimeField(default=timezone.now)
@@ -206,11 +211,13 @@ class QSOImportJob(models.Model):
 
 
 class ChatRead(models.Model):
-    award = models.ForeignKey(Award, on_delete=models.CASCADE)
+    shared = models.ForeignKey(SharedChatRoom, null=True, on_delete=models.CASCADE)
+    award = models.ForeignKey(Award, null=True, on_delete=models.CASCADE)
     operator = models.ForeignKey(Operator, on_delete=models.CASCADE)
     last_id = models.PositiveBigIntegerField(default=0)
 
     class Meta:
         constraints = [
-            models.UniqueConstraint(fields=['award', 'operator'], name='unique_chat_read')
+            models.UniqueConstraint(fields=['award', 'operator'], name='unique_chat_read'),
+            models.UniqueConstraint(fields=['shared', 'operator'], name='unique_shared_chat_read')
         ]

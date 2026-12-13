@@ -2,12 +2,11 @@
   const tab = document.querySelector('[data-chat-state]');
   if (!tab) return;
   const panel = document.querySelector('[data-chat-panel]');
-  const fold = document.querySelector('[data-chat-fold]');
   const log = panel?.querySelector('[data-chat-log]');
   const status = panel?.querySelector('[data-chat-status]');
   const form = panel?.querySelector('form');
   const badge = tab.querySelector('[data-chat-count]');
-  const open = () => panel && !document.hidden && (!fold || fold.open);
+  const open = () => panel && !document.hidden;
   let cursor = log?.lastElementChild?.dataset.id || 'latest';
   let source;
   let syncing = false;
@@ -23,7 +22,8 @@
     time.textContent = new Date(message.time).toISOString().slice(0, 16).replace('T', ' ') + ' UTC';
     content.textContent = message.content;
     content.style.whiteSpace = 'pre-wrap';
-    row.append(author, ' ', time, content);
+    if (message.author === panel.dataset.operator) row.classList.add('self');
+    row.append(author, content, time);
     log.append(row);
     cursor = message.id;
   }
@@ -38,7 +38,11 @@
       const response = await fetch(url);
       if (!response.ok) throw new Error();
       const state = await response.json();
-      badge.textContent = state.unread ? '(' + state.unread + ')' : '';
+      badge.textContent = state.total ? String(state.total) : '';
+      badge.title = state.total + ' mensajes sin leer';
+      document.querySelectorAll('[data-room-count]').forEach(node => {
+        node.textContent = state.counts[node.dataset.roomCount] || '';
+      });
       if (state.mqtt && !source && window.EventSource) {
         source = new EventSource(tab.dataset.chatEvents);
         source.onmessage = sync;
@@ -86,7 +90,7 @@
     if (document.hidden) { source?.close(); source = null; }
     else sync();
   });
-  fold?.addEventListener('toggle', sync);
+  if (log) log.scrollTop = log.scrollHeight;
   window.addEventListener('online', sync);
   window.setInterval(sync, 10000);
   sync();
