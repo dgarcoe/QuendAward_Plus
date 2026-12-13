@@ -236,6 +236,7 @@ class ChatRead(models.Model):
 
 
 class TelegramAccount(models.Model):
+    pending = models.JSONField(default=dict, blank=True)
     operator = models.OneToOneField(Operator, on_delete=models.CASCADE)
     chat_id = models.BigIntegerField(null=True, unique=True)
     code_hash = models.CharField(max_length=64, blank=True, db_index=True)

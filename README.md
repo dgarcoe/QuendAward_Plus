@@ -242,3 +242,10 @@ y activa los avisos para recibir las reservas y liberaciones efectuadas por
 otros operadores. También puedes usar /awards, /setaward INDICATIVO, /status,
 /notifications on, /notifications off y /unlink. El historial de avisos pendientes
 se conserva en PostgreSQL hasta que el proceso los entregue o descarte.
+
+En el bot, `/blocks` lista las reservas activas del indicativo elegido y
+`/myblocks` muestra las tuyas. Usa `/block` para elegir banda y modo con botones,
+o escribe por ejemplo `/block 20m SSB`. El bot pide confirmación y te avisa si
+se liberará tu posición anterior. `/unblock` ofrece liberar tu reserva actual.
+Un administrador puede indicar la posición con `/unblock 20m SSB` para liberar
+una reserva ajena. Los botones caducan a los cinco minutos.

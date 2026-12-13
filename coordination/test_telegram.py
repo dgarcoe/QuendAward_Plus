@@ -61,3 +61,47 @@ class TelegramTests(TestCase):
         self.assertNotIn(self.award.name, command(10, '/awards'))
         command(10, '/unlink')
         self.assertFalse(TelegramAccount.objects.exists())
+
+    def test_reserve_switch_cancel_and_stale_buttons(self):
+        from .models import Reservation
+        from .telegram_reservations import reservation_command
+        command(10, '/link '+self.code())
+        command(10, '/setaward EG1TEST')
+
+        def click(reply, label):
+            buttons = reply['reply_markup']['inline_keyboard']
+            data = next(b['callback_data'] for group in buttons for b in group if b['text'] == label)
+            return reservation_command(10, '/callback', data)
+
+        bands = command(10, '/block')
+        modes = click(bands, '20m')
+        confirm = click(modes, 'SSB')
+        self.assertFalse(Reservation.objects.exists())
+        self.assertIn('confirmada', click(confirm, 'Confirmar reserva'))
+        self.assertIn('vigente', click(confirm, 'Confirmar reserva'))
+        self.assertIn('EA1RFI', command(10, '/blocks'))
+        self.assertIn('20m', command(10, '/myblocks'))
+        change = command(10, '/block 40m CW')
+        self.assertIn('Se liberará', change['text'])
+        self.assertIn('cancelada', click(change, 'Cancelar'))
+        release_prompt = command(10, '/unblock')
+        reserve(self.user, self.award.pk, '40m', 'CW')
+        self.assertIn('ya no', click(release_prompt, 'Confirmar liberación'))
+        self.assertIn('Liberada', click(command(10, '/unblock'), 'Confirmar liberación'))
+
+    def test_permissions_are_rechecked_before_confirming(self):
+        from .models import Reservation
+        command(10, '/link '+self.code())
+        command(10, '/setaward EG1TEST')
+        reserve(self.actor, self.award.pk, '20m', 'SSB')
+        self.assertIsInstance(command(10, '/unblock 20m SSB'), str)
+        prompt = command(10, '/block 40m CW')
+        data = prompt['reply_markup']['inline_keyboard'][0][0]['callback_data']
+        self.award.is_restricted = True
+        self.award.save()
+        callback = {'id': 'example', 'message': {'chat': {'type': 'private', 'id': 10}},
+                    'from': {'id': 10}, 'data': data}
+        with patch('coordination.management.commands.telegram_bot.api') as api:
+            handle_update({'update_id': 9, 'callback_query': callback})
+            self.assertIn('accesible', api.call_args.kwargs['text'])
+        self.assertFalse(Reservation.objects.filter(operator=self.user).exists())

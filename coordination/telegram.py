@@ -72,6 +72,9 @@ def command(chat_id, text):
         chat_id=chat_id, operator__is_active=True).first()
     if account is None:
         return 'Abre Configuración → Telegram en QuendAward para vincular tu cuenta.'
+    if word in ('/blocks', '/myblocks', '/block', '/unblock'):
+        from .telegram_reservations import reservation_command
+        return reservation_command(chat_id, word, arg)
     if word == '/unlink':
         account.delete()
         return 'Cuenta desvinculada.'
@@ -93,7 +96,7 @@ def command(chat_id, text):
         return 'Avisos activados.' if account.notifications else 'Avisos desactivados.'
     if word == '/status':
         return f'{account.operator.username} · {account.award.name if allowed else "Sin indicativo"} · Avisos {"activos" if allowed and account.notifications else "desactivados"}'
-    return 'Comandos: /status, /awards, /setaward INDICATIVO, /notifications on, /notifications off, /unlink.'
+    return 'Comandos: /blocks, /myblocks, /block, /unblock, /status, /awards, /setaward INDICATIVO, /notifications on, /notifications off, /unlink.'
 
 
 def queue_activity(message):

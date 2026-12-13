@@ -53,10 +53,24 @@ def handle_update(update):
         if (chat.get('type') == 'private' and chat.get('id') == msg.get('from', {}).get('id')
                 and msg.get('text', '').startswith('/')):
             reply = command(chat['id'], msg['text'])
+        callback = update.get('callback_query')
+        if callback:
+            from coordination.telegram_reservations import reservation_command
+            chat = callback.get('message', {}).get('chat', {})
+            if chat.get('type') == 'private' and chat.get('id') == callback.get('from', {}).get('id'):
+                reply = reservation_command(chat['id'], '/callback', callback.get('data', ''))
         cursor.offset = update['update_id'] + 1
         cursor.save(update_fields=['offset'])
-    if reply:
-        api('sendMessage', chat_id=chat['id'], text=reply[:4096])
+    if callback:
+        try:
+            api('answerCallbackQuery', callback_query_id=callback['id'])
+        except BotError:
+            logger.info('El botón de Telegram ya no admite acuse.')
+    if isinstance(reply, dict):
+        api('sendMessage', chat_id=chat['id'], **reply)
+    elif reply:
+        for start in range(0, len(reply), 4000):
+            api('sendMessage', chat_id=chat['id'], text=reply[start:start + 4000])
 
 
 def deliver():
@@ -92,7 +106,7 @@ class Command(BaseCommand):
             try:
                 deliver()
                 cursor, _ = TelegramCursor.objects.get_or_create(pk=1)
-                updates = api('getUpdates', offset=cursor.offset, timeout=3, allowed_updates=['message'])
+                updates = api('getUpdates', offset=cursor.offset, timeout=3, allowed_updates=['message', 'callback_query'])
                 for update in updates:
                     handle_update(update)
             except BotError as exc:
