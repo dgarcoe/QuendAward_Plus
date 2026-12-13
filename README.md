@@ -147,9 +147,6 @@ La migración `0006` añade el enlace QRZ y las imágenes. Aplica la secuencia d
 
 La revisión de equivalencia y sus diferencias intencionadas están documentadas en [docs/revision-fases-1-2.md](docs/revision-fases-1-2.md).
 
-No se han añadido controles ficticios para chat, QSO ni selección
-multilingüe; esas funciones siguen pendientes. El idioma de esta entrega es español.
-
 ## Administración integrada, confirmaciones y actualización automática
 
 La pestaña **Panel de administración** abre `/control/`, dentro de la misma interfaz, con subpestañas
@@ -249,3 +246,10 @@ o escribe por ejemplo `/block 20m SSB`. El bot pide confirmación y te avisa si
 se liberará tu posición anterior. `/unblock` ofrece liberar tu reserva actual.
 Un administrador puede indicar la posición con `/unblock 20m SSB` para liberar
 una reserva ajena. Los botones caducan a los cinco minutos.
+
+### Idioma del operador
+
+El selector de la cabecera permite elegir castellano, galego o inglés antes o
+después de iniciar sesión. La elección se guarda en la cuenta del operador.
+En Telegram usa `/lang es`, `/lang gl` o `/lang en` para cambiar esa misma
+preferencia. Los catálogos de Django están en `locale/`.

@@ -1,3 +1,5 @@
+const uiMessages = JSON.parse(document.getElementById("client-translations")?.textContent || "{}");
+window.qaTranslate = text => uiMessages[text] ?? text;
 // Keep the selected tab visible on narrow screens without scrolling the page.
 document.querySelectorAll('.tabs').forEach(strip => {
   const active = strip.querySelector('a.active');
@@ -18,7 +20,7 @@ document.querySelectorAll('[data-password-toggle]').forEach(button => {
     const show = input.type === 'password';
     input.type = show ? 'text' : 'password';
     button.setAttribute('aria-pressed', String(show));
-    button.setAttribute('aria-label', show ? 'Ocultar contraseña' : 'Mostrar contraseña');
+    button.setAttribute('aria-label', show ? window.qaTranslate('Ocultar contraseña') : window.qaTranslate('Mostrar contraseña'));
   });
 });
 
@@ -76,7 +78,7 @@ if (liveMatrix) {
       if (response.redirected || [401, 403, 404].includes(response.status)) {
         stopped = true;
         liveMatrix.replaceChildren();
-        message('La sesión o el acceso ha cambiado. Recarga la página para continuar.');
+        message(window.qaTranslate('La sesión o el acceso ha cambiado. Recarga la página para continuar.'));
         return;
       }
       if (!response.ok) throw new Error('Refresh failed');
@@ -94,10 +96,10 @@ if (liveMatrix) {
         button.disabled = false;
         delete button.dataset.disconnected;
       });
-      message('Actualización automática activa · cada segundo');
+      message(window.qaTranslate('Actualización automática activa · cada segundo'));
     } catch (error) {
       failures += 1;
-      message('Sin conexión: los datos pueden estar desactualizados. Reintentando…');
+      message(window.qaTranslate('Sin conexión: los datos pueden estar desactualizados. Reintentando…'));
       liveMatrix.querySelectorAll('button:not(:disabled)').forEach(button => {
         button.disabled = true;
         button.dataset.disconnected = 'yes';
@@ -172,15 +174,15 @@ if (qsoTabs) {
     const node=document.createElement('div'); node.className='qso-plot-canvas'; parent.append(node); return node;
   }
   async function render(kind, panel) {
-    if (!data.dates.length) { panel.textContent='Todavía no hay QSOs para mostrar.'; return; }
+    if (!data.dates.length) { panel.textContent=window.qaTranslate('Todavía no hay QSOs para mostrar.'); return; }
     if (kind==='timeline') {
       await draw(element(panel),[
-        {type:'bar',x:data.dates.map(r=>r.date),y:data.dates.map(r=>r.count),name:'Diarios',marker:{color:'#4FC3F7'},hovertemplate:'%{x}: %{y} QSOs<extra></extra>'},
-        {type:'scatter',mode:'lines',x:data.dates.map(r=>r.date),y:data.dates.map(r=>r.cumulative),name:'Acumulados',line:{color:'#FFD54F',width:2},yaxis:'y2'}
+        {type:'bar',x:data.dates.map(r=>r.date),y:data.dates.map(r=>r.count),name:window.qaTranslate('Diarios'),marker:{color:'#4FC3F7'},hovertemplate:'%{x}: %{y} QSOs<extra></extra>'},
+        {type:'scatter',mode:'lines',x:data.dates.map(r=>r.date),y:data.dates.map(r=>r.cumulative),name:window.qaTranslate('Acumulados'),line:{color:'#FFD54F',width:2},yaxis:'y2'}
       ],layout(260,{bargap:.15,showlegend:true,legend:{orientation:'h',x:1,xanchor:'right',y:1.04,yanchor:'bottom'},
         xaxis:{...axis,type:'date',showgrid:false},
-        yaxis:{...axis,rangemode:'tozero',title:{text:'Diarios',font:{color:'#4FC3F7',size:11}}},
-        yaxis2:{...axis,title:{text:'Acumulados',font:{color:'#FFD54F',size:11}},overlaying:'y',side:'right',showgrid:false,tickfont:{color:'#FFD54F',size:10}}}));
+        yaxis:{...axis,rangemode:'tozero',title:{text:window.qaTranslate('Diarios'),font:{color:'#4FC3F7',size:11}}},
+        yaxis2:{...axis,title:{text:window.qaTranslate('Acumulados'),font:{color:'#FFD54F',size:11}},overlaying:'y',side:'right',showgrid:false,tickfont:{color:'#FFD54F',size:10}}}));
     } else if (kind==='matrix') {
       const modes=data.matrix[0].cells.filter((c,i)=>data.matrix.some(r=>r.cells[i].count>0)).map(c=>c.mode);
       await draw(element(panel),[{type:'heatmap',x:modes,y:data.matrix.map(r=>r.band),
@@ -206,11 +208,11 @@ if (qsoTabs) {
       await draw(element(panel),[{type:'bar',x:data.hours.map(r=>r.hour),y:data.hours.map(r=>r.count),
         marker:{color:data.hours.map(r=>'rgba(79,195,247,'+(.3+.7*r.count/max)+')')},
         hovertemplate:'%{x}:00 UTC: %{y} QSOs<extra></extra>'}],
-        layout(240,{margin:{l:40,r:10,t:20,b:45},bargap:.2,xaxis:{...axis,title:{text:'UTC'},range:[-.5,23.5],dtick:2,showgrid:false},yaxis:{...axis,rangemode:'tozero'}}));
+        layout(240,{margin:{l:40,r:10,t:20,b:45},bargap:.2,xaxis:{...axis,title:{text:window.qaTranslate('UTC')},range:[-.5,23.5],dtick:2,showgrid:false},yaxis:{...axis,rangemode:'tozero'}}));
     } else {
       const rows=[...data.dxcc].sort((a,b)=>b.total-a.total), names=rows.map(r=>r.entity);
       const note=document.createElement('p'); note.className='muted';
-      note.textContent='Entidades DXCC: '+rows.filter(r=>r.entity!=='Other / unknown').length;
+      note.textContent=window.qaTranslate('Entidades DXCC: ')+rows.filter(r=>r.entity!=='Other / unknown').length;
       panel.append(note);
       const max=Math.max(...rows.map(r=>r.total),1);
       const prefixes=[...new Set(rows.flatMap(r=>r.prefixes.map(p=>p.prefix)))];
@@ -233,7 +235,7 @@ if (qsoTabs) {
     }
   }
   async function select(kind) {
-    if (!window.Plotly) { plot.textContent='No se pudo cargar el motor de gráficas. Recarga la página para reintentar.'; return; }
+    if (!window.Plotly) { plot.textContent=window.qaTranslate('No se pudo cargar el motor de gráficas. Recarga la página para reintentar.'); return; }
     selected=kind;
     qsoTabs.querySelectorAll('button').forEach(button=>{
       const active=button.dataset.chart===kind; button.classList.toggle('active',active);
@@ -263,7 +265,7 @@ document.querySelectorAll('[data-import-progress]').forEach(container => {
     try {
       const response = await fetch(container.dataset.importProgress, {cache: 'no-store'});
       if ([403, 404].includes(response.status)) {
-        label.textContent = 'Importación no disponible.';
+        label.textContent = window.qaTranslate('Importación no disponible.');
         meter.hidden = true;
         return;
       }
@@ -271,19 +273,19 @@ document.querySelectorAll('[data-import-progress]').forEach(container => {
       const state = await response.json();
       meter.value = state.percent;
       if (state.failed) {
-        label.textContent = 'Error de importación. Puedes volver a subir el archivo.';
+        label.textContent = window.qaTranslate('Error de importación. Puedes volver a subir el archivo.');
         meter.hidden = true;
         return;
       }
       if (state.done) {
-        label.textContent = state.inserted + ' importados · ' + state.duplicates +
-          ' duplicados · ' + state.invalid + ' inválidos';
+        label.textContent = state.inserted + window.qaTranslate(' importados · ') + state.duplicates +
+          window.qaTranslate(' duplicados · ') + state.invalid + window.qaTranslate(' inválidos');
         container.querySelector('a').hidden = false;
         return;
       }
-      label.textContent = state.percent ? state.percent + '% procesado' : 'Pendiente de procesar';
+      label.textContent = state.percent ? state.percent + window.qaTranslate('% procesado') : window.qaTranslate('Pendiente de procesar');
     } catch {
-      label.textContent = 'Reconectando…';
+      label.textContent = window.qaTranslate('Reconectando…');
     }
     window.setTimeout(update, 1200);
   }

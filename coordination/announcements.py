@@ -1,4 +1,5 @@
 """Global announcements and per-operator read state, matching QuendAward."""
+from django.utils.translation import gettext_lazy as tr
 from django import forms
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
@@ -18,7 +19,7 @@ class AnnouncementForm(forms.ModelForm):
     class Meta:
         model = Announcement
         fields = ['title', 'content']
-        labels = {'title': 'Título', 'content': 'Contenido'}
+        labels = {'title': tr('Título'), 'content': tr('Contenido')}
         widgets = {'content': forms.Textarea(attrs={'rows': 5, 'maxlength': 2000})}
 
 
@@ -77,7 +78,7 @@ def manage(request):
         row = form.save(commit=False)
         row.created_by = request.user.username
         row.save()
-        messages.success(request, 'Anuncio publicado.')
+        messages.success(request, tr('Anuncio publicado.'))
         return redirect('announcement-manage')
     return render(request, 'coordination/announcement_manage.html', {
         'tab': 'admin', 'section': 'announcements', 'form': form,
@@ -97,11 +98,11 @@ def action(request, pk, operation):
                 'prompt': f'¿Eliminar «{row.title}» y sus registros de lectura?',
                 'cancel_url': reverse('announcement-manage')})
         row.delete()
-        messages.success(request, 'Anuncio eliminado.')
+        messages.success(request, tr('Anuncio eliminado.'))
     elif operation in ('activate', 'deactivate'):
         row.is_active = operation == 'activate'
         row.save(update_fields=['is_active'])
-        messages.success(request, 'Estado del anuncio actualizado.')
+        messages.success(request, tr('Estado del anuncio actualizado.'))
     else:
         from django.http import Http404
         raise Http404

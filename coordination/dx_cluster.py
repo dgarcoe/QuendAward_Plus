@@ -2,6 +2,7 @@ import re
 import uuid
 from datetime import timedelta
 
+from django.utils.translation import gettext_lazy as tr
 from django import forms
 from django.conf import settings
 from django.contrib import messages
@@ -23,12 +24,12 @@ from .services import require_access
 
 class SpotForm(forms.Form):
     spotter = forms.CharField(label='Spotter', max_length=20,
-        help_text='Indicativo con el que se inicia sesión en el clúster. Puedes editarlo.')
-    spotted = forms.CharField(label='Indicativo anunciado', max_length=20)
-    frequency = forms.DecimalField(label='Frecuencia (kHz)', min_value=0.1, max_value=999999.9,
+        help_text=tr('Indicativo con el que se inicia sesión en el clúster. Puedes editarlo.'))
+    spotted = forms.CharField(label=tr('Indicativo anunciado'), max_length=20)
+    frequency = forms.DecimalField(label=tr('Frecuencia (kHz)'), min_value=0.1, max_value=999999.9,
         max_digits=7, decimal_places=1, widget=forms.NumberInput(attrs={'step': '0.1', 'placeholder': '14025.0'}))
-    comment = forms.CharField(label='Comentario', max_length=30, required=False,
-        help_text='Máximo 30 caracteres ASCII, sin acentos.')
+    comment = forms.CharField(label=tr('Comentario'), max_length=30, required=False,
+        help_text=tr('Máximo 30 caracteres ASCII, sin acentos.'))
 
     def clean(self):
         data = super().clean()
@@ -45,12 +46,12 @@ class SpotForm(forms.Form):
 
 
 class ConfigForm(forms.ModelForm):
-    port = forms.IntegerField(label='Puerto', min_value=1, max_value=65535)
+    port = forms.IntegerField(label=tr('Puerto'), min_value=1, max_value=65535)
 
     class Meta:
         model = DXClusterConfig
         fields = ['enabled', 'host', 'port']
-        labels = {'enabled': 'Habilitar envío de spots', 'host': 'Servidor del DX Cluster'}
+        labels = {'enabled': tr('Habilitar envío de spots'), 'host': tr('Servidor del DX Cluster')}
 
     def clean_host(self):
         host = self.cleaned_data['host'].strip()
@@ -80,7 +81,7 @@ def configure(request):
     form = ConfigForm(request.POST if request.method == 'POST' else None, instance=config)
     if request.method == 'POST' and form.is_valid():
         form.save()
-        messages.success(request, 'Configuración del DX Cluster guardada.')
+        messages.success(request, tr('Configuración del DX Cluster guardada.'))
         return redirect('dx-config')
     return render(request, 'coordination/dx_config.html', {'form': form, 'tab': 'admin', 'section': 'dx'})
 
@@ -118,7 +119,7 @@ def submit(request, pk):
                        'token': str(uuid.uuid4())}
             fields = dict(payload['data'], ticket=signing.dumps(payload, salt='dx-spot'))
             return render(request, 'coordination/confirm.html', {
-                'award': award, 'tab': 'activity', 'title': 'Confirmar envío al DX Cluster',
+                'award': award, 'tab': 'activity', 'title': tr('Confirmar envío al DX Cluster'),
                 'prompt': f"Spotter: {data['spotter']} · {data['spotted']} · {data['frequency']} kHz · {reservation.band}/{reservation.mode} · {data['comment']} · Servidor: {config.host}:{config.port}",
                 'fields': fields, 'cancel_url': reverse('award', args=[pk])})
         try:

@@ -1,0 +1,1131 @@
+#
+msgid ""
+msgstr ""
+"Language: en\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgid " (reserva de %(owner)s)"
+msgstr " (held by %(owner)s)"
+
+msgid "%(name)s ha liberado %(band)s en %(mode)s"
+msgstr "%(name)s released %(band)s on %(mode)s"
+
+msgid "%(name)s ha reservado %(band)s en %(mode)s"
+msgstr "%(name)s reserved %(band)s on %(mode)s"
+
+msgid "Abre Configuración → Telegram en QuendAward para vincular tu cuenta."
+msgstr "Open Settings → Telegram in QuendAward to link your account."
+
+msgid "Abrir"
+msgstr "Open"
+
+msgid "Acciones"
+msgstr "Actions"
+
+msgid "Activaciones"
+msgstr "Activations"
+
+msgid "Activaciones por hora (UTC)"
+msgstr "Activations by hour (UTC)"
+
+msgid "Activaciones recientes"
+msgstr "Recent activations"
+
+msgid "Actividad a lo largo del tiempo"
+msgstr "Activity over time"
+
+msgid "Actividad por hora (UTC)"
+msgstr "Activity by hour (UTC)"
+
+msgid "Activo"
+msgstr "Active"
+
+msgid "Actualización automática activa · cada segundo"
+msgstr "Live updates active · every second"
+
+msgid "Actualizar"
+msgstr "Refresh"
+
+msgid "Administrador"
+msgstr "Administrator"
+
+msgid "Aplicar"
+msgstr "Apply"
+
+msgid "Avisos"
+msgstr "Notifications"
+
+msgid "Avisos activados."
+msgstr "Notifications enabled."
+
+msgid "Avisos desactivados."
+msgstr "Notifications disabled."
+
+msgid "Banda"
+msgstr "Band"
+
+msgid "Banda / Modo"
+msgstr "Band / Mode"
+
+msgid "Banda / modo"
+msgstr "Band / Mode"
+
+msgid "Banda no habilitada."
+msgstr "Band disabled."
+
+msgid "Banda principal"
+msgstr "Top Band"
+
+msgid "Bandas en uso"
+msgstr "Bands in use"
+
+msgid "Bienvenido,"
+msgstr "Welcome,"
+
+msgid "Cambiar contraseña"
+msgstr "Change password"
+
+msgid "Cancelar"
+msgstr "Cancel"
+
+msgid "Cerrar sesión"
+msgstr "Sign out"
+
+msgid "Comandos: "
+msgstr "Commands: "
+
+msgid "Combinación de banda y modo no habilitada."
+msgstr "This band and mode combination is disabled."
+
+msgid "Conectando la actualización automática…"
+msgstr "Connecting live updates…"
+
+msgid "Configuración"
+msgstr "Settings"
+
+msgid "Confirmar"
+msgstr "Confirm"
+
+msgid "Confirmar desbloqueo"
+msgstr "Confirm release"
+
+msgid "Confirmar liberación"
+msgstr "Confirm release"
+
+msgid "Confirmar operación"
+msgstr "Confirm action"
+
+msgid "Confirmar reserva"
+msgstr "Confirm reservation"
+
+msgid "Contraseña"
+msgstr "Password"
+
+msgid "Crear indicativo especial"
+msgstr "Create Special Callsign"
+
+msgid "Crear nuevo indicativo especial"
+msgstr "Create New Special Callsign"
+
+msgid "Crear operador"
+msgstr "Create Operator"
+
+msgid "Cuenta desvinculada."
+msgstr "Account unlinked."
+
+msgid "Cuenta vinculada."
+msgstr "Account linked."
+
+msgid "Código caducado o incorrecto. Genera otro en Configuración."
+msgstr "Invalid or expired code. Generate another in Settings."
+
+msgid "Desbloquear"
+msgstr "Unblock"
+
+msgid "Desvincular Telegram"
+msgstr "Unlink Telegram"
+
+msgid "Duración media"
+msgstr "Avg duration"
+
+msgid "Día más activo"
+msgstr "Busiest day"
+
+msgid "Días activos"
+msgstr "Active days"
+
+msgid "El diploma está inactivo."
+msgstr "This callsign is inactive."
+
+msgid "Eliminar"
+msgstr "Delete"
+
+msgid "Enviar"
+msgstr "Send"
+
+msgid "Esta banda y modo ya están ocupados."
+msgstr "This band and mode are already in use."
+
+msgid "Esta cuenta de Telegram ya está vinculada."
+msgstr "This Telegram account is already linked."
+
+msgid "Esta selección ya no está vigente. Inicia de nuevo la operación."
+msgstr "This selection has expired. Start again."
+
+msgid "Estado"
+msgstr "Status"
+
+msgid "Estado por banda y modo ·"
+msgstr "Band and mode status ·"
+
+msgid "Estadísticas"
+msgstr "Statistics"
+
+msgid "Este indicativo no tiene combinaciones habilitadas."
+msgstr "This callsign has no enabled combinations."
+
+msgid "Fecha"
+msgstr "Date"
+
+msgid "Generar código de vinculación"
+msgstr "Generate link code"
+
+msgid "Gestionar indicativo especial"
+msgstr "Manage special callsign"
+
+msgid "Gestionar indicativos especiales"
+msgstr "Manage special callsigns"
+
+msgid "Guardar cambios"
+msgstr "Save Changes"
+
+msgid "Guardar preferencias"
+msgstr "Save preferences"
+
+msgid "Hora pico (UTC)"
+msgstr "Peak hour (UTC)"
+
+msgid "Idioma"
+msgstr "Language"
+
+msgid "Idioma actualizado."
+msgstr "Language updated."
+
+msgid "Imagen actual"
+msgstr "Current Image"
+
+msgid "Inactivo"
+msgstr "Inactive"
+
+msgid "Indicativo"
+msgstr "Callsign"
+
+msgid "Indicativo especial"
+msgstr "Special Callsign"
+
+msgid "Indicativo para los avisos"
+msgstr "Callsign for notifications"
+
+msgid "Indicativos disponibles: "
+msgstr "Available callsigns: "
+
+msgid "Indicativos únicos"
+msgstr "Unique Calls"
+
+msgid "Información del indicativo especial"
+msgstr "Special callsign information"
+
+msgid "Iniciar sesión"
+msgstr "Sign in"
+
+msgid "Inicio de sesión de operador"
+msgstr "Operator login"
+
+msgid "La combinación ya está ocupada."
+msgstr "This slot is already occupied."
+
+msgid "La operación ya no está permitida."
+msgstr "This action is no longer permitted."
+
+msgid "La reserva ya no está disponible para liberar."
+msgstr "This reservation is no longer available to release."
+
+msgid "La sesión o el acceso ha cambiado. Recarga la página para continuar."
+msgstr "Your session or access has changed. Reload the page to continue."
+
+msgid "Libre"
+msgstr "Available"
+
+msgid "Libro de QSOs"
+msgstr "QSO log"
+
+msgid "Marcar como leído"
+msgstr "Mark as read"
+
+msgid "Media QSOs/día"
+msgstr "Avg QSOs/day"
+
+msgid "Modo"
+msgstr "Mode"
+
+msgid "Mostrar contraseña"
+msgstr "Show password"
+
+msgid "No hay bloqueos activos."
+msgstr "No active blocks"
+
+msgid "No tienes una reserva que puedas liberar en esa combinación."
+msgstr "You cannot release a reservation in this slot."
+
+msgid "Nombre"
+msgstr "Name"
+
+msgid "Ocultar contraseña"
+msgstr "Hide password"
+
+msgid "Operación cancelada."
+msgstr "Action cancelled."
+
+msgid "Operador"
+msgstr "Operator"
+
+msgid "Operadores"
+msgstr "Operators"
+
+msgid "Operadores activos"
+msgstr "Active operators"
+
+msgid "Panel de actividad"
+msgstr "Activity dashboard"
+
+msgid "Panel de administración"
+msgstr "Administration"
+
+msgid "Página"
+msgstr "Page"
+
+msgid "QSOs por Banda"
+msgstr "QSOs by Band"
+
+msgid "QSOs por Banda / Modo"
+msgstr "QSOs by Band / Mode"
+
+msgid "QSOs totales"
+msgstr "Total QSOs"
+
+msgid "QuendAward · Coordinación de operadores"
+msgstr "QuendAward · Operator coordination"
+
+msgid "QuendAward: Coordinación de Operadores para Indicativos Especiales"
+msgstr "QuendAward: Operator coordination for special callsigns"
+
+msgid "Recibir reservas y liberaciones de otros operadores"
+msgstr "Receive reservations and releases by other operators"
+
+msgid "Reserva confirmada."
+msgstr "Reservation confirmed."
+
+msgid "Reserva liberada."
+msgstr "Reservation released."
+
+msgid "Rol"
+msgstr "Role"
+
+msgid "Selecciona el indicativo especial en el que quieres trabajar."
+msgstr "Select the special callsign you want to operate."
+
+msgid "Selecciona primero un indicativo con /setaward."
+msgstr "Select a callsign first with /setaward."
+
+msgid "Selecciona un indicativo activo y accesible con /setaward."
+msgstr "Select an accessible active callsign with /setaward."
+
+msgid "Selecciona una banda y un modo válidos."
+msgstr "Select a valid band and mode."
+
+msgid "Selecciona una casilla libre para reservar."
+msgstr "Select an available slot to reserve it."
+
+msgid "Seleccionar indicativo especial"
+msgstr "Select special callsign"
+
+msgid "Selección no válida."
+msgstr "Invalid selection."
+
+msgid "Sin conexión: los datos pueden estar desactualizados. Reintentando…"
+msgstr "Offline: data may be out of date. Reconnecting…"
+
+msgid "Sin indicativo"
+msgstr "No callsign"
+
+msgid "Sin indicativos disponibles"
+msgstr "No callsigns available"
+
+msgid "Sin reservas activas."
+msgstr "No active reservations."
+
+msgid "Tiempo por banda"
+msgstr "Time per band"
+
+msgid "Tiempo por modo"
+msgstr "Time per mode"
+
+msgid "Tiempo por operador"
+msgstr "Time per operator"
+
+msgid "Tiempo total"
+msgstr "Total time"
+
+msgid "Todos"
+msgstr "All"
+
+msgid "Total de bloqueos"
+msgstr "Active reservations"
+
+msgid "Tu reserva ha cambiado. Consulta /myblocks y vuelve a confirmar."
+msgstr "Your reservation has changed. Check /myblocks and confirm again."
+
+msgid "UTC"
+msgstr "UTC"
+
+msgid "UTC ·"
+msgstr "UTC"
+
+msgid "Usa /awards para consultar los indicativos disponibles."
+msgstr "Use /awards to list available callsigns."
+
+msgid "Ver en QRZ ↗"
+msgstr "View on QRZ ↗"
+
+msgid "Vincula tu cuenta desde Configuración."
+msgstr "Link your account in Settings."
+
+msgid "activos"
+msgstr "on"
+
+msgid "desactivados"
+msgstr "off"
+
+msgid "duplicados ·"
+msgstr "Duplicates"
+
+msgid "ninguno"
+msgstr "none"
+
+msgid "todos"
+msgstr "All"
+
+msgid "¿Liberar %(band)s · %(mode)s de %(operator)s en %(award)s?"
+msgstr "Release %(band)s · %(mode)s held by %(operator)s for %(award)s?"
+
+msgid ""
+"¿Reservar %(band)s · %(mode)s en %(award)s? Si ya tienes una reserva en este"
+" indicativo, se liberará automáticamente."
+msgstr ""
+"Reserve %(band)s · %(mode)s for %(award)s? Your existing reservation for "
+"this callsign will be released."
+
+msgid "← Panel de administración"
+msgstr "← Administration"
+
+msgid "↻ Actualizar"
+msgstr "↻ Refresh"
+
+msgid "⚙️ Configuración"
+msgstr "⚙️ Settings"
+
+msgid "➕ Crear indicativo especial"
+msgstr "➕ Create Special Callsign"
+
+msgid "➕ Crear operador"
+msgstr "➕ Create Operator"
+
+msgid "🏆 Gestión de indicativos especiales"
+msgstr "🏆 Special Callsign Management"
+
+msgid "🏆 Indicativos especiales"
+msgstr "🏆 Special Callsigns"
+
+msgid "🏆 Seleccionar indicativo especial"
+msgstr "🏆 Select special callsign"
+
+msgid "👥 Operadores"
+msgstr "👥 Operators"
+
+msgid "💬 Chat"
+msgstr "💬 Chat"
+
+msgid "📈 Estadísticas"
+msgstr "📈 Statistics"
+
+msgid "📊 Estadísticas de activación"
+msgstr "📊 Activation Statistics"
+
+msgid "📊 Panel de actividad"
+msgstr "📊 Activity dashboard"
+
+msgid "📒 Libro de QSOs"
+msgstr "📒 QSO log"
+
+msgid "📡 Spot DX Cluster"
+msgstr "📡 DX Cluster Spot"
+
+msgid "📢 Anuncios"
+msgstr "📢 Announcements"
+
+msgid "🔐 Panel de administración"
+msgstr "🔐 Administration"
+
+msgid "🔒 Bloqueos activos"
+msgstr "🔒 Active blocks"
+
+msgid "🛠 Gestionar indicativo especial"
+msgstr "🛠 Manage special callsign"
+
+msgid "🛠 Gestionar indicativos especiales"
+msgstr "🛠 Manage special callsigns"
+
+msgid "%(award)s · Reserva confirmada: %(band)s %(mode)s."
+msgstr "%(award)s · Reservation confirmed: %(band)s %(mode)s."
+
+msgid "%(award)s · Liberada: %(band)s %(mode)s."
+msgstr "%(award)s · Released: %(band)s %(mode)s."
+
+msgid "%(award)s · %(band)s: selecciona modo."
+msgstr "%(award)s · %(band)s: select a mode."
+
+msgid "%(award)s · Selecciona banda."
+msgstr "%(award)s · Select a band."
+
+msgid "Uso: %(word)s BANDA MODO."
+msgstr "Usage: %(word)s BAND MODE."
+
+msgid "¿Reservar %(band)s %(mode)s en %(award)s?"
+msgstr "Reserve %(band)s %(mode)s for %(award)s?"
+
+msgid " Se liberará tu reserva de %(band)s %(mode)s."
+msgstr " Your reservation for %(band)s %(mode)s will be released."
+
+msgid "¿Liberar %(band)s %(mode)s de %(operator)s en %(award)s?"
+msgstr "Release %(band)s %(mode)s held by %(operator)s for %(award)s?"
+
+msgid ""
+"Vinculación completada para %(operator)s. Elige tus avisos en Configuración."
+msgstr "Account linked for %(operator)s. Choose notifications in Settings."
+
+msgid "Indicativo seleccionado: %(award)s."
+msgstr "Selected callsign: %(award)s."
+
+msgid "Cuenta de Telegram desvinculada."
+msgstr "Telegram account unlinked."
+
+msgid "Preferencias de Telegram guardadas."
+msgstr "Telegram preferences saved."
+
+msgid "Selecciona un idioma: /lang es, /lang gl, /lang en."
+msgstr "Choose a language: /lang es, /lang gl, /lang en."
+
+msgid "Anterior"
+msgstr "Previous"
+
+msgid "de"
+msgstr "of"
+
+msgid "Siguiente"
+msgstr "Next"
+
+msgid "Ver datos del gráfico"
+msgstr "View chart data"
+
+msgid "Fecha (UTC)"
+msgstr "Date (UTC)"
+
+msgid "Hora (UTC)"
+msgstr "Time (UTC)"
+
+msgid "Tiempo"
+msgstr "Time"
+
+msgid "Activaciones finalizadas"
+msgstr "Completed activations"
+
+msgid ""
+"Todavía no hay datos de activaciones finalizadas. Las estadísticas "
+"aparecerán cuando los operadores liberen sus bandas."
+msgstr "Statistics will appear when operators release their bands."
+
+msgid "Últimas 20 activaciones"
+msgstr "Last 20 activations"
+
+msgid "Responder"
+msgstr "Reply"
+
+msgid "Cancelar cita"
+msgstr "Cancel quote"
+
+msgid "Limpiar historial de"
+msgstr "Clear history for"
+
+msgid "Mensajes que se eliminarán"
+msgstr "Messages to delete"
+
+msgid "Anteriores a 30 días"
+msgstr "Older than 30 days"
+
+msgid "Anteriores a 90 días"
+msgstr "Older than 90 days"
+
+msgid "Todos los mensajes"
+msgstr "All messages"
+
+msgid "Para borrar todo, escribe"
+msgstr "To delete everything, type"
+
+msgid "Limpiar historial"
+msgstr "Clear history"
+
+msgid ""
+"Publica la actividad del indicativo especial. La banda y el modo se toman de"
+" tu reserva al preparar el envío."
+msgstr ""
+"Spot the special callsign using the band and mode of your reservation."
+
+msgid ""
+"El envío al DX Cluster está desactivado. Un administrador puede configurar "
+"la conexión."
+msgstr ""
+"DX Cluster spotting is disabled. An administrator can configure the "
+"connection."
+
+msgid "Tu reserva al abrir esta página:"
+msgstr "Your reservation when this page opened:"
+
+msgid "Reserva una banda y modo en la tabla antes de enviar el spot."
+msgstr "Reserve a band and mode in the table before sending a spot."
+
+msgid "Revisar y enviar spot"
+msgstr "Review and send spot"
+
+msgid "Últimos spots de este indicativo"
+msgstr "Recent spots for this callsign"
+
+msgid "· Usuario:"
+msgstr "· User:"
+
+msgid ""
+"En proceso o sin resultado registrado. Comprueba el clúster antes de "
+"repetir."
+msgstr "Pending or unconfirmed. Check the cluster before retrying."
+
+msgid "📡 Conexión al DX Cluster"
+msgstr "📡 DX Cluster connection"
+
+msgid ""
+"Configura un nodo Telnet compatible con el comando DX. Cada envío inicia "
+"sesión con el spotter elegido por el operador."
+msgstr ""
+"Configure a Telnet node supporting the DX command. Each spot uses the "
+"spotter selected by the operator."
+
+msgid "Guardar configuración"
+msgstr "Save settings"
+
+msgid ""
+"Si el nodo requiere contraseña, configura DX_CLUSTER_PASSWORD en el "
+"servidor. Debe ser válida para el spotter elegido. Guardar esta "
+"configuración no envía ningún spot."
+msgstr ""
+"If the node requires a password, set DX_CLUSTER_PASSWORD on the server for "
+"the selected spotter. Saving settings does not send a spot."
+
+msgid "Restringido"
+msgstr "Restricted"
+
+msgid "Disponible"
+msgstr "Available"
+
+msgid ""
+"No hay indicativos disponibles. El administrador puede crear uno o asignarte"
+" acceso."
+msgstr ""
+"No callsigns available. An administrator can create one or grant you access."
+
+msgid "Inicio (UTC)"
+msgstr "Start (UTC)"
+
+msgid "Fin (UTC)"
+msgstr "End (UTC)"
+
+msgid "Todavía no hay operaciones finalizadas."
+msgstr "No completed operations yet."
+
+msgid "Avisos generales para todos los operadores."
+msgstr "General notices for all operators."
+
+msgid "Marcar todos como leídos"
+msgstr "Mark all as read"
+
+msgid "Leído"
+msgstr "Read"
+
+msgid "No hay anuncios activos."
+msgstr "No active announcements."
+
+msgid ""
+"Gestiona las altas, contraseñas y bajas de los operadores. La desactivación "
+"conserva su historial y libera sus reservas."
+msgstr ""
+"Manage operator accounts and passwords. Deactivation preserves their history"
+" and releases their reservations."
+
+msgid "Técnico"
+msgstr "Technical"
+
+msgid "Editar / dar de baja"
+msgstr "Edit / deactivate"
+
+msgid "Cuenta técnica protegida"
+msgstr "Protected technical account"
+
+msgid "Acción"
+msgstr "Action"
+
+msgid "· Editar →"
+msgstr "· Edit →"
+
+msgid "No hay indicativos especiales."
+msgstr "No special callsigns."
+
+msgid "Importar archivo ADIF"
+msgstr "Import ADIF file"
+
+msgid ""
+"Sube un archivo ADIF exportado desde tu logger. Los duplicados se omiten "
+"automáticamente. Máximo 10 MB por subida."
+msgstr ""
+"Upload an ADIF file exported by your logger. Duplicates are skipped. Maximum"
+" 10 MB per upload."
+
+msgid "Importar QSOs"
+msgstr "Import QSOs"
+
+msgid "Consultando importación…"
+msgstr "Checking import…"
+
+msgid "Ver libro actualizado"
+msgstr "View updated log"
+
+msgid "QSOs importados;"
+msgstr "QSOs imported;"
+
+msgid "duplicados y"
+msgstr "duplicates and"
+
+msgid "registros inválidos ignorados."
+msgstr "invalid records skipped."
+
+msgid "Descargar ADIF (selección)"
+msgstr "Download ADIF (selection)"
+
+msgid "Desde"
+msgstr "From"
+
+msgid "Hasta"
+msgstr "To"
+
+msgid "Todas"
+msgstr "All"
+
+msgid "Filtrar"
+msgstr "Filter"
+
+msgid "Limpiar filtros"
+msgstr "Clear filters"
+
+msgid "Modo principal"
+msgstr "Top mode"
+
+msgid "Activa JavaScript para ver las gráficas."
+msgstr "Enable JavaScript to view charts."
+
+msgid "QSOs por operador"
+msgstr "QSOs by operator"
+
+msgid "Sin contactos."
+msgstr "No contacts."
+
+msgid "Importaciones recientes"
+msgstr "Recent imports"
+
+msgid "Archivo"
+msgstr "File"
+
+msgid "Resultado"
+msgstr "Result"
+
+msgid "importados ·"
+msgstr "imported ·"
+
+msgid "inválidos"
+msgstr "invalid"
+
+msgid "Deshacer"
+msgstr "Undo"
+
+msgid "No hay lotes registrados."
+msgstr "No import batches."
+
+msgid "Hora"
+msgstr "Time"
+
+msgid "Frecuencia"
+msgstr "Frequency"
+
+msgid "Todavía no hay QSOs registrados."
+msgstr "No QSOs logged yet."
+
+msgid "Vaciar el libro de"
+msgstr "Clear the log for"
+
+msgid "Se eliminarán los QSOs de todos los operadores de"
+msgstr "This will delete all operators’ QSOs for"
+
+msgid ""
+", sus lotes y las importaciones pendientes. Esta acción es irreversible."
+msgstr ", its batches and pending imports. This action is irreversible."
+
+msgid "Escribe"
+msgstr "Type"
+
+msgid "para confirmar"
+msgstr "to confirm"
+
+msgid "Eliminar el libro completo de"
+msgstr "Delete the entire log for"
+
+msgid "ℹ️ Información del indicativo especial"
+msgstr "ℹ️ Special callsign information"
+
+msgid "Bandas:"
+msgstr "Bands:"
+
+msgid "todas"
+msgstr "all"
+
+msgid "Modos:"
+msgstr "Modes:"
+
+msgid ""
+"Los anuncios activos son visibles para todos los operadores. Desactivarlos "
+"los oculta sin perder las lecturas."
+msgstr ""
+"Active announcements are visible to all operators. Deactivation hides them "
+"and preserves read receipts."
+
+msgid "➕ Publicar anuncio"
+msgstr "➕ Publish announcement"
+
+msgid "Publicar anuncio"
+msgstr "Publish announcement"
+
+msgid "Desactivar"
+msgstr "Deactivate"
+
+msgid "Activar"
+msgstr "Activate"
+
+msgid "Todavía no se han publicado anuncios."
+msgstr "No announcements published yet."
+
+msgid ""
+"Configura la información, las bandas y modos y el acceso de los operadores "
+"al indicativo."
+msgstr "Configure the callsign details, band plan and operator access."
+
+msgid "Editar"
+msgstr "Edit"
+
+msgid "Mantén Ctrl (Windows) o Cmd (Mac) para seleccionar varios."
+msgstr "Hold Ctrl (Windows) or Cmd (Mac) to select several."
+
+msgid "Bandas y modos permitidos"
+msgstr "Allowed bands and modes"
+
+msgid ""
+"Marca directamente cada combinación permitida, como en la tabla de "
+"actividad. Las celdas grises no son compatibles. Si no marcas ninguna "
+"casilla, se permiten todas las combinaciones compatibles."
+msgstr ""
+"Tick the allowed combinations. Grey cells are incompatible. Leave all cells "
+"unchecked to allow all compatible combinations."
+
+msgid "Ver panel de actividad"
+msgstr "View activity dashboard"
+
+msgid "Crear otro indicativo"
+msgstr "Create another callsign"
+
+msgid "Indicativos existentes"
+msgstr "Existing callsigns"
+
+msgid "bandas"
+msgstr "bands"
+
+msgid "todas las bandas"
+msgstr "all bands"
+
+msgid "modos"
+msgstr "modes"
+
+msgid "todos los modos"
+msgstr "all modes"
+
+msgid "No hay indicativos creados."
+msgstr "No callsigns created."
+
+msgid "Vincular Telegram"
+msgstr "Link Telegram"
+
+msgid "Este código es personal, de un solo uso y caduca en 10 minutos."
+msgstr "This personal code can be used once and expires in 10 minutes."
+
+msgid "Abrir el bot en Telegram"
+msgstr "Open bot in Telegram"
+
+msgid "También puedes enviar este comando en privado al bot del radioclub:"
+msgstr "You can also send this command privately to the club bot:"
+
+msgid "Volver a Configuración"
+msgstr "Back to Settings"
+
+msgid "Reconectando con el chat…"
+msgstr "Reconnecting to chat…"
+
+msgid ""
+"El mensaje citado ya no está disponible. Tu respuesta sigue en el editor."
+msgstr ""
+"The quoted message is no longer available. Your draft is still in the "
+"editor."
+
+msgid ""
+"No se pudo confirmar el envío. Comprueba el historial antes de reintentar."
+msgstr "Delivery could not be confirmed. Check the history before retrying."
+
+msgid "Todavía no hay mensajes."
+msgstr "No messages yet."
+
+msgid "Reconectando…"
+msgstr "Reconnecting…"
+
+msgid "Pendiente de procesar"
+msgstr "Queued"
+
+msgid "Importación no disponible."
+msgstr "Import unavailable."
+
+msgid "Error de importación. Puedes volver a subir el archivo."
+msgstr "Import failed. You can upload the file again."
+
+msgid ""
+"No se pudo cargar el motor de gráficas. Recarga la página para reintentar."
+msgstr "Could not load the chart engine. Reload the page to retry."
+
+msgid "Todavía no hay QSOs para mostrar."
+msgstr "No QSOs to display yet."
+
+msgid "Entidades DXCC: "
+msgstr "DXCC entities: "
+
+msgid "Diarios"
+msgstr "Daily"
+
+msgid "Acumulados"
+msgstr "Cumulative"
+
+msgid "Horas"
+msgstr "Hours"
+
+msgid "Activaciones por hora UTC"
+msgstr "Activations by UTC hour"
+
+msgid "Horas y activaciones por fecha UTC"
+msgstr "Hours and activations by UTC date"
+
+msgid "Porcentaje del tiempo por modo"
+msgstr "Share of operating time by mode"
+
+msgid "Sin duración acumulada"
+msgstr "No duration recorded"
+
+msgid " mensajes sin leer"
+msgstr " unread messages"
+
+msgid "% procesado"
+msgstr "% processed"
+
+msgid " importados · "
+msgstr " imported · "
+
+msgid " duplicados · "
+msgstr " duplicates · "
+
+msgid " inválidos"
+msgstr " invalid"
+
+msgid "Bandas permitidas"
+msgstr "Allowed bands"
+
+msgid "Modos permitidos"
+msgstr "Allowed modes"
+
+msgid "Combinaciones permitidas"
+msgstr "Allowed combinations"
+
+msgid "Imagen del indicativo especial"
+msgstr "Special callsign image"
+
+msgid "Quitar la imagen actual"
+msgstr "Remove current image"
+
+msgid "Nombre del indicativo especial"
+msgstr "Special callsign name"
+
+msgid "Descripción"
+msgstr "Description"
+
+msgid "Fecha de inicio"
+msgstr "Start date"
+
+msgid "Fecha de fin"
+msgstr "End date"
+
+msgid "Acceso restringido"
+msgstr "Restricted access"
+
+msgid "Enlace a la página QRZ"
+msgstr "QRZ page link"
+
+msgid "Gestores"
+msgstr "Managers"
+
+msgid "Operadores autorizados"
+msgstr "Authorized operators"
+
+msgid "Archivo ADIF"
+msgstr "ADIF file"
+
+msgid "Máximo 10 MB (.adi, .adif)"
+msgstr "Maximum 10 MB (.adi, .adif)"
+
+msgid ""
+"JPG, PNG o GIF. Máximo 5 MB y 20 megapíxeles. Al subir otra imagen se "
+"sustituye la actual."
+msgstr ""
+"JPG, PNG or GIF. Maximum 5 MB and 20 megapixels. Uploading another image "
+"replaces the current one."
+
+msgid "Nombre del operador"
+msgstr "Operator name"
+
+msgid "Correo electrónico"
+msgstr "Email"
+
+msgid "Contraseña actualizada."
+msgstr "Password updated."
+
+msgid "Operador creado."
+msgstr "Operator created."
+
+msgid "Operador actualizado."
+msgstr "Operator updated."
+
+msgid "Indicativo anunciado"
+msgstr "Spotted callsign"
+
+msgid "Frecuencia (kHz)"
+msgstr "Frequency (kHz)"
+
+msgid "Comentario"
+msgstr "Comment"
+
+msgid "Puerto"
+msgstr "Port"
+
+msgid "Máximo 30 caracteres ASCII, sin acentos."
+msgstr "Up to 30 ASCII characters without accents."
+
+msgid "Indicativo con el que se inicia sesión en el clúster. Puedes editarlo."
+msgstr "Callsign used to log in to the cluster. You can edit it."
+
+msgid "Habilitar envío de spots"
+msgstr "Enable spotting"
+
+msgid "Servidor del DX Cluster"
+msgstr "DX Cluster server"
+
+msgid "Configuración del DX Cluster guardada."
+msgstr "DX Cluster settings saved."
+
+msgid "Confirmar envío al DX Cluster"
+msgstr "Confirm DX Cluster spot"
+
+msgid "Título"
+msgstr "Title"
+
+msgid "Contenido"
+msgstr "Content"
+
+msgid "Anuncio publicado."
+msgstr "Announcement published."
+
+msgid "Anuncio eliminado."
+msgstr "Announcement deleted."
+
+msgid "Estado del anuncio actualizado."
+msgstr "Announcement status updated."
+
+msgid "Subir en nombre de"
+msgstr "Upload on behalf of"
+
+msgid "Mi cuenta"
+msgstr "My account"
+
+msgid "Administración"
+msgstr "Administration"
+
+msgid "General"
+msgstr "General"
+
+msgid "Sistema"
+msgstr "System"
+
+msgid "Reservar %(band)s %(mode)s"
+msgstr "Reserve %(band)s %(mode)s"
+
+msgid "Liberar %(band)s %(mode)s de %(operator)s"
+msgstr "Release %(band)s %(mode)s held by %(operator)s"
+
+msgid "Ocupado por %(operator)s"
+msgstr "Occupied by %(operator)s"
+
+msgid "No disponible"
+msgstr "Unavailable"
+
+msgid "Esta combinación no está permitida para el indicativo especial."
+msgstr "This combination is not allowed for this callsign."
+
+msgid "La imagen debe ocupar como máximo 5 MB."
+msgstr "The image must be 5 MB or smaller."
+
+msgid "Selecciona al menos una combinación compatible de banda y modo."
+msgstr "Select at least one compatible band and mode."
+
+msgid "El archivo no puede superar 10 MB."
+msgstr "The file must be 10 MB or smaller."
+
+msgid "Escribe un mensaje…"
+msgstr "Write a message…"
+
+msgid "Administrador de QuendAward"
+msgstr "QuendAward administrator"

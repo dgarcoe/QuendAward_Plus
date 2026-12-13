@@ -1,3 +1,4 @@
+from django.utils.translation import gettext_lazy as tr
 from django import forms
 from django.contrib.auth.forms import AuthenticationForm
 from .models import BANDS, MODES, BAND_MODES, AwardImage
@@ -5,13 +6,13 @@ from .award_media import MAX_IMAGE_BYTES, validate_image
 from .adif import MAX_ADIF_BYTES
 
 class CallsignAuthenticationForm(AuthenticationForm):
-    username = forms.CharField(label="Indicativo", max_length=150)
+    username = forms.CharField(label=tr("Indicativo"), max_length=150)
     def clean_username(self):
         return self.cleaned_data["username"].strip().upper()
 
 class ReservationForm(forms.Form):
-    band = forms.ChoiceField(label="Banda", choices=[(x, x) for x in BANDS])
-    mode = forms.ChoiceField(label="Modo", choices=[(x, x) for x in MODES])
+    band = forms.ChoiceField(label=tr("Banda"), choices=[(x, x) for x in BANDS])
+    mode = forms.ChoiceField(label=tr("Modo"), choices=[(x, x) for x in MODES])
 
     def __init__(self, *args, award=None, **kwargs):
         super().__init__(*args, **kwargs)
@@ -24,28 +25,28 @@ class ReservationForm(forms.Form):
         data = super().clean()
         award = getattr(self, 'award', None)
         if award and data.get('band') and data.get('mode') and (not award.allows(data['band'], data['mode']) or data['mode'] not in BAND_MODES.get(data['band'], [])):
-            raise forms.ValidationError('Esta combinación no está permitida para el indicativo especial.')
+            raise forms.ValidationError(tr('Esta combinación no está permitida para el indicativo especial.'))
         return data
 
 
 class AwardForm(forms.ModelForm):
-    allowed_bands = forms.MultipleChoiceField(label='Bandas permitidas', choices=(), required=False, widget=forms.MultipleHiddenInput)
-    allowed_modes = forms.MultipleChoiceField(label='Modos permitidos', choices=(), required=False, widget=forms.MultipleHiddenInput)
-    allowed_slots = forms.MultipleChoiceField(label='Combinaciones permitidas', choices=(), required=False, widget=forms.MultipleHiddenInput)
-    image = forms.FileField(label='Imagen del indicativo especial', required=False,
-        help_text='JPG, PNG o GIF. Máximo 5 MB y 20 megapíxeles. Al subir otra imagen se sustituye la actual.',
+    allowed_bands = forms.MultipleChoiceField(label=tr('Bandas permitidas'), choices=(), required=False, widget=forms.MultipleHiddenInput)
+    allowed_modes = forms.MultipleChoiceField(label=tr('Modos permitidos'), choices=(), required=False, widget=forms.MultipleHiddenInput)
+    allowed_slots = forms.MultipleChoiceField(label=tr('Combinaciones permitidas'), choices=(), required=False, widget=forms.MultipleHiddenInput)
+    image = forms.FileField(label=tr('Imagen del indicativo especial'), required=False,
+        help_text=tr('JPG, PNG o GIF. Máximo 5 MB y 20 megapíxeles. Al subir otra imagen se sustituye la actual.'),
         widget=forms.FileInput(attrs={'accept': 'image/jpeg,image/png,image/gif'}))
-    remove_image = forms.BooleanField(label='Quitar la imagen actual', required=False)
+    remove_image = forms.BooleanField(label=tr('Quitar la imagen actual'), required=False)
     class Meta:
         from .models import Award
         model = Award
         fields = ['name', 'description', 'start_date', 'end_date', 'qrz_link', 'image', 'remove_image', 'is_active', 'is_restricted', 'allowed_bands', 'allowed_modes', 'allowed_slots', 'managers', 'members']
-        labels = {'name': 'Nombre del indicativo especial', 'description': 'Descripción',
-                  'start_date': 'Fecha de inicio', 'end_date': 'Fecha de fin',
-                  'is_active': 'Activo', 'is_restricted': 'Acceso restringido',
-                  'allowed_bands': 'Bandas permitidas', 'allowed_modes': 'Modos permitidos', 'allowed_slots': 'Combinaciones permitidas',
-                  'qrz_link': 'Enlace a la página QRZ',
-                  'managers': 'Gestores', 'members': 'Operadores autorizados'}
+        labels = {'name': tr('Nombre del indicativo especial'), 'description': tr('Descripción'),
+                  'start_date': tr('Fecha de inicio'), 'end_date': tr('Fecha de fin'),
+                  'is_active': tr('Activo'), 'is_restricted': tr('Acceso restringido'),
+                  'allowed_bands': tr('Bandas permitidas'), 'allowed_modes': tr('Modos permitidos'), 'allowed_slots': tr('Combinaciones permitidas'),
+                  'qrz_link': tr('Enlace a la página QRZ'),
+                  'managers': tr('Gestores'), 'members': tr('Operadores autorizados')}
         widgets = {'description': forms.Textarea(attrs={'rows': 4}),
                    'start_date': forms.DateInput(attrs={'type': 'date'}, format='%Y-%m-%d'),
                    'end_date': forms.DateInput(attrs={'type': 'date'}, format='%Y-%m-%d'),
@@ -70,7 +71,7 @@ class AwardForm(forms.ModelForm):
         upload = self.cleaned_data.get('image')
         if upload:
             if upload.size > MAX_IMAGE_BYTES:
-                raise forms.ValidationError('La imagen debe ocupar como máximo 5 MB.')
+                raise forms.ValidationError(tr('La imagen debe ocupar como máximo 5 MB.'))
             self.image_bytes = upload.read(MAX_IMAGE_BYTES + 1)
             self.image_type = validate_image(self.image_bytes)
         return upload
@@ -108,7 +109,7 @@ class AwardForm(forms.ModelForm):
         elif 'allowed_bands' in data and 'allowed_modes' in data:
             bands, modes = data['allowed_bands'] or BANDS, data['allowed_modes'] or MODES
             if not any(mode in BAND_MODES[band] for band in bands for mode in modes):
-                raise forms.ValidationError('Selecciona al menos una combinación compatible de banda y modo.')
+                raise forms.ValidationError(tr('Selecciona al menos una combinación compatible de banda y modo.'))
         # MultipleHiddenInput omits an empty list from POST. Django then preserves
         # the previous JSONField value because the model field has a default,
         # instead of applying our documented "empty means all" semantics.
@@ -119,9 +120,9 @@ class AwardForm(forms.ModelForm):
 
 
 class ADIFUploadForm(forms.Form):
-    file = forms.FileField(label='Archivo ADIF', help_text='Máximo 10 MB (.adi, .adif)', widget=forms.FileInput(attrs={'accept': '.adi,.adif,text/plain'}))
+    file = forms.FileField(label=tr('Archivo ADIF'), help_text=tr('Máximo 10 MB (.adi, .adif)'), widget=forms.FileInput(attrs={'accept': '.adi,.adif,text/plain'}))
 
     def clean_file(self):
         file = self.cleaned_data['file']
-        if file.size > MAX_ADIF_BYTES: raise forms.ValidationError('El archivo no puede superar 10 MB.')
+        if file.size > MAX_ADIF_BYTES: raise forms.ValidationError(tr('El archivo no puede superar 10 MB.'))
         return file

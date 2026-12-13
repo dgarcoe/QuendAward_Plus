@@ -64,8 +64,8 @@
       row.append(quote);
     }
     row.append(content, time);
-    action(row, 'reply', 'Responder');
-    if (removeForm) action(row, 'remove', 'Eliminar');
+    action(row, 'reply', window.qaTranslate('Responder'));
+    if (removeForm) action(row, 'remove', window.qaTranslate('Eliminar'));
     log.append(row);
     cursor = message.id;
   }
@@ -81,7 +81,7 @@
       if (!response.ok) throw new Error();
       const state = await response.json();
       badge.textContent = state.total ? String(state.total) : '';
-      badge.title = state.total + ' mensajes sin leer';
+      badge.title = state.total + window.qaTranslate(' mensajes sin leer');
       document.querySelectorAll('[data-room-count]').forEach(node => {
         node.textContent = state.counts[node.dataset.roomCount] || '';
       });
@@ -102,7 +102,7 @@
         for (const message of state.messages) append(message);
         if (atEnd) log.scrollTop = log.scrollHeight;
         if (cursor === 'latest') cursor = 0;
-        status.textContent = log.childElementCount ? '' : 'Todavía no hay mensajes.';
+        status.textContent = log.childElementCount ? '' : window.qaTranslate('Todavía no hay mensajes.');
         if (state.more) pending = true;
         else if (Number(cursor) > marked && state.unread) {
           const body = new FormData();
@@ -113,7 +113,7 @@
         }
       }
     } catch {
-      if (status) status.textContent = 'Reconectando con el chat…';
+      if (status) status.textContent = window.qaTranslate('Reconectando con el chat…');
     } finally {
       syncing = false;
       if (pending) { pending = false; sync(); }
@@ -131,7 +131,7 @@
       });
       if (result.status === 404 && form.elements.reply_to.value) {
         clearQuote();
-        status.textContent = 'El mensaje citado ya no está disponible. Tu respuesta sigue en el editor.';
+        status.textContent = window.qaTranslate('El mensaje citado ya no está disponible. Tu respuesta sigue en el editor.');
         return;
       }
       if (result.status !== 201) throw new Error();
@@ -139,7 +139,7 @@
       form.elements.content.value = '';
       await sync();
     } catch {
-      status.textContent = 'No se pudo confirmar el envío. Comprueba el historial antes de reintentar.';
+      status.textContent = window.qaTranslate('No se pudo confirmar el envío. Comprueba el historial antes de reintentar.');
     } finally { button.disabled = false; }
   });
   document.addEventListener('visibilitychange', () => {

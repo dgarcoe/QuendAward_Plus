@@ -20,7 +20,7 @@ MIDDLEWARE = ["django.middleware.security.SecurityMiddleware", "whitenoise.middl
 ROOT_URLCONF = "config.urls"
 TEMPLATES = [{"BACKEND": "django.template.backends.django.DjangoTemplates", "DIRS": [BASE_DIR / "templates"],
               "APP_DIRS": True, "OPTIONS": {"context_processors": ["django.template.context_processors.request",
-              "django.contrib.auth.context_processors.auth", "django.contrib.messages.context_processors.messages", "coordination.announcements.notification_context"]}}]
+              "django.contrib.auth.context_processors.auth", "django.contrib.messages.context_processors.messages", "coordination.announcements.notification_context", "coordination.languages.client_catalog"]}}]
 WSGI_APPLICATION = "config.wsgi.application"
 DX_CLUSTER_PASSWORD = os.getenv('DX_CLUSTER_PASSWORD', '')
 if any(ord(c) < 32 or ord(c) > 126 for c in DX_CLUSTER_PASSWORD):
@@ -68,3 +68,8 @@ if os.getenv("TRUST_PROXY", "0") == "1":
 
 TELEGRAM_BOT_TOKEN = os.getenv('TELEGRAM_BOT_TOKEN', '').strip()
 TELEGRAM_BOT_USERNAME = os.getenv('TELEGRAM_BOT_USERNAME', '').strip().lstrip('@')
+
+LANGUAGES = [('es', 'Castellano'), ('gl', 'Galego'), ('en', 'English')]
+LOCALE_PATHS = [BASE_DIR / 'locale']
+MIDDLEWARE.insert(MIDDLEWARE.index('django.contrib.auth.middleware.AuthenticationMiddleware') + 1,
+                  'coordination.languages.OperatorLanguageMiddleware')

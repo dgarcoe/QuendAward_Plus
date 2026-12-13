@@ -1,6 +1,6 @@
-{% extends 'base.html' %}
+{% extends 'base.html' %}{% load i18n %}
 {% block content %}
-<h2 class="section-heading">💬 Chat</h2>
+<h2 class="section-heading">{% translate "💬 Chat" %}</h2>
 <div class="chat-widget">
 <nav class="chat-rooms" aria-label="Salas de chat">
 {% for key, label in rooms.items %}<a href="{% url 'chat-room' key %}" {% if key == room_key %}aria-current="page"{% endif %}>{{ label }} <span data-room-count="{{ key }}"></span></a>{% endfor %}

@@ -1,0 +1,1143 @@
+#
+msgid ""
+msgstr ""
+"Language: gl\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgid " (reserva de %(owner)s)"
+msgstr " (reserva de %(owner)s)"
+
+msgid "%(name)s ha liberado %(band)s en %(mode)s"
+msgstr "%(name)s liberou %(band)s en %(mode)s"
+
+msgid "%(name)s ha reservado %(band)s en %(mode)s"
+msgstr "%(name)s reservou %(band)s en %(mode)s"
+
+msgid "Abre Configuración → Telegram en QuendAward para vincular tu cuenta."
+msgstr ""
+"Abre Configuración → Telegram en QuendAward para vincular a túa conta."
+
+msgid "Abrir"
+msgstr "Abrir"
+
+msgid "Acciones"
+msgstr "Accións"
+
+msgid "Activaciones"
+msgstr "Activacións"
+
+msgid "Activaciones por hora (UTC)"
+msgstr "Activacións por hora (UTC)"
+
+msgid "Activaciones recientes"
+msgstr "Activacións recentes"
+
+msgid "Actividad a lo largo del tiempo"
+msgstr "Actividade ao longo do tempo"
+
+msgid "Actividad por hora (UTC)"
+msgstr "Actividade por hora (UTC)"
+
+msgid "Activo"
+msgstr "Activo"
+
+msgid "Actualización automática activa · cada segundo"
+msgstr "Actualización automática activa · cada segundo"
+
+msgid "Actualizar"
+msgstr "Actualizar"
+
+msgid "Administrador"
+msgstr "Administrador"
+
+msgid "Aplicar"
+msgstr "Aplicar"
+
+msgid "Avisos"
+msgstr "Avisos"
+
+msgid "Avisos activados."
+msgstr "Avisos activados."
+
+msgid "Avisos desactivados."
+msgstr "Avisos desactivados."
+
+msgid "Banda"
+msgstr "Banda"
+
+msgid "Banda / Modo"
+msgstr "Banda / Modo"
+
+msgid "Banda / modo"
+msgstr "Banda / Modo"
+
+msgid "Banda no habilitada."
+msgstr "Banda non habilitada."
+
+msgid "Banda principal"
+msgstr "Banda principal"
+
+msgid "Bandas en uso"
+msgstr "Bandas en uso"
+
+msgid "Bienvenido,"
+msgstr "Benvido/a,"
+
+msgid "Cambiar contraseña"
+msgstr "Cambiar contrasinal"
+
+msgid "Cancelar"
+msgstr "Cancelar"
+
+msgid "Cerrar sesión"
+msgstr "Pechar sesión"
+
+msgid "Comandos: "
+msgstr "Comandos: "
+
+msgid "Combinación de banda y modo no habilitada."
+msgstr "Combinación de banda e modo non habilitada."
+
+msgid "Conectando la actualización automática…"
+msgstr "Conectando a actualización automática…"
+
+msgid "Configuración"
+msgstr "Configuración"
+
+msgid "Confirmar"
+msgstr "Confirmar"
+
+msgid "Confirmar desbloqueo"
+msgstr "Confirmar desbloqueo"
+
+msgid "Confirmar liberación"
+msgstr "Confirmar liberación"
+
+msgid "Confirmar operación"
+msgstr "Confirmar operación"
+
+msgid "Confirmar reserva"
+msgstr "Confirmar reserva"
+
+msgid "Contraseña"
+msgstr "Contrasinal"
+
+msgid "Crear indicativo especial"
+msgstr "Crear Indicativo Especial"
+
+msgid "Crear nuevo indicativo especial"
+msgstr "Crear Novo Indicativo Especial"
+
+msgid "Crear operador"
+msgstr "Crear Operador"
+
+msgid "Cuenta desvinculada."
+msgstr "Conta desvinculada."
+
+msgid "Cuenta vinculada."
+msgstr "Conta vinculada."
+
+msgid "Código caducado o incorrecto. Genera otro en Configuración."
+msgstr "Código caducado ou incorrecto. Xera outro en Configuración."
+
+msgid "Desbloquear"
+msgstr "Desbloquear"
+
+msgid "Desvincular Telegram"
+msgstr "Desvincular Telegram"
+
+msgid "Duración media"
+msgstr "Duración media"
+
+msgid "Día más activo"
+msgstr "Día máis activo"
+
+msgid "Días activos"
+msgstr "Días activos"
+
+msgid "El diploma está inactivo."
+msgstr "O diploma está inactivo."
+
+msgid "Eliminar"
+msgstr "Eliminar"
+
+msgid "Enviar"
+msgstr "Enviar"
+
+msgid "Esta banda y modo ya están ocupados."
+msgstr "Esta banda e modo xa están ocupados."
+
+msgid "Esta cuenta de Telegram ya está vinculada."
+msgstr "Esta conta de Telegram xa está vinculada."
+
+msgid "Esta selección ya no está vigente. Inicia de nuevo la operación."
+msgstr "Esta selección xa non está vixente. Inicia de novo a operación."
+
+msgid "Estado"
+msgstr "Estado"
+
+msgid "Estado por banda y modo ·"
+msgstr "Estado por banda e modo ·"
+
+msgid "Estadísticas"
+msgstr "Estatísticas"
+
+msgid "Este indicativo no tiene combinaciones habilitadas."
+msgstr "Este indicativo non ten combinacións habilitadas."
+
+msgid "Fecha"
+msgstr "Data"
+
+msgid "Generar código de vinculación"
+msgstr "Xerar código de vinculación"
+
+msgid "Gestionar indicativo especial"
+msgstr "Xestionar indicativo especial"
+
+msgid "Gestionar indicativos especiales"
+msgstr "Xestionar indicativos especiais"
+
+msgid "Guardar cambios"
+msgstr "Gardar Cambios"
+
+msgid "Guardar preferencias"
+msgstr "Gardar preferencias"
+
+msgid "Hora pico (UTC)"
+msgstr "Hora pico (UTC)"
+
+msgid "Idioma"
+msgstr "Idioma"
+
+msgid "Idioma actualizado."
+msgstr "Idioma actualizado."
+
+msgid "Imagen actual"
+msgstr "Imaxe Actual"
+
+msgid "Inactivo"
+msgstr "Inactivo"
+
+msgid "Indicativo"
+msgstr "Indicativo"
+
+msgid "Indicativo especial"
+msgstr "Indicativo Especial"
+
+msgid "Indicativo para los avisos"
+msgstr "Indicativo para os avisos"
+
+msgid "Indicativos disponibles: "
+msgstr "Indicativos dispoñibles: "
+
+msgid "Indicativos únicos"
+msgstr "Indicativos únicos"
+
+msgid "Información del indicativo especial"
+msgstr "Información do indicativo especial"
+
+msgid "Iniciar sesión"
+msgstr "Iniciar sesión"
+
+msgid "Inicio de sesión de operador"
+msgstr "Inicio de sesión de operador"
+
+msgid "La combinación ya está ocupada."
+msgstr "A combinación xa está ocupada."
+
+msgid "La operación ya no está permitida."
+msgstr "A operación xa non está permitida."
+
+msgid "La reserva ya no está disponible para liberar."
+msgstr "A reserva xa non está dispoñible para liberar."
+
+msgid "La sesión o el acceso ha cambiado. Recarga la página para continuar."
+msgstr "A sesión ou o acceso cambiaron. Recarga a páxina para continuar."
+
+msgid "Libre"
+msgstr "Libre"
+
+msgid "Libro de QSOs"
+msgstr "Libro de QSOs"
+
+msgid "Marcar como leído"
+msgstr "Marcar como lido"
+
+msgid "Media QSOs/día"
+msgstr "Media QSOs/día"
+
+msgid "Modo"
+msgstr "Modo"
+
+msgid "Mostrar contraseña"
+msgstr "Amosar contrasinal"
+
+msgid "No hay bloqueos activos."
+msgstr "Non hai bloqueos activos"
+
+msgid "No tienes una reserva que puedas liberar en esa combinación."
+msgstr "Non tes unha reserva que poidas liberar nesa combinación."
+
+msgid "Nombre"
+msgstr "Nome"
+
+msgid "Ocultar contraseña"
+msgstr "Agochar contrasinal"
+
+msgid "Operación cancelada."
+msgstr "Operación cancelada."
+
+msgid "Operador"
+msgstr "Operador"
+
+msgid "Operadores"
+msgstr "Operadores"
+
+msgid "Operadores activos"
+msgstr "Operadores activos"
+
+msgid "Panel de actividad"
+msgstr "Panel de actividade"
+
+msgid "Panel de administración"
+msgstr "Panel de administración"
+
+msgid "Página"
+msgstr "Páxina"
+
+msgid "QSOs por Banda"
+msgstr "QSOs por Banda"
+
+msgid "QSOs por Banda / Modo"
+msgstr "QSOs por Banda / Modo"
+
+msgid "QSOs totales"
+msgstr "QSOs totais"
+
+msgid "QuendAward · Coordinación de operadores"
+msgstr "QuendAward · Coordinación de operadores"
+
+msgid "QuendAward: Coordinación de Operadores para Indicativos Especiales"
+msgstr "QuendAward: Coordinación de operadores para indicativos especiais"
+
+msgid "Recibir reservas y liberaciones de otros operadores"
+msgstr "Recibir reservas e liberacións doutros operadores"
+
+msgid "Reserva confirmada."
+msgstr "Reserva confirmada."
+
+msgid "Reserva liberada."
+msgstr "Reserva liberada."
+
+msgid "Rol"
+msgstr "Rol"
+
+msgid "Selecciona el indicativo especial en el que quieres trabajar."
+msgstr "Selecciona o indicativo especial co que queres traballar."
+
+msgid "Selecciona primero un indicativo con /setaward."
+msgstr "Selecciona primeiro un indicativo con /setaward."
+
+msgid "Selecciona un indicativo activo y accesible con /setaward."
+msgstr "Selecciona un indicativo activo e accesible con /setaward."
+
+msgid "Selecciona una banda y un modo válidos."
+msgstr "Selecciona unha banda e un modo válidos."
+
+msgid "Selecciona una casilla libre para reservar."
+msgstr "Selecciona unha cela libre para reservar."
+
+msgid "Seleccionar indicativo especial"
+msgstr "Seleccionar indicativo especial"
+
+msgid "Selección no válida."
+msgstr "Selección non válida."
+
+msgid "Sin conexión: los datos pueden estar desactualizados. Reintentando…"
+msgstr "Sen conexión: os datos poden estar desactualizados. Reintentando…"
+
+msgid "Sin indicativo"
+msgstr "Sen indicativo"
+
+msgid "Sin indicativos disponibles"
+msgstr "Sen indicativos dispoñibles"
+
+msgid "Sin reservas activas."
+msgstr "Sen reservas activas."
+
+msgid "Tiempo por banda"
+msgstr "Tempo por banda"
+
+msgid "Tiempo por modo"
+msgstr "Tempo por modo"
+
+msgid "Tiempo por operador"
+msgstr "Tempo por operador"
+
+msgid "Tiempo total"
+msgstr "Tempo total"
+
+msgid "Todos"
+msgstr "Todos"
+
+msgid "Total de bloqueos"
+msgstr "Total de bloqueos"
+
+msgid "Tu reserva ha cambiado. Consulta /myblocks y vuelve a confirmar."
+msgstr "A túa reserva cambiou. Consulta /myblocks e volve confirmar."
+
+msgid "UTC"
+msgstr "UTC"
+
+msgid "UTC ·"
+msgstr "UTC"
+
+msgid "Usa /awards para consultar los indicativos disponibles."
+msgstr "Usa /awards para consultar os indicativos dispoñibles."
+
+msgid "Ver en QRZ ↗"
+msgstr "Ver en QRZ ↗"
+
+msgid "Vincula tu cuenta desde Configuración."
+msgstr "Vincula a túa conta desde Configuración."
+
+msgid "activos"
+msgstr "activos"
+
+msgid "desactivados"
+msgstr "desactivados"
+
+msgid "duplicados ·"
+msgstr "Duplicados"
+
+msgid "ninguno"
+msgstr "ningún"
+
+msgid "todos"
+msgstr "Todos"
+
+msgid "¿Liberar %(band)s · %(mode)s de %(operator)s en %(award)s?"
+msgstr "Liberar %(band)s · %(mode)s de %(operator)s en %(award)s?"
+
+msgid ""
+"¿Reservar %(band)s · %(mode)s en %(award)s? Si ya tienes una reserva en este"
+" indicativo, se liberará automáticamente."
+msgstr ""
+"Reservar %(band)s · %(mode)s en %(award)s? Se xa tes unha reserva neste "
+"indicativo, liberarase automaticamente."
+
+msgid "← Panel de administración"
+msgstr "← Panel de administración"
+
+msgid "↻ Actualizar"
+msgstr "↻ Actualizar"
+
+msgid "⚙️ Configuración"
+msgstr "⚙️ Configuración"
+
+msgid "➕ Crear indicativo especial"
+msgstr "➕ Crear Indicativo Especial"
+
+msgid "➕ Crear operador"
+msgstr "➕ Crear Operador"
+
+msgid "🏆 Gestión de indicativos especiales"
+msgstr "🏆 Xestión de Indicativos Especiais"
+
+msgid "🏆 Indicativos especiales"
+msgstr "🏆 Indicativos Especiais"
+
+msgid "🏆 Seleccionar indicativo especial"
+msgstr "🏆 Seleccionar indicativo especial"
+
+msgid "👥 Operadores"
+msgstr "👥 Operadores"
+
+msgid "💬 Chat"
+msgstr "💬 Chat"
+
+msgid "📈 Estadísticas"
+msgstr "📈 Estatísticas"
+
+msgid "📊 Estadísticas de activación"
+msgstr "📊 Estatísticas de Activación"
+
+msgid "📊 Panel de actividad"
+msgstr "📊 Panel de actividade"
+
+msgid "📒 Libro de QSOs"
+msgstr "📒 Libro de QSOs"
+
+msgid "📡 Spot DX Cluster"
+msgstr "📡 Spot DX Cluster"
+
+msgid "📢 Anuncios"
+msgstr "📢 Anuncios"
+
+msgid "🔐 Panel de administración"
+msgstr "🔐 Panel de administración"
+
+msgid "🔒 Bloqueos activos"
+msgstr "🔒 Bloqueos activos"
+
+msgid "🛠 Gestionar indicativo especial"
+msgstr "🛠 Xestionar indicativo especial"
+
+msgid "🛠 Gestionar indicativos especiales"
+msgstr "🛠 Xestionar indicativos especiais"
+
+msgid "%(award)s · Reserva confirmada: %(band)s %(mode)s."
+msgstr "%(award)s · Reserva confirmada: %(band)s %(mode)s."
+
+msgid "%(award)s · Liberada: %(band)s %(mode)s."
+msgstr "%(award)s · Liberada: %(band)s %(mode)s."
+
+msgid "%(award)s · %(band)s: selecciona modo."
+msgstr "%(award)s · %(band)s: selecciona o modo."
+
+msgid "%(award)s · Selecciona banda."
+msgstr "%(award)s · Selecciona a banda."
+
+msgid "Uso: %(word)s BANDA MODO."
+msgstr "Uso: %(word)s BANDA MODO."
+
+msgid "¿Reservar %(band)s %(mode)s en %(award)s?"
+msgstr "Reservar %(band)s %(mode)s en %(award)s?"
+
+msgid " Se liberará tu reserva de %(band)s %(mode)s."
+msgstr " Liberarase a túa reserva de %(band)s %(mode)s."
+
+msgid "¿Liberar %(band)s %(mode)s de %(operator)s en %(award)s?"
+msgstr "Liberar %(band)s %(mode)s de %(operator)s en %(award)s?"
+
+msgid ""
+"Vinculación completada para %(operator)s. Elige tus avisos en Configuración."
+msgstr ""
+"Vinculación completada para %(operator)s. Escolle os avisos en "
+"Configuración."
+
+msgid "Indicativo seleccionado: %(award)s."
+msgstr "Indicativo seleccionado: %(award)s."
+
+msgid "Cuenta de Telegram desvinculada."
+msgstr "Conta de Telegram desvinculada."
+
+msgid "Preferencias de Telegram guardadas."
+msgstr "Preferencias de Telegram gardadas."
+
+msgid "Selecciona un idioma: /lang es, /lang gl, /lang en."
+msgstr "Escolle un idioma: /lang es, /lang gl, /lang en."
+
+msgid "Anterior"
+msgstr "Anterior"
+
+msgid "de"
+msgstr "de"
+
+msgid "Siguiente"
+msgstr "Seguinte"
+
+msgid "Ver datos del gráfico"
+msgstr "Ver datos da gráfica"
+
+msgid "Fecha (UTC)"
+msgstr "Data (UTC)"
+
+msgid "Hora (UTC)"
+msgstr "Hora (UTC)"
+
+msgid "Tiempo"
+msgstr "Tempo"
+
+msgid "Activaciones finalizadas"
+msgstr "Activacións finalizadas"
+
+msgid ""
+"Todavía no hay datos de activaciones finalizadas. Las estadísticas "
+"aparecerán cuando los operadores liberen sus bandas."
+msgstr ""
+"Aínda non hai activacións finalizadas. As estatísticas aparecerán cando os "
+"operadores liberen as bandas."
+
+msgid "Últimas 20 activaciones"
+msgstr "Últimas 20 activacións"
+
+msgid "Responder"
+msgstr "Responder"
+
+msgid "Cancelar cita"
+msgstr "Cancelar cita"
+
+msgid "Limpiar historial de"
+msgstr "Limpar historial de"
+
+msgid "Mensajes que se eliminarán"
+msgstr "Mensaxes que se eliminarán"
+
+msgid "Anteriores a 30 días"
+msgstr "Anteriores a 30 días"
+
+msgid "Anteriores a 90 días"
+msgstr "Anteriores a 90 días"
+
+msgid "Todos los mensajes"
+msgstr "Todas as mensaxes"
+
+msgid "Para borrar todo, escribe"
+msgstr "Para borrar todo, escribe"
+
+msgid "Limpiar historial"
+msgstr "Limpar historial"
+
+msgid ""
+"Publica la actividad del indicativo especial. La banda y el modo se toman de"
+" tu reserva al preparar el envío."
+msgstr ""
+"Publica a actividade do indicativo especial. A banda e o modo tómanse da túa"
+" reserva ao preparar o envío."
+
+msgid ""
+"El envío al DX Cluster está desactivado. Un administrador puede configurar "
+"la conexión."
+msgstr ""
+"O envío ao DX Cluster está desactivado. Un administrador pode configurar a "
+"conexión."
+
+msgid "Tu reserva al abrir esta página:"
+msgstr "A túa reserva ao abrir esta páxina:"
+
+msgid "Reserva una banda y modo en la tabla antes de enviar el spot."
+msgstr "Reserva unha banda e modo na táboa antes de enviar o spot."
+
+msgid "Revisar y enviar spot"
+msgstr "Revisar e enviar spot"
+
+msgid "Últimos spots de este indicativo"
+msgstr "Últimos spots deste indicativo"
+
+msgid "· Usuario:"
+msgstr "· Usuario:"
+
+msgid ""
+"En proceso o sin resultado registrado. Comprueba el clúster antes de "
+"repetir."
+msgstr ""
+"En proceso ou sen resultado rexistrado. Comproba o clúster antes de repetir."
+
+msgid "📡 Conexión al DX Cluster"
+msgstr "📡 Conexión ao DX Cluster"
+
+msgid ""
+"Configura un nodo Telnet compatible con el comando DX. Cada envío inicia "
+"sesión con el spotter elegido por el operador."
+msgstr ""
+"Configura un nodo Telnet compatible co comando DX. Cada envío inicia sesión "
+"co spotter que escolle o operador."
+
+msgid "Guardar configuración"
+msgstr "Gardar configuración"
+
+msgid ""
+"Si el nodo requiere contraseña, configura DX_CLUSTER_PASSWORD en el "
+"servidor. Debe ser válida para el spotter elegido. Guardar esta "
+"configuración no envía ningún spot."
+msgstr ""
+"Se o nodo require contrasinal, configura DX_CLUSTER_PASSWORD no servidor "
+"para o spotter escollido. Gardar a configuración non envía spots."
+
+msgid "Restringido"
+msgstr "Restrinxido"
+
+msgid "Disponible"
+msgstr "Dispoñible"
+
+msgid ""
+"No hay indicativos disponibles. El administrador puede crear uno o asignarte"
+" acceso."
+msgstr ""
+"Non hai indicativos dispoñibles. O administrador pode crear un ou darche "
+"acceso."
+
+msgid "Inicio (UTC)"
+msgstr "Inicio (UTC)"
+
+msgid "Fin (UTC)"
+msgstr "Fin (UTC)"
+
+msgid "Todavía no hay operaciones finalizadas."
+msgstr "Aínda non hai operacións finalizadas."
+
+msgid "Avisos generales para todos los operadores."
+msgstr "Avisos xerais para todos os operadores."
+
+msgid "Marcar todos como leídos"
+msgstr "Marcar todos como lidos"
+
+msgid "Leído"
+msgstr "Lido"
+
+msgid "No hay anuncios activos."
+msgstr "Non hai anuncios activos."
+
+msgid ""
+"Gestiona las altas, contraseñas y bajas de los operadores. La desactivación "
+"conserva su historial y libera sus reservas."
+msgstr ""
+"Xestiona as altas, os contrasinais e as baixas dos operadores. A "
+"desactivación conserva o historial e libera as reservas."
+
+msgid "Técnico"
+msgstr "Técnico"
+
+msgid "Editar / dar de baja"
+msgstr "Editar / dar de baixa"
+
+msgid "Cuenta técnica protegida"
+msgstr "Conta técnica protexida"
+
+msgid "Acción"
+msgstr "Acción"
+
+msgid "· Editar →"
+msgstr "· Editar →"
+
+msgid "No hay indicativos especiales."
+msgstr "Non hai indicativos especiais."
+
+msgid "Importar archivo ADIF"
+msgstr "Importar ficheiro ADIF"
+
+msgid ""
+"Sube un archivo ADIF exportado desde tu logger. Los duplicados se omiten "
+"automáticamente. Máximo 10 MB por subida."
+msgstr ""
+"Sube un ficheiro ADIF exportado desde o teu logger. Os duplicados omítense "
+"automaticamente. Máximo 10 MB por subida."
+
+msgid "Importar QSOs"
+msgstr "Importar QSOs"
+
+msgid "Consultando importación…"
+msgstr "Consultando importación…"
+
+msgid "Ver libro actualizado"
+msgstr "Ver libro actualizado"
+
+msgid "QSOs importados;"
+msgstr "QSOs importados;"
+
+msgid "duplicados y"
+msgstr "duplicados e"
+
+msgid "registros inválidos ignorados."
+msgstr "rexistros inválidos omitidos."
+
+msgid "Descargar ADIF (selección)"
+msgstr "Descargar ADIF (selección)"
+
+msgid "Desde"
+msgstr "Desde"
+
+msgid "Hasta"
+msgstr "Ata"
+
+msgid "Todas"
+msgstr "Todas"
+
+msgid "Filtrar"
+msgstr "Filtrar"
+
+msgid "Limpiar filtros"
+msgstr "Limpar filtros"
+
+msgid "Modo principal"
+msgstr "Modo principal"
+
+msgid "Activa JavaScript para ver las gráficas."
+msgstr "Activa JavaScript para ver as gráficas."
+
+msgid "QSOs por operador"
+msgstr "QSOs por operador"
+
+msgid "Sin contactos."
+msgstr "Sen contactos."
+
+msgid "Importaciones recientes"
+msgstr "Importacións recentes"
+
+msgid "Archivo"
+msgstr "Ficheiro"
+
+msgid "Resultado"
+msgstr "Resultado"
+
+msgid "importados ·"
+msgstr "importados ·"
+
+msgid "inválidos"
+msgstr "inválidos"
+
+msgid "Deshacer"
+msgstr "Desfacer"
+
+msgid "No hay lotes registrados."
+msgstr "Non hai lotes rexistrados."
+
+msgid "Hora"
+msgstr "Hora"
+
+msgid "Frecuencia"
+msgstr "Frecuencia"
+
+msgid "Todavía no hay QSOs registrados."
+msgstr "Aínda non hai QSOs rexistrados."
+
+msgid "Vaciar el libro de"
+msgstr "Baleirar o libro de"
+
+msgid "Se eliminarán los QSOs de todos los operadores de"
+msgstr "Eliminaranse os QSOs de todos os operadores de"
+
+msgid ""
+", sus lotes y las importaciones pendientes. Esta acción es irreversible."
+msgstr ""
+", os seus lotes e as importacións pendentes. Esta acción é irreversible."
+
+msgid "Escribe"
+msgstr "Escribe"
+
+msgid "para confirmar"
+msgstr "para confirmar"
+
+msgid "Eliminar el libro completo de"
+msgstr "Eliminar o libro completo de"
+
+msgid "ℹ️ Información del indicativo especial"
+msgstr "ℹ️ Información do indicativo especial"
+
+msgid "Bandas:"
+msgstr "Bandas:"
+
+msgid "todas"
+msgstr "todas"
+
+msgid "Modos:"
+msgstr "Modos:"
+
+msgid ""
+"Los anuncios activos son visibles para todos los operadores. Desactivarlos "
+"los oculta sin perder las lecturas."
+msgstr ""
+"Os anuncios activos son visibles para todos os operadores. Ao desactivalos "
+"consérvanse as lecturas."
+
+msgid "➕ Publicar anuncio"
+msgstr "➕ Publicar anuncio"
+
+msgid "Publicar anuncio"
+msgstr "Publicar anuncio"
+
+msgid "Desactivar"
+msgstr "Desactivar"
+
+msgid "Activar"
+msgstr "Activar"
+
+msgid "Todavía no se han publicado anuncios."
+msgstr "Aínda non se publicaron anuncios."
+
+msgid ""
+"Configura la información, las bandas y modos y el acceso de los operadores "
+"al indicativo."
+msgstr ""
+"Configura a información, as bandas e modos e o acceso dos operadores ao "
+"indicativo."
+
+msgid "Editar"
+msgstr "Editar"
+
+msgid "Mantén Ctrl (Windows) o Cmd (Mac) para seleccionar varios."
+msgstr "Mantén Ctrl (Windows) ou Cmd (Mac) para seleccionar varios."
+
+msgid "Bandas y modos permitidos"
+msgstr "Bandas e modos permitidos"
+
+msgid ""
+"Marca directamente cada combinación permitida, como en la tabla de "
+"actividad. Las celdas grises no son compatibles. Si no marcas ninguna "
+"casilla, se permiten todas las combinaciones compatibles."
+msgstr ""
+"Marca cada combinación permitida. As celas grises non son compatibles. Se "
+"non marcas ningunha, permítense todas as combinacións compatibles."
+
+msgid "Ver panel de actividad"
+msgstr "Ver panel de actividade"
+
+msgid "Crear otro indicativo"
+msgstr "Crear outro indicativo"
+
+msgid "Indicativos existentes"
+msgstr "Indicativos existentes"
+
+msgid "bandas"
+msgstr "bandas"
+
+msgid "todas las bandas"
+msgstr "todas as bandas"
+
+msgid "modos"
+msgstr "modos"
+
+msgid "todos los modos"
+msgstr "todos os modos"
+
+msgid "No hay indicativos creados."
+msgstr "Non hai indicativos creados."
+
+msgid "Vincular Telegram"
+msgstr "Vincular Telegram"
+
+msgid "Este código es personal, de un solo uso y caduca en 10 minutos."
+msgstr "Este código é persoal, dun só uso e caduca en 10 minutos."
+
+msgid "Abrir el bot en Telegram"
+msgstr "Abrir o bot en Telegram"
+
+msgid "También puedes enviar este comando en privado al bot del radioclub:"
+msgstr "Tamén podes enviar este comando en privado ao bot do radioclub:"
+
+msgid "Volver a Configuración"
+msgstr "Volver a Configuración"
+
+msgid "Reconectando con el chat…"
+msgstr "Conectando de novo co chat…"
+
+msgid ""
+"El mensaje citado ya no está disponible. Tu respuesta sigue en el editor."
+msgstr ""
+"A mensaxe citada xa non está dispoñible. A túa resposta segue no editor."
+
+msgid ""
+"No se pudo confirmar el envío. Comprueba el historial antes de reintentar."
+msgstr ""
+"Non se puido confirmar o envío. Comproba o historial antes de reintentar."
+
+msgid "Todavía no hay mensajes."
+msgstr "Aínda non hai mensaxes."
+
+msgid "Reconectando…"
+msgstr "Conectando de novo…"
+
+msgid "Pendiente de procesar"
+msgstr "Pendente de procesar"
+
+msgid "Importación no disponible."
+msgstr "Importación non dispoñible."
+
+msgid "Error de importación. Puedes volver a subir el archivo."
+msgstr "Erro de importación. Podes volver subir o ficheiro."
+
+msgid ""
+"No se pudo cargar el motor de gráficas. Recarga la página para reintentar."
+msgstr ""
+"Non se puido cargar o motor de gráficas. Recarga a páxina para reintentar."
+
+msgid "Todavía no hay QSOs para mostrar."
+msgstr "Aínda non hai QSOs para amosar."
+
+msgid "Entidades DXCC: "
+msgstr "Entidades DXCC: "
+
+msgid "Diarios"
+msgstr "Diarios"
+
+msgid "Acumulados"
+msgstr "Acumulados"
+
+msgid "Horas"
+msgstr "Horas"
+
+msgid "Activaciones por hora UTC"
+msgstr "Activacións por hora UTC"
+
+msgid "Horas y activaciones por fecha UTC"
+msgstr "Horas e activacións por data UTC"
+
+msgid "Porcentaje del tiempo por modo"
+msgstr "Porcentaxe do tempo por modo"
+
+msgid "Sin duración acumulada"
+msgstr "Sen duración acumulada"
+
+msgid " mensajes sin leer"
+msgstr " mensaxes sen ler"
+
+msgid "% procesado"
+msgstr "% procesado"
+
+msgid " importados · "
+msgstr " importados · "
+
+msgid " duplicados · "
+msgstr " duplicados · "
+
+msgid " inválidos"
+msgstr " inválidos"
+
+msgid "Bandas permitidas"
+msgstr "Bandas permitidas"
+
+msgid "Modos permitidos"
+msgstr "Modos permitidos"
+
+msgid "Combinaciones permitidas"
+msgstr "Combinacións permitidas"
+
+msgid "Imagen del indicativo especial"
+msgstr "Imaxe do indicativo especial"
+
+msgid "Quitar la imagen actual"
+msgstr "Quitar a imaxe actual"
+
+msgid "Nombre del indicativo especial"
+msgstr "Nome do indicativo especial"
+
+msgid "Descripción"
+msgstr "Descrición"
+
+msgid "Fecha de inicio"
+msgstr "Data de inicio"
+
+msgid "Fecha de fin"
+msgstr "Data de fin"
+
+msgid "Acceso restringido"
+msgstr "Acceso restrinxido"
+
+msgid "Enlace a la página QRZ"
+msgstr "Ligazón á páxina QRZ"
+
+msgid "Gestores"
+msgstr "Xestores"
+
+msgid "Operadores autorizados"
+msgstr "Operadores autorizados"
+
+msgid "Archivo ADIF"
+msgstr "Ficheiro ADIF"
+
+msgid "Máximo 10 MB (.adi, .adif)"
+msgstr "Máximo 10 MB (.adi, .adif)"
+
+msgid ""
+"JPG, PNG o GIF. Máximo 5 MB y 20 megapíxeles. Al subir otra imagen se "
+"sustituye la actual."
+msgstr ""
+"JPG, PNG ou GIF. Máximo 5 MB e 20 megapíxeles. Ao subir outra imaxe "
+"substitúese a actual."
+
+msgid "Nombre del operador"
+msgstr "Nome do operador"
+
+msgid "Correo electrónico"
+msgstr "Correo electrónico"
+
+msgid "Contraseña actualizada."
+msgstr "Contrasinal actualizado."
+
+msgid "Operador creado."
+msgstr "Operador creado."
+
+msgid "Operador actualizado."
+msgstr "Operador actualizado."
+
+msgid "Indicativo anunciado"
+msgstr "Indicativo anunciado"
+
+msgid "Frecuencia (kHz)"
+msgstr "Frecuencia (kHz)"
+
+msgid "Comentario"
+msgstr "Comentario"
+
+msgid "Puerto"
+msgstr "Porto"
+
+msgid "Máximo 30 caracteres ASCII, sin acentos."
+msgstr "Máximo 30 caracteres ASCII, sen acentos."
+
+msgid "Indicativo con el que se inicia sesión en el clúster. Puedes editarlo."
+msgstr "Indicativo co que se inicia sesión no clúster. Podes editalo."
+
+msgid "Habilitar envío de spots"
+msgstr "Permitir o envío de spots"
+
+msgid "Servidor del DX Cluster"
+msgstr "Servidor do DX Cluster"
+
+msgid "Configuración del DX Cluster guardada."
+msgstr "Configuración do DX Cluster gardada."
+
+msgid "Confirmar envío al DX Cluster"
+msgstr "Confirmar envío ao DX Cluster"
+
+msgid "Título"
+msgstr "Título"
+
+msgid "Contenido"
+msgstr "Contido"
+
+msgid "Anuncio publicado."
+msgstr "Anuncio publicado."
+
+msgid "Anuncio eliminado."
+msgstr "Anuncio eliminado."
+
+msgid "Estado del anuncio actualizado."
+msgstr "Estado do anuncio actualizado."
+
+msgid "Subir en nombre de"
+msgstr "Subir en nome de"
+
+msgid "Mi cuenta"
+msgstr "A miña conta"
+
+msgid "Administración"
+msgstr "Administración"
+
+msgid "General"
+msgstr "Xeral"
+
+msgid "Sistema"
+msgstr "Sistema"
+
+msgid "Reservar %(band)s %(mode)s"
+msgstr "Reservar %(band)s %(mode)s"
+
+msgid "Liberar %(band)s %(mode)s de %(operator)s"
+msgstr "Liberar %(band)s %(mode)s de %(operator)s"
+
+msgid "Ocupado por %(operator)s"
+msgstr "Ocupado por %(operator)s"
+
+msgid "No disponible"
+msgstr "Non dispoñible"
+
+msgid "Esta combinación no está permitida para el indicativo especial."
+msgstr "Esta combinación non está permitida para o indicativo especial."
+
+msgid "La imagen debe ocupar como máximo 5 MB."
+msgstr "A imaxe debe ocupar como máximo 5 MB."
+
+msgid "Selecciona al menos una combinación compatible de banda y modo."
+msgstr "Selecciona polo menos unha combinación compatible de banda e modo."
+
+msgid "El archivo no puede superar 10 MB."
+msgstr "O ficheiro non pode superar os 10 MB."
+
+msgid "Escribe un mensaje…"
+msgstr "Escribe unha mensaxe…"
+
+msgid "Administrador de QuendAward"
+msgstr "Administrador de QuendAward"

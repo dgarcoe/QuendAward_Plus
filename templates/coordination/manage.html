@@ -1,10 +1,10 @@
-{% extends 'base.html' %}
+{% extends 'base.html' %}{% load i18n %}
 {% block content %}
 {% if award %}{% include 'coordination/selector.html' %}{% endif %}
-<h2 class="section-heading">🏆 Gestión de indicativos especiales</h2>
-<div class="notice info">Configura la información, las bandas y modos y el acceso de los operadores al indicativo.</div>
-<h2>{% if award %}Editar {{ award.name }}{% else %}Crear nuevo indicativo especial{% endif %}</h2>
-{% if has_image %}<figure class="award-image-preview"><img src="{% url 'award-image' award.pk %}" alt="Imagen actual de {{ award.name }}"><figcaption class="muted small">Imagen actual</figcaption></figure>{% endif %}
+<h2 class="section-heading">{% translate "🏆 Gestión de indicativos especiales" %}</h2>
+<div class="notice info">{% translate "Configura la información, las bandas y modos y el acceso de los operadores al indicativo." %}</div>
+<h2>{% if award %}{% translate "Editar" %} {{ award.name }}{% else %}{% translate "Crear nuevo indicativo especial" %}{% endif %}</h2>
+{% if has_image %}<figure class="award-image-preview"><img src="{% url 'award-image' award.pk %}" alt="Imagen actual de {{ award.name }}"><figcaption class="muted small">{% translate "Imagen actual" %}</figcaption></figure>{% endif %}
 <form class="management-form" method="post" enctype="multipart/form-data">
 {% csrf_token %}{{ form.non_field_errors }}
 <div class="form-grid">
@@ -14,24 +14,24 @@
 <div class="field {% if field.name == 'start_date' or field.name == 'end_date' or field.name == 'is_active' or field.name == 'is_restricted' %}half{% endif %}">
 {{ field.label_tag }}{{ field }}{{ field.errors }}
 {% if field.help_text %}<p class="muted small">{{ field.help_text }}</p>{% endif %}
-{% if field.name == 'members' or field.name == 'managers' %}<p class="muted small">Mantén Ctrl (Windows) o Cmd (Mac) para seleccionar varios.</p>{% endif %}
+{% if field.name == 'members' or field.name == 'managers' %}<p class="muted small">{% translate "Mantén Ctrl (Windows) o Cmd (Mac) para seleccionar varios." %}</p>{% endif %}
 </div>
 {% endif %}
 {% endfor %}
 </div>
-<fieldset class="field band-mode-config"><legend>Bandas y modos permitidos</legend>
-<p class="muted small">Marca directamente cada combinación permitida, como en la tabla de actividad. Las celdas grises no son compatibles. Si no marcas ninguna casilla, se permiten todas las combinaciones compatibles.</p>
-<div class="band-mode-scroll"><table class="permission-grid"><thead><tr><th>Banda / modo</th>{% for mode in modes %}<th>{{ mode }}</th>{% endfor %}</tr></thead><tbody>
+<fieldset class="field band-mode-config"><legend>{% translate "Bandas y modos permitidos" %}</legend>
+<p class="muted small">{% translate "Marca directamente cada combinación permitida, como en la tabla de actividad. Las celdas grises no son compatibles. Si no marcas ninguna casilla, se permiten todas las combinaciones compatibles." %}</p>
+<div class="band-mode-scroll"><table class="permission-grid"><thead><tr><th>{% translate "Banda / modo" %}</th>{% for mode in modes %}<th>{{ mode }}</th>{% endfor %}</tr></thead><tbody>
 {% for row in permission_rows %}<tr><th>{{ row.band }}</th>{% for cell in row.cells %}<td class="{% if not cell.compatible %}incompatible{% endif %}">{% if cell.compatible %}<label class="slot-label"><input type="checkbox" name="allowed_slots" value="{{ cell.value }}" {% if cell.value in slot_selection %}checked{% endif %}><span>✓</span></label>{% else %}—{% endif %}</td>{% endfor %}</tr>{% endfor %}
 </tbody></table></div>
 <input type="checkbox" name="allowed_bands" value="" hidden><input type="checkbox" name="allowed_modes" value="" hidden>
 {{ form.allowed_bands.errors }}{{ form.allowed_modes.errors }}
 </fieldset>
-<button>{% if award %}Guardar cambios{% else %}Crear indicativo especial{% endif %}</button>
-{% if award %}<a class="secondary" href="{% url 'award' award.pk %}">Ver panel de actividad</a>{% endif %}
-{% if award and global_admin %}<a class="secondary" href="{% url 'manage-awards' %}">Crear otro indicativo</a>{% endif %}
+<button>{% if award %}{% translate "Guardar cambios" %}{% else %}{% translate "Crear indicativo especial" %}{% endif %}</button>
+{% if award %}<a class="secondary" href="{% url 'award' award.pk %}">{% translate "Ver panel de actividad" %}</a>{% endif %}
+{% if award and global_admin %}<a class="secondary" href="{% url 'manage-awards' %}">{% translate "Crear otro indicativo" %}</a>{% endif %}
 </form>
-<hr><h2>Indicativos existentes</h2><div class="award-list">
-{% for item in awards %}<a class="outlined award-card" href="{% url 'manage-award' item.pk %}"><strong>{{ item.name }}</strong><span>{% if item.is_active %}Activo{% else %}Inactivo{% endif %} · {% if item.allowed_bands %}{{ item.allowed_bands|length }} bandas{% else %}todas las bandas{% endif %} · {% if item.allowed_modes %}{{ item.allowed_modes|length }} modos{% else %}todos los modos{% endif %} · Editar →</span></a>{% empty %}<p>No hay indicativos creados.</p>{% endfor %}
+<hr><h2>{% translate "Indicativos existentes" %}</h2><div class="award-list">
+{% for item in awards %}<a class="outlined award-card" href="{% url 'manage-award' item.pk %}"><strong>{{ item.name }}</strong><span>{% if item.is_active %}{% translate "Activo" %}{% else %}{% translate "Inactivo" %}{% endif %} · {% if item.allowed_bands %}{{ item.allowed_bands|length }} {% translate "bandas" %}{% else %}{% translate "todas las bandas" %}{% endif %} · {% if item.allowed_modes %}{{ item.allowed_modes|length }} {% translate "modos" %}{% else %}{% translate "todos los modos" %}{% endif %} {% translate "· Editar →" %}</span></a>{% empty %}<p>{% translate "No hay indicativos creados." %}</p>{% endfor %}
 </div>
 {% endblock %}

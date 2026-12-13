@@ -1,5 +1,6 @@
 """Application administration: operator accounts and activity in the same shell."""
 from .services import close_active
+from django.utils.translation import gettext_lazy as tr
 from django import forms
 from django.contrib import messages
 from django.contrib.auth import update_session_auth_hash
@@ -17,8 +18,8 @@ class NewOperatorForm(UserCreationForm):
     class Meta(UserCreationForm.Meta):
         model = Operator
         fields = ('username', 'operator_name', 'email', 'is_coordinator')
-        labels = {'username': 'Indicativo', 'operator_name': 'Nombre del operador',
-                  'email': 'Correo electrónico', 'is_coordinator': 'Administrador de QuendAward'}
+        labels = {'username': tr('Indicativo'), 'operator_name': tr('Nombre del operador'),
+                  'email': tr('Correo electrónico'), 'is_coordinator': tr('Administrador de QuendAward')}
 
     def clean_username(self):
         return self.cleaned_data['username'].strip().upper()
@@ -28,8 +29,8 @@ class EditOperatorForm(forms.ModelForm):
     class Meta:
         model = Operator
         fields = ('operator_name', 'email', 'is_active', 'is_coordinator')
-        labels = {'operator_name': 'Nombre del operador', 'email': 'Correo electrónico',
-                  'is_active': 'Cuenta activa', 'is_coordinator': 'Administrador de QuendAward'}
+        labels = {'operator_name': tr('Nombre del operador'), 'email': tr('Correo electrónico'),
+                  'is_active': 'Cuenta activa', 'is_coordinator': tr('Administrador de QuendAward')}
 
 
 def require_admin(user):
@@ -53,7 +54,7 @@ def panel(request):
     form = NewOperatorForm(request.POST if request.method == 'POST' else None)
     if request.method == 'POST' and form.is_valid():
         form.save()
-        messages.success(request, 'Operador creado.')
+        messages.success(request, tr('Operador creado.'))
         return redirect('control')
     return render(request, 'coordination/control.html', {
         'tab': 'admin', 'section': section, 'form': form,
@@ -78,7 +79,7 @@ def edit_operator(request, pk):
         operator = form.save()
         if not operator.is_active:
             close_active(Reservation.objects.filter(operator=operator), request.user)
-        messages.success(request, 'Operador actualizado.')
+        messages.success(request, tr('Operador actualizado.'))
         return redirect('control')
     return render(request, 'coordination/operator_form.html', {
         'tab': 'admin', 'operator': operator, 'form': form, 'title': f'Editar operador · {operator.username}'})
@@ -94,7 +95,7 @@ def password(request, pk):
         operator = form.save()
         if operator.pk == request.user.pk:
             update_session_auth_hash(request, operator)
-        messages.success(request, 'Contraseña actualizada.')
+        messages.success(request, tr('Contraseña actualizada.'))
         return redirect('control')
     return render(request, 'coordination/operator_form.html', {
         'tab': 'admin', 'operator': operator, 'form': form, 'title': f'Cambiar contraseña · {operator.username}'})

@@ -29,6 +29,7 @@ def validate_modes(value):
 
 class Operator(AbstractUser):
     """Stable numeric identity; username is the operator's callsign."""
+    language = models.CharField(max_length=2, choices=[("es", "Castellano"), ("gl", "Galego"), ("en", "English")], default="es")
     is_coordinator = models.BooleanField(default=False, help_text="Administración global de diplomas; no concede acceso al panel Django.")
     operator_name = models.CharField(max_length=150, blank=True)
 
@@ -200,6 +201,20 @@ class ChatRevision(models.Model):
 class ChatMessage(models.Model):
     reply_to = models.ForeignKey('self', null=True, blank=True, on_delete=models.SET_NULL)
     system = models.BooleanField(default=False)
+    activity = models.JSONField(default=dict, blank=True)
+
+    @property
+    def localized_content(self):
+        from django.utils.translation import gettext
+        if not self.system or not self.activity:
+            return self.content
+        pattern = ('%(name)s ha reservado %(band)s en %(mode)s' if self.activity['reserved']
+                   else '%(name)s ha liberado %(band)s en %(mode)s')
+        text = gettext(pattern) % self.activity
+        if self.activity['owner']:
+            text += gettext(' (reserva de %(owner)s)') % self.activity
+        return text + '.'
+
 
     @property
     def author_label(self):

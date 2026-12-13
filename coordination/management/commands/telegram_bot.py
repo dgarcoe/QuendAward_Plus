@@ -8,7 +8,7 @@ from urllib.request import Request, urlopen
 from django.conf import settings
 from django.core.management.base import BaseCommand, CommandError
 from django.db import close_old_connections, transaction
-from django.utils import timezone
+from django.utils import timezone, translation
 
 from coordination.models import TelegramCursor, TelegramDelivery
 from coordination.services import can_access
@@ -82,7 +82,8 @@ def deliver():
         if (account.notifications and account.chat_id == row.chat_id and award and award.is_active
                 and award.pk == account.award_id and can_access(account.operator, award)):
             try:
-                api('sendMessage', chat_id=row.chat_id, text=f'{award.name} · {row.message.content}')
+                with translation.override(account.operator.language):
+                    api('sendMessage', chat_id=row.chat_id, text=f'{award.name} · {row.message.localized_content}')
             except BotError as exc:
                 if exc.status == 403:
                     type(account).objects.filter(pk=account.pk, chat_id=row.chat_id).update(notifications=False)

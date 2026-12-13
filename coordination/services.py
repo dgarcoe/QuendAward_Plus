@@ -33,7 +33,9 @@ def activity_message(row, actor, verb):
     if actor.pk != row.operator_id:
         text += f' (reserva de {row.operator.username})'
     from .telegram import queue_activity
-    message = ChatMessage.objects.create(award_id=row.award_id, operator=actor, system=True, content=text + '.')
+    message = ChatMessage.objects.create(award_id=row.award_id, operator=actor, system=True, content=text + '.',
+        activity={'name': actor.username, 'reserved': verb == 'reservado', 'band': row.band,
+                  'mode': row.mode, 'owner': row.operator.username if actor.pk != row.operator_id else ''})
     queue_activity(message)
     notify_room(row.award_id)
 

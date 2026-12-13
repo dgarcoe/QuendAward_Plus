@@ -1,14 +1,14 @@
-{% extends 'base.html' %}{% load static %}{% block content %}{% include 'coordination/selector.html' %}
-<h2 class="section-heading">📊 Estadísticas de activación</h2>
-<div class="metrics four"><div><span>Activaciones finalizadas</span><strong>{{ count }}</strong></div><div><span>Tiempo total</span><strong>{{ total_duration }}</strong></div><div><span>Duración media</span><strong>{{ average_duration }}</strong></div><div><span>Operadores</span><strong>{{ operator_count }}</strong></div></div>
+{% extends 'base.html' %}{% load i18n %}{% load static %}{% block content %}{% include 'coordination/selector.html' %}
+<h2 class="section-heading">{% translate "📊 Estadísticas de activación" %}</h2>
+<div class="metrics four"><div><span>{% translate "Activaciones finalizadas" %}</span><strong>{{ count }}</strong></div><div><span>{% translate "Tiempo total" %}</span><strong>{{ total_duration }}</strong></div><div><span>{% translate "Duración media" %}</span><strong>{{ average_duration }}</strong></div><div><span>{% translate "Operadores" %}</span><strong>{{ operator_count }}</strong></div></div>
 <nav class="tabs local-tabs" aria-label="Estadísticas">
-<a href="?section=timeline" {% if section == 'timeline' %}class="active" aria-current="page"{% endif %}>Actividad a lo largo del tiempo</a>
-<a href="?section=operators" {% if section == 'operators' %}class="active" aria-current="page"{% endif %}>Tiempo por operador</a>
-<a href="?section=bands" {% if section == 'bands' %}class="active" aria-current="page"{% endif %}>Banda / Modo</a>
-<a href="?section=hours" {% if section == 'hours' %}class="active" aria-current="page"{% endif %}>Activaciones por hora (UTC)</a>
-<a href="?section=recent" {% if section == 'recent' %}class="active" aria-current="page"{% endif %}>Activaciones recientes</a>
+<a href="?section=timeline" {% if section == 'timeline' %}class="active" aria-current="page"{% endif %}>{% translate "Actividad a lo largo del tiempo" %}</a>
+<a href="?section=operators" {% if section == 'operators' %}class="active" aria-current="page"{% endif %}>{% translate "Tiempo por operador" %}</a>
+<a href="?section=bands" {% if section == 'bands' %}class="active" aria-current="page"{% endif %}>{% translate "Banda / Modo" %}</a>
+<a href="?section=hours" {% if section == 'hours' %}class="active" aria-current="page"{% endif %}>{% translate "Activaciones por hora (UTC)" %}</a>
+<a href="?section=recent" {% if section == 'recent' %}class="active" aria-current="page"{% endif %}>{% translate "Activaciones recientes" %}</a>
 </nav>
-{% if not count %}<div class="notice info">Todavía no hay datos de activaciones finalizadas. Las estadísticas aparecerán cuando los operadores liberen sus bandas.</div>
+{% if not count %}<div class="notice info">{% translate "Todavía no hay datos de activaciones finalizadas. Las estadísticas aparecerán cuando los operadores liberen sus bandas." %}</div>
 {% elif section == 'timeline' %}
 <div class="stats-chart" data-chart="timeline" role="group" aria-label="Horas y activaciones por fecha UTC"></div>
 {% include 'coordination/chart_data.html' with points=dates date_labels=True %}
@@ -16,12 +16,12 @@
 <div class="stats-chart" data-chart="operators" role="group" aria-label="Tiempo por operador"></div>
 {% include 'coordination/chart_data.html' with points=operators %}
 {% elif section == 'bands' %}
-<div class="chart-columns"><section><h3>Tiempo por banda</h3><div class="stats-chart" data-chart="bands" role="group" aria-label="Tiempo por banda"></div>{% include 'coordination/chart_data.html' with points=bands %}</section>
-<section><h3>Tiempo por modo</h3><div class="stats-chart" data-chart="modes" role="group" aria-label="Distribución del tiempo por modo"></div>{% include 'coordination/chart_data.html' with points=mode_times %}</section></div>
+<div class="chart-columns"><section><h3>{% translate "Tiempo por banda" %}</h3><div class="stats-chart" data-chart="bands" role="group" aria-label="Tiempo por banda"></div>{% include 'coordination/chart_data.html' with points=bands %}</section>
+<section><h3>{% translate "Tiempo por modo" %}</h3><div class="stats-chart" data-chart="modes" role="group" aria-label="Distribución del tiempo por modo"></div>{% include 'coordination/chart_data.html' with points=mode_times %}</section></div>
 {% elif section == 'hours' %}
 <div class="stats-chart" data-chart="hours" role="group" aria-label="Activaciones por hora UTC"></div>
 {% include 'coordination/chart_data.html' with points=hours hour_labels=True %}
-{% else %}<h2>Últimas 20 activaciones</h2>{% include 'coordination/history.html' %}{% endif %}
+{% else %}<h2>{% translate "Últimas 20 activaciones" %}</h2>{% include 'coordination/history.html' %}{% endif %}
 {{ chart_data|json_script:'activation-chart-data' }}
 <script src="{% static 'statistics.js' %}" defer></script>
 {% endblock %}

@@ -5,7 +5,7 @@
   const data = JSON.parse(source.textContent);
   const NS = 'http://www.w3.org/2000/svg';
   const blue = '#49bfee', yellow = '#ffda54', ink = '#e5e7eb', grid = '#30343d';
-  const number = value => new Intl.NumberFormat('es', {maximumFractionDigits: 1}).format(value);
+  const number = value => new Intl.NumberFormat(document.documentElement.lang, {maximumFractionDigits: 1}).format(value);
   function el(tag, attrs = {}, text) {
     const node = document.createElementNS(NS, tag);
     Object.entries(attrs).forEach(([key, value]) => node.setAttribute(key, value));
@@ -50,7 +50,7 @@
     const points = timeline ? data.dates : data.hours;
     const height = 330, left = 44, right = timeline ? 44 : 12, top = 48, bottom = 65;
     const pw = width - left - right, ph = height - top - bottom;
-    const svg = svgFor(host, width, height, timeline ? 'Horas y activaciones por fecha UTC' : 'Activaciones por hora UTC');
+    const svg = svgFor(host, width, height, timeline ? window.qaTranslate('Horas y activaciones por fecha UTC') : window.qaTranslate('Activaciones por hora UTC'));
     const primary = scale(Math.max(...points.map(p => timeline ? p.hours : p.count), 0), !timeline);
     const secondary = scale(Math.max(...points.map(p => p.count), 0), true);
     const y = value => top + ph - value / primary.max * ph;
@@ -58,9 +58,9 @@
       line(svg, left, y(v), width - right, y(v));
       label(svg, left - 8, y(v) + 4, number(v), {'text-anchor': 'end'});
     }
-    label(svg, left, 20, timeline ? 'Horas' : 'Activaciones', {fill: blue});
+    label(svg, left, 20, timeline ? window.qaTranslate('Horas') : window.qaTranslate('Activaciones'), {fill: blue});
     if (timeline) {
-      label(svg, width - right, 20, 'Activaciones', {fill: yellow, 'text-anchor': 'end'});
+      label(svg, width - right, 20, window.qaTranslate('Activaciones'), {fill: yellow, 'text-anchor': 'end'});
       for (let v = 0; v <= secondary.max; v += secondary.step) {
         label(svg, width - right + 8, top + ph - v / secondary.max * ph + 4, number(v), {fill: yellow});
       }
@@ -72,7 +72,7 @@
       const x = left + (index + .5) * slot;
       const value = timeline ? point.hours : point.count;
       const date = timeline ? new Date(point.name + 'T00:00:00Z') : null;
-      const full = timeline ? date.toLocaleDateString('es', {timeZone: 'UTC'}) : `${String(point.name).padStart(2, '0')}:00 UTC`;
+      const full = timeline ? date.toLocaleDateString(document.documentElement.lang, {timeZone: 'UTC'}) : `${String(point.name).padStart(2, '0')}:00 UTC`;
       const desc = `${full}: ${point.duration}, ${point.count} activaciones`;
       const rect = el('rect', {x: x - slot * .41, y: y(value), width: slot * .82,
         height: Math.max(0, value / primary.max * ph), fill: blue,
@@ -80,21 +80,21 @@
       svg.append(hit(rect, desc, tooltip));
       if (timeline) path.push([x, top + ph - point.count / secondary.max * ph, desc]);
       if (index % tickEvery === 0) {
-        label(svg, x, height - bottom + 22, timeline ? date.toLocaleDateString('es', {day: '2-digit', month: 'short', timeZone: 'UTC'}) : point.name, {'text-anchor': 'middle', 'font-size': 11});
+        label(svg, x, height - bottom + 22, timeline ? date.toLocaleDateString(document.documentElement.lang, {day: '2-digit', month: 'short', timeZone: 'UTC'}) : point.name, {'text-anchor': 'middle', 'font-size': 11});
         if (timeline) label(svg, x, height - bottom + 39, date.getUTCFullYear(), {'text-anchor': 'middle', 'font-size': 10, fill: '#9da3af'});
       }
     });
     if (timeline) {
       svg.append(el('polyline', {points: path.map(p => `${p[0]},${p[1]}`).join(' '), fill: 'none', stroke: yellow, 'stroke-width': 2}));
       path.forEach(([cx, cy, desc]) => svg.append(hit(el('circle', {cx, cy, r: 4, fill: yellow}), desc, tooltip)));
-    } else label(svg, left + pw / 2, height - 10, 'UTC', {'text-anchor': 'middle'});
+    } else label(svg, left + pw / 2, height - 10, window.qaTranslate('UTC'), {'text-anchor': 'middle'});
   }
   function horizontal(host, width, tooltip, operators) {
     const points = operators ? data.operators : data.bands;
     const mobile = width < 540, left = mobile ? 65 : 85, right = mobile ? 12 : 130;
     const rowHeight = mobile ? 50 : 34, top = 16, height = Math.max(180, points.length * rowHeight + 65);
     const pw = width - left - right, primary = scale(Math.max(...points.map(p => p.hours), 0));
-    const svg = svgFor(host, width, height, operators ? 'Tiempo por operador' : 'Tiempo por banda');
+    const svg = svgFor(host, width, height, operators ? window.qaTranslate('Tiempo por operador') : window.qaTranslate('Tiempo por banda'));
     points.forEach((point, index) => {
       const y = top + index * rowHeight, barWidth = point.hours / primary.max * pw;
       const name = mobile && point.name.length > 9 ? point.name.slice(0, 8) + '…' : point.name;
@@ -109,17 +109,17 @@
     for (let v = 0; v <= primary.max + primary.step / 2; v += primary.step) {
       label(svg, left + v / primary.max * pw, baseline + 20, number(v), {'text-anchor': 'middle', 'font-size': 11});
     }
-    label(svg, left + pw / 2, baseline + 43, 'Horas', {'text-anchor': 'middle'});
+    label(svg, left + pw / 2, baseline + 43, window.qaTranslate('Horas'), {'text-anchor': 'middle'});
   }
   function donut(host, width, tooltip) {
     const points = data.mode_times;
     const total = points.reduce((sum, p) => sum + p.hours, 0);
     const height = 310, cx = width / 2, cy = 150, radius = Math.min(110, width * .32), stroke = radius * .53;
-    const svg = svgFor(host, width, height, 'Porcentaje del tiempo por modo');
+    const svg = svgFor(host, width, height, window.qaTranslate('Porcentaje del tiempo por modo'));
     const colors = {SSB: yellow, CW: blue, FM: '#91d999', FT8: '#b895e8', FT4: '#ff9c6e', RTTY: '#f077a1'};
     if (!total) {
       svg.append(el('circle', {cx, cy, r: radius, fill: 'none', stroke: grid, 'stroke-width': stroke}));
-      label(svg, cx, cy, 'Sin duración acumulada', {'text-anchor': 'middle'});
+      label(svg, cx, cy, window.qaTranslate('Sin duración acumulada'), {'text-anchor': 'middle'});
       return;
     }
     let offset = 0;

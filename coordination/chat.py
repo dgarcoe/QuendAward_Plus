@@ -1,3 +1,4 @@
+from django.utils.translation import gettext as tr
 import asyncio
 import logging
 import os
@@ -37,9 +38,9 @@ def room(request, pk):
 
 def rooms(user):
     from .views import visible_awards
-    labels = {'general': 'General'}
+    labels = {'general': tr('General')}
     if is_admin(user):
-        labels['admins'] = 'Administración'
+        labels['admins'] = tr('Administración')
     labels.update((str(pk), name) for pk, name in visible_awards(user).values_list('pk', 'name'))
     return labels
 
@@ -158,7 +159,7 @@ def state(request, pk):
         else:
             return JsonResponse({'error': 'Cursor no válido'}, status=400)
         data['messages'] = [{'id': m.pk, 'author': m.author_label, 'system': m.system,
-                             'quote': {'author': m.reply_to.author_label, 'text': m.reply_to.content} if m.reply_to_id else None, 'content': m.content,
+                             'quote': {'author': m.reply_to.author_label, 'text': m.reply_to.localized_content} if m.reply_to_id else None, 'content': m.localized_content,
                              'time': m.created_at.isoformat()} for m in rows]
         data['more'] = cursor != 'latest' and len(rows) == PAGE
     return JsonResponse(data)

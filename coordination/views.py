@@ -1,3 +1,4 @@
+from django.utils.translation import gettext as tr
 from django.contrib import messages
 from django.contrib.auth import logout
 from django.contrib.auth.decorators import login_required
@@ -15,6 +16,13 @@ from .models import Award, AwardImage, Operator, Reservation, QSO, QSOUploadBatc
 from .services import can_manage, can_release, is_admin, release, release_own, require_access, reserve
 
 class OperatorLoginView(LoginView):
+    def form_valid(self, form):
+        language = self.request.session.pop('guest_language', None)
+        response = super().form_valid(form)
+        if language:
+            Operator.objects.filter(pk=self.request.user.pk).update(language=language)
+        return response
+
     template_name = "registration/login.html"
     authentication_form = CallsignAuthenticationForm
     redirect_authenticated_user = True
@@ -71,7 +79,7 @@ def activity_state(request, pk):
     require_access(request.user, award)
     context = activity_context(request, award)
     rows = context['reservations']
-    signature = [award.name, award.is_active, award.allowed_bands, award.allowed_modes, context['can_release_others'],
+    signature = [request.LANGUAGE_CODE, award.name, award.is_active, award.allowed_bands, award.allowed_modes, context['can_release_others'],
                  [(row.pk, row.band, row.mode, row.operator_id, row.operator.username) for row in rows]]
     revision = hashlib.sha256(json.dumps(signature).encode()).hexdigest()
     if request.GET.get('revision') == revision:
@@ -147,7 +155,7 @@ def qso_log(request, pk):
                                          Q(is_superuser=True) | Q(is_coordinator=True)).distinct()
             form.fields['upload_for'] = forms.ModelChoiceField(
                 queryset=targets.order_by('username'), required=False, initial=request.user.pk,
-                label='Subir en nombre de', empty_label='Mi cuenta')
+                label=tr('Subir en nombre de'), empty_label=tr('Mi cuenta'))
             form.order_fields(['upload_for', 'file'])
         return form
 
@@ -351,16 +359,16 @@ def reserve_view(request, pk):
     if form.is_valid():
         if request.POST.get('confirmed') != '1':
             return render(request, 'coordination/confirm.html', {
-                'award': award, 'tab': 'activity', 'title': 'Confirmar reserva',
-                'prompt': f"¿Reservar {form.cleaned_data['band']} · {form.cleaned_data['mode']} en {award.name}? Si ya tienes una reserva en este indicativo, se liberará automáticamente.",
+                'award': award, 'tab': 'activity', 'title': tr('Confirmar reserva'),
+                'prompt': tr("¿Reservar %(band)s · %(mode)s en %(award)s? Si ya tienes una reserva en este indicativo, se liberará automáticamente.") % {**form.cleaned_data, "award": award.name},
                 'fields': form.cleaned_data, 'cancel_url': reverse('award', args=[pk])})
         try:
             reserve(request.user, pk, **form.cleaned_data)
-            messages.success(request, "Reserva confirmada.")
+            messages.success(request, tr("Reserva confirmada."))
         except ValidationError as exc:
-            messages.error(request, " ".join(exc.messages))
+            messages.error(request, " ".join(tr(message) for message in exc.messages))
     else:
-        messages.error(request, "Selecciona una banda y un modo válidos.")
+        messages.error(request, tr("Selecciona una banda y un modo válidos."))
     return redirect("award", pk=pk)
 
 @login_required
@@ -371,11 +379,11 @@ def release_view(request, pk):
         raise PermissionDenied
     if request.POST.get('confirmed') != '1':
         return render(request, 'coordination/confirm.html', {
-            'award': row.award, 'tab': 'activity', 'title': 'Confirmar desbloqueo',
-            'prompt': f"¿Liberar {row.band} · {row.mode} de {row.operator.username} en {row.award.name}?",
+            'award': row.award, 'tab': 'activity', 'title': tr('Confirmar desbloqueo'),
+            'prompt': tr("¿Liberar %(band)s · %(mode)s de %(operator)s en %(award)s?") % {"band": row.band, "mode": row.mode, "operator": row.operator.username, "award": row.award.name},
             'cancel_url': reverse('award', args=[row.award_id])})
     release(request.user, pk)
-    messages.success(request, "Reserva liberada.")
+    messages.success(request, tr("Reserva liberada."))
     return redirect("award", pk=row.award_id)
 
 @login_required

@@ -1,28 +1,28 @@
-<section data-chat-panel data-operator="{{ user.username }}" data-revision="{{ revision }}">
+{% load i18n %}<section data-chat-panel data-operator="{{ user.username }}" data-revision="{{ revision }}">
 <div class="chat-box" data-chat-log role="log" aria-label="Mensajes de {{ room_label }}">
 {% for message in messages_chat %}
 <article data-id="{{ message.pk }}" class="{% if message.system %}chat-event{% elif message.operator_id == user.pk %}self{% endif %}">
 <strong>{{ message.author_label }}</strong>
-{% if message.reply_to %}<blockquote>{{ message.reply_to.author_label }} · {{ message.reply_to.content }}</blockquote>{% endif %}
-<p>{{ message.content|linebreaksbr }}</p><time>{{ message.created_at|date:'d/m/Y H:i' }} UTC</time>
-<button type="button" class="chat-action" data-reply>Responder</button>
-{% if moderator %}<button type="button" class="chat-action" data-remove>Eliminar</button>{% endif %}
+{% if message.reply_to %}<blockquote>{{ message.reply_to.author_label }} · {{ message.reply_to.localized_content }}</blockquote>{% endif %}
+<p>{{ message.localized_content|linebreaksbr }}</p><time>{{ message.created_at|date:'d/m/Y H:i' }} {% translate "UTC" %}</time>
+<button type="button" class="chat-action" data-reply>{% translate "Responder" %}</button>
+{% if moderator %}<button type="button" class="chat-action" data-remove>{% translate "Eliminar" %}</button>{% endif %}
 </article>
 {% endfor %}
 </div>
 <p role="status" data-chat-status></p>
-<div data-quote-preview hidden><span></span> <button type="button" data-cancel-quote>Cancelar cita</button></div>
+<div data-quote-preview hidden><span></span> <button type="button" data-cancel-quote>{% translate "Cancelar cita" %}</button></div>
 <form method="post" class="chat-compose" action="{% url 'chat-room' room_key %}">{% csrf_token %}
 <input type="hidden" name="reply_to">
-<input aria-label="Mensaje en {{ room_label }}" name="content" maxlength="500" placeholder="Escribe un mensaje…" required autocomplete="off"><button>Enviar</button>
+<input aria-label="Mensaje en {{ room_label }}" name="content" maxlength="500" placeholder="{% translate 'Escribe un mensaje…' %}" required autocomplete="off"><button>{% translate "Enviar" %}</button>
 </form>
 {% if moderator %}
 <form hidden data-remove-form method="post" action="{% url 'chat-moderate' room_key %}" data-confirm="¿Eliminar el mensaje seleccionado?">{% csrf_token %}
 <input name="action" value="message"><input name="message"></form>
-<details class="outlined"><summary>Limpiar historial de {{ room_label }}</summary>
+<details class="outlined"><summary>{% translate "Limpiar historial de" %} {{ room_label }}</summary>
 <form method="post" action="{% url 'chat-moderate' room_key %}" data-confirm="¿Eliminar los mensajes seleccionados de esta sala?">{% csrf_token %}
-<label>Mensajes que se eliminarán<select name="action"><option value="30">Anteriores a 30 días</option><option value="90">Anteriores a 90 días</option><option value="all">Todos los mensajes</option></select></label>
-<label>Para borrar todo, escribe {{ room_label }}<input name="confirm" autocomplete="off"></label><button>Limpiar historial</button>
+<label>{% translate "Mensajes que se eliminarán" %}<select name="action"><option value="30">{% translate "Anteriores a 30 días" %}</option><option value="90">{% translate "Anteriores a 90 días" %}</option><option value="all">{% translate "Todos los mensajes" %}</option></select></label>
+<label>{% translate "Para borrar todo, escribe" %} {{ room_label }}<input name="confirm" autocomplete="off"></label><button>{% translate "Limpiar historial" %}</button>
 </form></details>
 {% endif %}
 </section>
