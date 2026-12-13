@@ -1,0 +1,7 @@
+{% extends 'base.html' %}{% block content %}
+<h2>Vincular Telegram</h2>
+<p>Este código es personal, de un solo uso y caduca en 10 minutos.</p>
+{% if bot %}<a class="secondary" href="https://t.me/{{ bot }}?start={{ code }}" rel="noreferrer">Abrir el bot en Telegram</a>{% endif %}
+<p>También puedes enviar este comando en privado al bot del radioclub:</p>
+<code>/link {{ code }}</code>
+<p><a href="{% url 'settings' %}">Volver a Configuración</a></p>{% endblock %}

@@ -226,3 +226,19 @@ historial cada diez segundos mientras la página está visible.
 
 Para desarrollo local con MQTT, configura `CHAT_MQTT_HOST` y sirve
 `config.asgi:application` con Uvicorn. El Compose ya configura ambas cosas.
+
+### Telegram
+
+Crea un bot con BotFather y configura `TELEGRAM_BOT_TOKEN` y `TELEGRAM_BOT_USERNAME`
+en el archivo de entorno. Usa un bot distinto si el servicio Streamlit sigue
+consumiendo actualizaciones. El proceso de Plus usa long polling y necesita
+salida HTTPS hacia api.telegram.org. Ejecuta una sola instancia de telegram-bot.
+Para mantener activo el perfil en los despliegues habituales añade
+`COMPOSE_PROFILES=telegram` al .env. Aplica la migración 0017 antes de levantarlo.
+
+En Configuración → Telegram, genera el código y abre el enlace al bot o envía
+`/link CODIGO` en privado. El código caduca en diez minutos. Elige un indicativo
+y activa los avisos para recibir las reservas y liberaciones efectuadas por
+otros operadores. También puedes usar /awards, /setaward INDICATIVO, /status,
+/notifications on, /notifications off y /unlink. El historial de avisos pendientes
+se conserva en PostgreSQL hasta que el proceso los entregue o descarte.

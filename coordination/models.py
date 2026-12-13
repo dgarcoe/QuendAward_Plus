@@ -233,3 +233,23 @@ class ChatRead(models.Model):
             models.UniqueConstraint(fields=['award', 'operator'], name='unique_chat_read'),
             models.UniqueConstraint(fields=['shared', 'operator'], name='unique_shared_chat_read')
         ]
+
+
+class TelegramAccount(models.Model):
+    operator = models.OneToOneField(Operator, on_delete=models.CASCADE)
+    chat_id = models.BigIntegerField(null=True, unique=True)
+    code_hash = models.CharField(max_length=64, blank=True, db_index=True)
+    expires = models.DateTimeField(null=True)
+    award = models.ForeignKey(Award, null=True, on_delete=models.SET_NULL)
+    notifications = models.BooleanField(default=False)
+
+
+class TelegramDelivery(models.Model):
+    account = models.ForeignKey(TelegramAccount, on_delete=models.CASCADE)
+    chat_id = models.BigIntegerField()
+    message = models.ForeignKey(ChatMessage, on_delete=models.CASCADE)
+    retry_at = models.DateTimeField(default=timezone.now)
+
+
+class TelegramCursor(models.Model):
+    offset = models.BigIntegerField(default=0)

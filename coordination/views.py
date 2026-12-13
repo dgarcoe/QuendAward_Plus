@@ -397,4 +397,10 @@ def settings_view(request):
         update_session_auth_hash(request, user)
         messages.success(request, 'Contraseña actualizada.')
         return redirect('settings')
-    return render(request, 'coordination/settings.html', {'tab': 'settings', 'form': form})
+    from django.conf import settings
+    from .models import TelegramAccount
+    return render(request, 'coordination/settings.html', {
+        'tab': 'settings', 'form': form, 'telegram_enabled': bool(settings.TELEGRAM_BOT_TOKEN),
+        'telegram': TelegramAccount.objects.filter(operator=request.user).first(),
+        'telegram_awards': visible_awards(request.user),
+    })

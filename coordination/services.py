@@ -32,7 +32,9 @@ def activity_message(row, actor, verb):
     text = f'{actor.username} ha {verb} {row.band} en {row.mode}'
     if actor.pk != row.operator_id:
         text += f' (reserva de {row.operator.username})'
-    ChatMessage.objects.create(award_id=row.award_id, operator=actor, system=True, content=text + '.')
+    from .telegram import queue_activity
+    message = ChatMessage.objects.create(award_id=row.award_id, operator=actor, system=True, content=text + '.')
+    queue_activity(message)
     notify_room(row.award_id)
 
 

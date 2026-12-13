@@ -1,1 +1,11 @@
-{% extends 'base.html' %}{% block content %}<h2>⚙️ Configuración</h2><h2>Cambiar contraseña</h2><form method="post" class="account-form outlined">{% csrf_token %}{{ form.as_p }}<button>Cambiar contraseña</button></form>{% endblock %}
+{% extends 'base.html' %}{% block content %}<h2>⚙️ Configuración</h2><h2>Cambiar contraseña</h2><form method="post" class="account-form outlined">{% csrf_token %}{{ form.as_p }}<button>Cambiar contraseña</button></form>{% if telegram_enabled %}<h2>Telegram</h2>
+{% if telegram.chat_id %}<p>Cuenta vinculada.</p>{% endif %}
+<form method="post" class="account-form outlined" action="{% url 'telegram-config' %}">{% csrf_token %}
+<label>Indicativo para los avisos<select name="award"><option value="">Sin indicativo</option>
+{% for item in telegram_awards %}<option value="{{ item.pk }}" {% if item.pk == telegram.award_id %}selected{% endif %}>{{ item.name }}</option>{% endfor %}</select></label>
+<label><input type="checkbox" name="notifications" {% if telegram.notifications %}checked{% endif %}> Recibir reservas y liberaciones de otros operadores</label>
+<button name="action" value="preferences">Guardar preferencias</button></form>
+<form method="post" action="{% url 'telegram-config' %}">{% csrf_token %}
+{% if telegram.chat_id %}<button name="action" value="unlink">Desvincular Telegram</button>
+{% else %}<button name="action" value="link">Generar código de vinculación</button>{% endif %}</form>
+{% endif %}{% endblock %}

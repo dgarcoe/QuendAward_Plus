@@ -1,7 +1,10 @@
 from django.contrib import admin
 from django.urls import path
 from coordination import views, chat, control, announcements, dx_cluster
+from coordination import telegram
+
 urlpatterns = [
+    path("settings/telegram/", telegram.configure, name="telegram-config"),
     path('control/dx-cluster/', dx_cluster.configure, name='dx-config'),
     path('awards/<int:pk>/spot/', dx_cluster.submit, name='dx-spot'),
     path("announcements/", announcements.index, name="announcements"),
