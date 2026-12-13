@@ -26,6 +26,25 @@ def require_access(user, award):
         raise PermissionDenied("No tienes acceso a este diploma.")
 
 
+def activity_message(row, actor, verb):
+    from .chat import notify_room
+    from .models import ChatMessage
+    text = f'{actor.username} ha {verb} {row.band} en {row.mode}'
+    if actor.pk != row.operator_id:
+        text += f' (reserva de {row.operator.username})'
+    ChatMessage.objects.create(award_id=row.award_id, operator=actor, system=True, content=text + '.')
+    notify_room(row.award_id)
+
+
+@transaction.atomic
+def close_active(rows, actor, ended_at=None):
+    for row in rows.filter(ended_at__isnull=True).order_by('award_id', 'pk'):
+        Award.objects.select_for_update().get(pk=row.award_id)
+        if Reservation.objects.filter(pk=row.pk, ended_at__isnull=True).update(
+                ended_at=ended_at or timezone.now(), released_by=actor):
+            activity_message(row, actor, 'liberado')
+
+
 @transaction.atomic
 def reserve(user, award_id, band, mode):
     # Lock in the same order as release: operator then award.
@@ -42,9 +61,10 @@ def reserve(user, award_id, band, mode):
     try:
         with transaction.atomic():
             now = timezone.now()
-            Reservation.objects.filter(award=award, operator=user, ended_at__isnull=True).update(
-                ended_at=now, released_by=user)
-            return Reservation.objects.create(award=award, operator=user, band=band, mode=mode, started_at=now)
+            close_active(Reservation.objects.filter(award=award, operator=user), user, ended_at=now)
+            row = Reservation.objects.create(award=award, operator=user, band=band, mode=mode, started_at=now)
+            activity_message(row, user, "reservado")
+            return row
     except IntegrityError:
         raise ValidationError("Esta banda y modo ya están ocupados.") from None
 
@@ -57,10 +77,10 @@ def release(user, reservation_id):
     if not can_release(user, row):
         raise PermissionDenied("No puedes liberar esta reserva.")
     # Conditional update is idempotent and keeps the original audit information.
-    Reservation.objects.filter(pk=row.pk, ended_at__isnull=True).update(ended_at=timezone.now(), released_by=user)
+    close_active(Reservation.objects.filter(pk=row.pk), user)
 
 
 @transaction.atomic
 def release_own(user):
     user = Operator.objects.select_for_update().get(pk=user.pk)
-    Reservation.objects.filter(operator=user, ended_at__isnull=True).update(ended_at=timezone.now(), released_by=user)
+    close_active(Reservation.objects.filter(operator=user), user)

@@ -192,7 +192,19 @@ class SharedChatRoom(models.Model):
     key = models.CharField(max_length=16, primary_key=True)
 
 
+class ChatRevision(models.Model):
+    room_key = models.CharField(max_length=32, primary_key=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+
 class ChatMessage(models.Model):
+    reply_to = models.ForeignKey('self', null=True, blank=True, on_delete=models.SET_NULL)
+    system = models.BooleanField(default=False)
+
+    @property
+    def author_label(self):
+        return 'Sistema' if self.system else self.operator.username
+
     shared = models.ForeignKey(SharedChatRoom, null=True, on_delete=models.CASCADE)
     award = models.ForeignKey(Award, null=True, on_delete=models.CASCADE, related_name='chat_messages')
     operator = models.ForeignKey(Operator, on_delete=models.PROTECT)

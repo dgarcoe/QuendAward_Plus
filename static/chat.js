@@ -13,6 +13,38 @@
   let pending = false;
   let marked = 0;
 
+  const preview = panel?.querySelector('[data-quote-preview]');
+  const removeForm = panel?.querySelector('[data-remove-form]');
+  function clearQuote() {
+    form.elements.reply_to.value = '';
+    preview.hidden = true;
+    preview.querySelector('span').textContent = '';
+  }
+  preview?.querySelector('button').addEventListener('click', clearQuote);
+  log?.addEventListener('click', event => {
+    const row = event.target.closest('article[data-id]');
+    if (!row) return;
+    if (event.target.closest('[data-reply]')) {
+      form.elements.reply_to.value = row.dataset.id;
+      preview.querySelector('span').textContent = row.querySelector('strong').textContent +
+        ' · ' + row.querySelector('p').textContent;
+      preview.hidden = false;
+      form.elements.content.focus();
+    } else if (removeForm && event.target.closest('[data-remove]')) {
+      removeForm.elements.message.value = row.dataset.id;
+      removeForm.requestSubmit();
+    }
+  });
+
+  function action(row, name, label) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'chat-action';
+    button.dataset[name] = '';
+    button.textContent = label;
+    row.append(button);
+  }
+
   function append(message) {
     const row = document.createElement('article');
     const author = document.createElement('strong');
@@ -23,7 +55,17 @@
     content.textContent = message.content;
     content.style.whiteSpace = 'pre-wrap';
     if (message.author === panel.dataset.operator) row.classList.add('self');
-    row.append(author, content, time);
+    row.dataset.id = message.id;
+    if (message.system) row.classList.add('chat-event');
+    row.append(author);
+    if (message.quote) {
+      const quote = document.createElement('blockquote');
+      quote.textContent = message.quote.author + ' · ' + message.quote.text;
+      row.append(quote);
+    }
+    row.append(content, time);
+    action(row, 'reply', 'Responder');
+    if (removeForm) action(row, 'remove', 'Eliminar');
     log.append(row);
     cursor = message.id;
   }
@@ -48,6 +90,14 @@
         source.onmessage = sync;
       }
       if (open() && state.messages) {
+        if (state.revision !== panel.dataset.revision) {
+          panel.dataset.revision = state.revision;
+          log.replaceChildren();
+          clearQuote();
+          cursor = 'latest';
+          pending = true;
+          return;
+        }
         const atEnd = log.scrollHeight - log.scrollTop - log.clientHeight < 60;
         for (const message of state.messages) append(message);
         if (atEnd) log.scrollTop = log.scrollHeight;
@@ -79,7 +129,13 @@
       const result = await fetch(form.action, {
         method: 'POST', body: new FormData(form), headers: {Accept: 'application/json'}
       });
+      if (result.status === 404 && form.elements.reply_to.value) {
+        clearQuote();
+        status.textContent = 'El mensaje citado ya no está disponible. Tu respuesta sigue en el editor.';
+        return;
+      }
       if (result.status !== 201) throw new Error();
+      clearQuote();
       form.elements.content.value = '';
       await sync();
     } catch {

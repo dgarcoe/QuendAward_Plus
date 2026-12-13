@@ -1,4 +1,5 @@
 """Application administration: operator accounts and activity in the same shell."""
+from .services import close_active
 from django import forms
 from django.contrib import messages
 from django.contrib.auth import update_session_auth_hash
@@ -76,8 +77,7 @@ def edit_operator(request, pk):
     if request.method == 'POST' and form.is_valid():
         operator = form.save()
         if not operator.is_active:
-            Reservation.objects.filter(operator=operator, ended_at__isnull=True).update(
-                ended_at=timezone.now(), released_by=request.user)
+            close_active(Reservation.objects.filter(operator=operator), request.user)
         messages.success(request, 'Operador actualizado.')
         return redirect('control')
     return render(request, 'coordination/operator_form.html', {

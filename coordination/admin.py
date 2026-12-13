@@ -1,3 +1,4 @@
+from .services import close_active
 from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin
 from django.contrib.auth.forms import UserChangeForm, AdminUserCreationForm
@@ -33,12 +34,12 @@ class OperatorAdmin(UserAdmin):
         with transaction.atomic():
             users = list(queryset.select_for_update().exclude(pk=request.user.pk))
             Operator.objects.filter(pk__in=[u.pk for u in users]).update(is_active=False)
-            Reservation.objects.filter(operator__in=users, ended_at__isnull=True).update(ended_at=timezone.now(), released_by=request.user)
+            close_active(Reservation.objects.filter(operator__in=users), request.user)
 
     def save_model(self, request, obj, form, change):
         super().save_model(request, obj, form, change)
         if not obj.is_active:
-            Reservation.objects.filter(operator=obj, ended_at__isnull=True).update(ended_at=timezone.now(), released_by=request.user)
+            close_active(Reservation.objects.filter(operator=obj), request.user)
 
 @admin.register(Award)
 class AwardAdmin(admin.ModelAdmin):
