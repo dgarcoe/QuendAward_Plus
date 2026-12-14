@@ -1,0 +1,51 @@
+name: urv-authentik
+
+x-authentik: &authentik
+  image: ghcr.io/goauthentik/server:${AUTHENTIK_TAG:?Set AUTHENTIK_TAG in the Authentik env file}
+  restart: unless-stopped
+  environment:
+    AUTHENTIK_SECRET_KEY: ${AUTHENTIK_SECRET_KEY:?Set AUTHENTIK_SECRET_KEY}
+    AUTHENTIK_POSTGRESQL__HOST: postgres
+    AUTHENTIK_POSTGRESQL__USER: authentik
+    AUTHENTIK_POSTGRESQL__NAME: authentik
+    AUTHENTIK_POSTGRESQL__PASSWORD: ${AUTHENTIK_PG_PASSWORD:?Set AUTHENTIK_PG_PASSWORD}
+  depends_on:
+    postgres:
+      condition: service_healthy
+  volumes:
+    - authentik_data:/data
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: authentik
+      POSTGRES_USER: authentik
+      POSTGRES_PASSWORD: ${AUTHENTIK_PG_PASSWORD:?Set AUTHENTIK_PG_PASSWORD}
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U authentik -d authentik"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+    volumes:
+      - authentik_db:/var/lib/postgresql/data
+  server:
+    <<: *authentik
+    command: server
+    networks:
+      default:
+      proxy:
+        aliases: [urv-authentik]
+  worker:
+    <<: *authentik
+    command: worker
+
+volumes:
+  authentik_db:
+  authentik_data:
+
+networks:
+  proxy:
+    external: true
+    name: ${AUTHENTIK_PROXY_NETWORK:-ea1rfi-network}

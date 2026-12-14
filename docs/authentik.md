@@ -1,5 +1,34 @@
 # Acceso compartido con Authentik
 
+## Desplegar el servidor de identidad
+
+Reserva un subdominio, por ejemplo `auth.ea1rkv.com`, y apunta su DNS al VPS.
+Desde la raíz del repositorio, copia `deploy/authentik.env.example` a
+`deploy/.env` y limita sus permisos a `0600`. Pon en `AUTHENTIK_TAG` la etiqueta
+exacta del Compose oficial de Authentik de la versión que vas a instalar.
+Genera dos valores distintos con `openssl rand -hex 32` para
+`AUTHENTIK_SECRET_KEY` y `AUTHENTIK_PG_PASSWORD`. Conserva ambos al actualizar.
+
+```bash
+docker compose --env-file deploy/.env -f compose.authentik.yaml config --quiet
+docker compose --env-file deploy/.env -f compose.authentik.yaml up -d
+```
+
+El proyecto `urv-authentik` guarda su base de datos y archivos en volúmenes
+propios. Guarda copias de esos volúmenes y de `deploy/.env` por separado de las
+copias de QuendAward. El servidor escucha en la red externa `ea1rfi-network`
+para que el Nginx existente pueda alcanzarlo. Ajusta `AUTHENTIK_PROXY_NETWORK`
+si tu Nginx utiliza otra red Docker.
+
+Usa [el fragmento de Nginx](../deploy/nginx-authentik.conf) para el virtual host
+HTTPS del subdominio, configura allí su certificado y valida con `nginx -t`
+antes de recargar. Abre `https://auth.ea1rkv.com/if/flow/initial-setup/` para
+establecer la contraseña de `akadmin`. Sustituye el dominio si has elegido otro.
+El despliegue está pensado para OIDC y el trabajador funciona sin acceso al
+socket de Docker.
+
+## Conectar QuendAward Plus
+
 En Authentik, crea una aplicación con slug `quendaward-plus` y un proveedor OAuth2/OIDC confidencial. Usa el flujo Authorization Code con una clave de firma, el emisor por proveedor y la URL de retorno estricta `https://ea1rfi.es/quendaward/accounts/oidc/callback/`. Asigna acceso al grupo de operadores. Configura los siguientes valores en el entorno de QuendAward Plus.
 
 ```dotenv
