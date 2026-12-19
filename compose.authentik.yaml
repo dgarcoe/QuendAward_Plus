@@ -1,4 +1,4 @@
-name: urv-authentik
+name: quendaward-authentik
 
 x-authentik: &authentik
   image: ghcr.io/goauthentik/server:${AUTHENTIK_TAG:?Set AUTHENTIK_TAG in the Authentik env file}
@@ -37,7 +37,7 @@ services:
     networks:
       default:
       proxy:
-        aliases: [urv-authentik]
+        aliases: [quendaward-authentik]
   worker:
     <<: *authentik
     command: worker

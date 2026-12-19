@@ -2,6 +2,16 @@
 
 ## Desplegar el servidor de identidad
 
+**Si ya tienes Authentik instalado**, comprueba el nombre del proyecto con
+`docker compose ls` antes de iniciar los servicios. Si es distinto de
+`quendaward-authentik`, usa `-p NOMBRE_ANTERIOR` después de `docker compose`
+en todos los comandos de Authentik para conservar los contenedores y volúmenes
+del proyecto anterior. Sin esa opción, Compose podría iniciar una segunda
+instancia con una base vacía. Actualiza el destino de Nginx a
+`quendaward-authentik:9000` al recrear el servidor y recarga el proxy.
+Para cambiar también los nombres de los contenedores existentes, prepara antes
+una copia y la migración de ambos volúmenes.
+
 Para un dominio dedicado, reserva un subdominio, por ejemplo `auth.ea1rkv.com`, y apunta su DNS al VPS.
 Desde la raíz del repositorio, copia `deploy/authentik.env.example` a
 `deploy/.env` y limita sus permisos a `0600`. Pon en `AUTHENTIK_TAG` la etiqueta
@@ -14,7 +24,7 @@ docker compose --env-file deploy/.env -f compose.authentik.yaml config --quiet
 docker compose --env-file deploy/.env -f compose.authentik.yaml up -d
 ```
 
-El proyecto `urv-authentik` guarda su base de datos y archivos en volúmenes
+El proyecto `quendaward-authentik` guarda su base de datos y archivos en volúmenes
 propios. Guarda copias de esos volúmenes y de `deploy/.env` por separado de las
 copias de QuendAward. El servidor escucha en la red externa `ea1rfi-network`
 para que el Nginx existente pueda alcanzarlo. Ajusta `AUTHENTIK_PROXY_NETWORK`
@@ -38,7 +48,7 @@ En el servidor HTTPS existente con el mapa `$connection_upgrade` añade:
 ```nginx
 location = /authentik { return 301 /authentik/; }
 location /authentik/ {
-    proxy_pass http://urv-authentik:9000;
+    proxy_pass http://quendaward-authentik:9000;
     proxy_http_version 1.1;
     proxy_set_header Host $http_host;
     proxy_set_header X-Forwarded-Proto $scheme;
