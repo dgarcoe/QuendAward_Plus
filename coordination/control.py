@@ -1,4 +1,5 @@
 """Application administration: operator accounts and activity in the same shell."""
+from django.conf import settings
 from .services import close_active
 from django.utils.translation import gettext_lazy as tr
 from django import forms
@@ -51,13 +52,15 @@ def panel(request):
     section = request.GET.get('section', 'operators')
     if section not in ('operators', 'blocks', 'awards'):
         section = 'operators'
+    if settings.OIDC_ISSUER and request.method == "POST":
+        raise PermissionDenied
     form = NewOperatorForm(request.POST if request.method == 'POST' else None)
     if request.method == 'POST' and form.is_valid():
         form.save()
         messages.success(request, tr('Operador creado.'))
         return redirect('control')
     return render(request, 'coordination/control.html', {
-        'tab': 'admin', 'section': section, 'form': form,
+        'tab': 'admin', 'section': section, 'sso': bool(settings.OIDC_ISSUER), 'form': form,
         'operators': Operator.objects.order_by('username'),
         'blocks': Reservation.objects.filter(ended_at__isnull=True).select_related('operator', 'award'),
         'awards': Award.objects.order_by('name')})
@@ -71,7 +74,7 @@ def edit_operator(request, pk):
     operator = get_object_or_404(Operator.objects.select_for_update(), pk=pk)
     require_edit(request.user, operator)
     form = EditOperatorForm(request.POST if request.method == 'POST' else None, instance=operator)
-    if operator.authentik_managed:
+    if operator.authentik_managed or settings.OIDC_ISSUER and not operator.is_staff:
         form.fields.pop('is_active', None)
     if operator.pk == request.user.pk:
         # Do not let an administrator lock themselves out or demote themselves here.
@@ -92,7 +95,7 @@ def edit_operator(request, pk):
 def password(request, pk):
     operator = get_object_or_404(Operator, pk=pk)
     require_edit(request.user, operator)
-    if operator.authentik_managed:
+    if settings.OIDC_ISSUER or operator.authentik_managed:
         raise PermissionDenied('Contraseña gestionada por Authentik.')
     form = SetPasswordForm(operator, request.POST if request.method == 'POST' else None)
     if request.method == 'POST' and form.is_valid():

@@ -1,3 +1,4 @@
+from django.conf import settings
 from .services import close_active
 from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin
@@ -18,6 +19,9 @@ class OperatorChangeForm(UserChangeForm):
 
 @admin.register(Operator)
 class OperatorAdmin(UserAdmin):
+    def has_add_permission(self, request):
+        return not settings.OIDC_ISSUER and super().has_add_permission(request)
+
     add_form = OperatorCreationForm
     form = OperatorChangeForm
     fieldsets = UserAdmin.fieldsets + (("Radio", {"fields": ("operator_name", "is_coordinator")}),)

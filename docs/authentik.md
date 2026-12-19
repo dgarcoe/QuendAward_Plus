@@ -65,6 +65,14 @@ La URL de retorno de QuendAward se mantiene.
 
 ## Conectar QuendAward Plus
 
+Al configurar OIDC_ISSUER, Authentik pasa a ser el único acceso de operadores.
+Se cierran las sesiones locales al volver a la aplicación. Conserva una cuenta
+técnica local para /admin/ y úsala en otro navegador. Verifica antes el acceso
+técnico y prepara el vínculo de un operador o la sincronización SCIM.
+Con SCIM, crea las cuentas nuevas solo en Authentik. La ficha local conserva
+permisos e historial. Sin SCIM se requiere un vínculo previo.
+
+
 En Authentik, crea una aplicación con slug `quendaward-plus` y un proveedor OAuth2/OIDC confidencial. Usa el flujo Authorization Code con una clave de firma, el emisor por proveedor y la URL de retorno estricta `https://ea1rfi.es/quendaward/accounts/oidc/callback/`. Asigna acceso al grupo de operadores. Configura los siguientes valores en el entorno de QuendAward Plus.
 
 ```dotenv

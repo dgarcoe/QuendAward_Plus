@@ -67,7 +67,9 @@ class IdentityMiddleware:
 
     def __call__(self, request):
         identity = request.session.get('oidc_identity')
-        if identity and (
+        if not identity and request.user.is_authenticated and not request.path_info.startswith('/admin/'):
+            logout(request)
+        elif identity and (
             request.session.get('oidc_expiry', 0) <= timezone.now().timestamp()
             or not ExternalIdentity.objects.filter(
                 pk=identity, operator_id=request.user.pk, operator__is_active=True,

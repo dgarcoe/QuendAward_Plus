@@ -16,6 +16,12 @@ from .models import Award, AwardImage, Operator, Reservation, QSO, QSOUploadBatc
 from .services import can_manage, can_release, is_admin, release, release_own, require_access, reserve
 
 class OperatorLoginView(LoginView):
+    def post(self, request, *args, **kwargs):
+        from django.conf import settings
+        if settings.OIDC_ISSUER:
+            raise PermissionDenied
+        return super().post(request, *args, **kwargs)
+
     def get_context_data(self, **kwargs):
         from django.conf import settings
         return {**super().get_context_data(**kwargs), 'oidc_enabled': bool(settings.OIDC_ISSUER)}
