@@ -84,3 +84,17 @@ LOCALE_PATHS = [BASE_DIR / 'locale']
 MIDDLEWARE.insert(MIDDLEWARE.index('django.contrib.auth.middleware.AuthenticationMiddleware') + 1,
                   'coordination.languages.OperatorLanguageMiddleware')
 SCIM_TOKEN = os.getenv('SCIM_TOKEN', '').strip()
+
+# LDAPS and OIDC are mutually exclusive operator login methods.
+LDAP_ISSUER = os.getenv('LDAP_ISSUER', '').strip()
+LDAP_HOST = os.getenv('LDAP_HOST', 'quendaward-ldap.internal')
+LDAP_BASE_DN = os.getenv('LDAP_BASE_DN', 'dc=quendaward,dc=internal')
+LDAP_CA = os.getenv('LDAP_CA', '/etc/quendaward/ldap-ca.pem')
+if LDAP_ISSUER:
+    if OIDC_ISSUER or not LDAP_ISSUER.startswith('https://') or len(SCIM_TOKEN) < 32:
+        raise ImproperlyConfigured('LDAP requires HTTPS LDAP_ISSUER, SCIM_TOKEN and empty OIDC_ISSUER.')
+    AUTHENTICATION_BACKENDS = [
+        'coordination.directory.DirectoryBackend',
+        'coordination.directory.TechnicalBackend',
+    ]
+    MIDDLEWARE.append('coordination.directory.TechnicalSessionMiddleware')

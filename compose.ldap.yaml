@@ -1,0 +1,19 @@
+services:
+  web:
+    networks:
+      directory: {}
+    volumes:
+      - ./deploy/ldap-ca.pem:/etc/quendaward/ldap-ca.pem:ro
+  ldap:
+    image: ghcr.io/goauthentik/ldap:${AUTHENTIK_TAG:?Use --env-file deploy/.env}
+    environment:
+      AUTHENTIK_HOST: ${LDAP_AUTHENTIK_HOST:?Set LDAP_AUTHENTIK_HOST}
+      AUTHENTIK_TOKEN: ${LDAP_OUTPOST_TOKEN:?Set LDAP_OUTPOST_TOKEN}
+      AUTHENTIK_INSECURE: "false"
+    restart: unless-stopped
+    networks:
+      directory:
+        aliases: [quendaward-ldap.internal]
+
+networks:
+  directory: {}

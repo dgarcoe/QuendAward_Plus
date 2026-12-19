@@ -420,7 +420,7 @@ def settings_view(request):
     from django.contrib.auth.forms import PasswordChangeForm
     from django.contrib.auth import update_session_auth_hash
     from django.conf import settings
-    if settings.OIDC_ISSUER and request.method == "POST":
+    if (settings.LDAP_ISSUER or settings.OIDC_ISSUER) and request.method == "POST":
         raise PermissionDenied
     form = PasswordChangeForm(request.user, request.POST if request.method == 'POST' else None)
     if request.method == 'POST' and form.is_valid():
@@ -431,7 +431,7 @@ def settings_view(request):
     from django.conf import settings
     from .models import TelegramAccount
     return render(request, 'coordination/settings.html', {
-        'tab': 'settings', 'form': None if settings.OIDC_ISSUER else form, 'telegram_enabled': bool(settings.TELEGRAM_BOT_TOKEN),
+        'tab': 'settings', 'form': None if (settings.LDAP_ISSUER or settings.OIDC_ISSUER) else form, 'telegram_enabled': bool(settings.TELEGRAM_BOT_TOKEN),
         'telegram': TelegramAccount.objects.filter(operator=request.user).first(),
         'telegram_awards': visible_awards(request.user),
     })

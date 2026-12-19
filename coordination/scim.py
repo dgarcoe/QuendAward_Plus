@@ -61,11 +61,11 @@ def set_active(user, active):
 @require_http_methods(['GET', 'POST', 'PUT', 'DELETE'])
 def users(request, pk=None):
     token = settings.SCIM_TOKEN
-    if not settings.OIDC_ISSUER or len(token) < 32:
+    if not (settings.LDAP_ISSUER or settings.OIDC_ISSUER) or len(token) < 32:
         raise Http404
     if not compare_digest(request.headers.get('Authorization', '').encode(), f'Bearer {token}'.encode()):
         return error(401, 'Unauthorized')
-    links = ExternalIdentity.objects.filter(issuer=settings.OIDC_ISSUER,
+    links = ExternalIdentity.objects.filter(issuer=(settings.LDAP_ISSUER or settings.OIDC_ISSUER),
         operator__is_staff=False, operator__is_superuser=False).select_related('operator')
     try:
         if request.method == 'GET':
@@ -83,7 +83,12 @@ def users(request, pk=None):
             data = json.loads(request.body)
             if not isinstance(data, dict) or not isinstance(data.get('active'), bool):
                 return error(400, 'Expected active boolean')
-            subject = str(UUID(str(data.get('externalId'))))
+            if settings.LDAP_ISSUER:
+                subject = str(data.get('externalId'))
+                if not re.fullmatch('[0-9a-f]{64}', subject):
+                    return error(400, 'Expected Authentik LDAP uid')
+            else:
+                subject = str(UUID(str(data.get('externalId'))))
             name = data.get('userName')
             if not isinstance(name, str) or not re.fullmatch('[A-Za-z0-9/.-]{1,50}', name):
                 return error(400, 'Invalid callsign')
@@ -103,7 +108,7 @@ def users(request, pk=None):
             else:
                 user = Operator.objects.create_user(username=name, authentik_managed=True,
                     operator_name=str(data.get('displayName') or '')[:150])
-                link = ExternalIdentity.objects.create(operator=user, issuer=settings.OIDC_ISSUER,
+                link = ExternalIdentity.objects.create(operator=user, issuer=(settings.LDAP_ISSUER or settings.OIDC_ISSUER),
                                                        subject=subject)
             set_active(user, data['active'])
             result = response(resource(link), 201 if pk is None else 200)

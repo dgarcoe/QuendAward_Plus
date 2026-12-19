@@ -20,7 +20,7 @@ class OperatorChangeForm(UserChangeForm):
 @admin.register(Operator)
 class OperatorAdmin(UserAdmin):
     def has_add_permission(self, request):
-        return not settings.OIDC_ISSUER and super().has_add_permission(request)
+        return not (settings.LDAP_ISSUER or settings.OIDC_ISSUER) and super().has_add_permission(request)
 
     add_form = OperatorCreationForm
     form = OperatorChangeForm

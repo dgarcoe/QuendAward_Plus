@@ -97,6 +97,8 @@ Link your account under **Settings → Telegram**. Try `/blocks`, `/myblocks`, `
 
 ## 🔑 Authentik
 
+For the native callsign/password form and independent sessions, use [LDAPS and SCIM](docs/ldap.md). The optional Compose override runs a private LDAP outpost.
+
 Local accounts work by default. Optional OIDC handles sign-in and SCIM provisions or deactivates operators. Existing callsigns require a verified identity link. Permissions remain in Plus.
 
 The [standalone Authentik deployment](compose.authentik.yaml) has its own database. Follow the [SSO and provisioning guide](docs/authentik.md) to connect Plus or add a second application such as Wagtail.

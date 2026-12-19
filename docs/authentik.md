@@ -1,5 +1,7 @@
 # Acceso compartido con Authentik
 
+Para mantener el formulario de cada web, sigue [LDAP y SCIM](ldap.md) tras desplegar Authentik. Las instrucciones OIDC siguientes son una alternativa y usan otro identificador.
+
 ## Desplegar el servidor de identidad
 
 **Si ya tienes Authentik instalado**, comprueba el nombre del proyecto con
