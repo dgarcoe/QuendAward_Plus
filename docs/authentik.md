@@ -2,7 +2,7 @@
 
 ## Desplegar el servidor de identidad
 
-Reserva un subdominio, por ejemplo `auth.ea1rkv.com`, y apunta su DNS al VPS.
+Para un dominio dedicado, reserva un subdominio, por ejemplo `auth.ea1rkv.com`, y apunta su DNS al VPS.
 Desde la raíz del repositorio, copia `deploy/authentik.env.example` a
 `deploy/.env` y limita sus permisos a `0600`. Pon en `AUTHENTIK_TAG` la etiqueta
 exacta del Compose oficial de Authentik de la versión que vas a instalar.
@@ -26,6 +26,32 @@ antes de recargar. Abre `https://auth.ea1rkv.com/if/flow/initial-setup/` para
 establecer la contraseña de `akadmin`. Sustituye el dominio si has elegido otro.
 El despliegue está pensado para OIDC y el trabajador funciona sin acceso al
 socket de Docker.
+
+### Alternativa bajo una ruta del dominio existente
+
+Para probar en `https://ea1rfi.es/authentik/` con el certificado actual, añade
+`AUTHENTIK_WEB__PATH=/authentik/` a `deploy/.env` y repite los comandos de Compose anteriores.
+Servidor y worker comparten la ruta. Si se omite, se usa `/`.
+
+En el servidor HTTPS existente con el mapa `$connection_upgrade` añade:
+
+```nginx
+location = /authentik { return 301 /authentik/; }
+location /authentik/ {
+    proxy_pass http://urv-authentik:9000;
+    proxy_http_version 1.1;
+    proxy_set_header Host $http_host;
+    proxy_set_header X-Forwarded-Proto $scheme;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header Upgrade $http_upgrade;
+    proxy_set_header Connection $connection_upgrade;
+}
+```
+
+Conserva el prefijo en Nginx dejando el upstream sin barra final. Valida y recarga Nginx.
+El primer acceso es `https://ea1rfi.es/authentik/if/flow/initial-setup/`.
+Para OIDC comprueba el emisor bajo `https://ea1rfi.es/authentik/application/o/quendaward-plus/`.
+La URL de retorno de QuendAward se mantiene.
 
 ## Conectar QuendAward Plus
 

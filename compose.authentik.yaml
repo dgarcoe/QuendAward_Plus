@@ -4,6 +4,7 @@ x-authentik: &authentik
   image: ghcr.io/goauthentik/server:${AUTHENTIK_TAG:?Set AUTHENTIK_TAG in the Authentik env file}
   restart: unless-stopped
   environment:
+    AUTHENTIK_WEB__PATH: "${AUTHENTIK_WEB__PATH:-/}"
     AUTHENTIK_SECRET_KEY: ${AUTHENTIK_SECRET_KEY:?Set AUTHENTIK_SECRET_KEY}
     AUTHENTIK_POSTGRESQL__HOST: postgres
     AUTHENTIK_POSTGRESQL__USER: authentik
