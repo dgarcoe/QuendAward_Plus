@@ -1,9 +1,12 @@
+from coordination import scim
 from django.contrib import admin
 from django.urls import path
 from coordination import views, chat, control, announcements, dx_cluster
 from coordination import backups, languages, oidc, telegram
 
 urlpatterns = [
+    path("scim/v2/Users", scim.users),
+    path("scim/v2/Users/<int:pk>", scim.users),
     path("accounts/oidc/login/", oidc.start, name="oidc-start"),
     path("accounts/oidc/callback/", oidc.callback, name="oidc-callback"),
     path("control/backups/", backups.backups, name="backups"),

@@ -29,6 +29,7 @@ def validate_modes(value):
 
 class Operator(AbstractUser):
     """Stable numeric identity; username is the operator's callsign."""
+    authentik_managed = models.BooleanField(default=False)
     language = models.CharField(max_length=2, choices=[("es", "Castellano"), ("gl", "Galego"), ("en", "English")], default="es")
     is_coordinator = models.BooleanField(default=False, help_text="Administración global de diplomas; no concede acceso al panel Django.")
     operator_name = models.CharField(max_length=150, blank=True)
@@ -44,7 +45,7 @@ class Operator(AbstractUser):
         return self.username
 
 class ExternalIdentity(models.Model):
-    """Future OIDC mapping, explicitly linked by an administrator. No login backend yet."""
+    """OIDC identity linked by an administrator or provisioned via SCIM."""
     operator = models.ForeignKey(Operator, on_delete=models.PROTECT)
     issuer = models.URLField(max_length=500)
     subject = models.CharField(max_length=255)

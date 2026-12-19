@@ -71,9 +71,11 @@ def edit_operator(request, pk):
     operator = get_object_or_404(Operator.objects.select_for_update(), pk=pk)
     require_edit(request.user, operator)
     form = EditOperatorForm(request.POST if request.method == 'POST' else None, instance=operator)
+    if operator.authentik_managed:
+        form.fields.pop('is_active', None)
     if operator.pk == request.user.pk:
         # Do not let an administrator lock themselves out or demote themselves here.
-        form.fields.pop('is_active')
+        form.fields.pop('is_active', None)
         form.fields.pop('is_coordinator')
     if request.method == 'POST' and form.is_valid():
         operator = form.save()
@@ -90,6 +92,8 @@ def edit_operator(request, pk):
 def password(request, pk):
     operator = get_object_or_404(Operator, pk=pk)
     require_edit(request.user, operator)
+    if operator.authentik_managed:
+        raise PermissionDenied('Contraseña gestionada por Authentik.')
     form = SetPasswordForm(operator, request.POST if request.method == 'POST' else None)
     if request.method == 'POST' and form.is_valid():
         operator = form.save()

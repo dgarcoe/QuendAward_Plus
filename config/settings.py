@@ -83,3 +83,4 @@ LANGUAGES = [('es', 'Castellano'), ('gl', 'Galego'), ('en', 'English')]
 LOCALE_PATHS = [BASE_DIR / 'locale']
 MIDDLEWARE.insert(MIDDLEWARE.index('django.contrib.auth.middleware.AuthenticationMiddleware') + 1,
                   'coordination.languages.OperatorLanguageMiddleware')
+SCIM_TOKEN = os.getenv('SCIM_TOKEN', '').strip()
