@@ -1,4 +1,4 @@
-{% extends 'base.html' %}{% load i18n %}{% block content %}<h2>{% translate "⚙️ Configuración" %}</h2><h2>{% translate "Cambiar contraseña" %}</h2><form method="post" class="account-form outlined">{% csrf_token %}{{ form.as_p }}<button>{% translate "Cambiar contraseña" %}</button></form>{% if telegram_enabled %}<h2>Telegram</h2>
+{% extends 'base.html' %}{% load i18n %}{% block content %}<h2>{% translate "⚙️ Configuración" %}</h2>{% if form %}<h2>{% translate "Cambiar contraseña" %}</h2><form method="post" class="account-form outlined">{% csrf_token %}{{ form.as_p }}<button>{% translate "Cambiar contraseña" %}</button></form>{% endif %}{% if telegram_enabled %}<h2>Telegram</h2>
 {% if telegram.chat_id %}<p>{% translate "Cuenta vinculada." %}</p>{% endif %}
 <form method="post" class="account-form outlined" action="{% url 'telegram-config' %}">{% csrf_token %}
 <label>{% translate "Indicativo para los avisos" %}<select name="award"><option value="">{% translate "Sin indicativo" %}</option>

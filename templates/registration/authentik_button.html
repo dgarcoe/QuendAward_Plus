@@ -1,1 +1,1 @@
-{% if oidc_enabled %}<p><a class="secondary" href="{% url 'oidc-start' %}">Entrar con Authentik</a></p>{% endif %}
+{% load i18n %}{% if oidc_enabled %}<p><a class="secondary" href="{% url 'oidc-start' %}">{% translate "Iniciar sesión" %}</a></p>{% endif %}

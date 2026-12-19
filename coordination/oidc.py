@@ -5,6 +5,7 @@ from django.contrib import messages
 from django.contrib.auth import login, logout
 from django.http import Http404
 from django.shortcuts import redirect
+from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET
@@ -54,7 +55,7 @@ def callback(request):
         ).first()
     if identity is None or not isinstance(claims.get('exp'), int):
         messages.error(request, 'No se pudo iniciar sesión con Authentik. Consulta con administración.')
-        return redirect('login')
+        return redirect(reverse('login') + '?stopped=1')
     login(request, identity.operator, backend='django.contrib.auth.backends.ModelBackend')
     request.session['oidc_identity'] = identity.pk
     request.session['oidc_expiry'] = claims['exp']

@@ -16,6 +16,12 @@ from .models import Award, AwardImage, Operator, Reservation, QSO, QSOUploadBatc
 from .services import can_manage, can_release, is_admin, release, release_own, require_access, reserve
 
 class OperatorLoginView(LoginView):
+    def get(self, request, *args, **kwargs):
+        from django.conf import settings
+        if settings.OIDC_ISSUER and 'stopped' not in request.GET:
+            return redirect('oidc-start')
+        return super().get(request, *args, **kwargs)
+
     def post(self, request, *args, **kwargs):
         from django.conf import settings
         if settings.OIDC_ISSUER:
@@ -401,6 +407,10 @@ def release_view(request, pk):
 def logout_view(request):
     release_own(request.user)
     logout(request)
+    from django.conf import settings
+    if settings.OIDC_ISSUER:
+        messages.info(request, tr("Sesión cerrada en QuendAward. La sesión de Authentik puede seguir activa."))
+        return redirect(reverse('login') + '?stopped=1')
     return redirect("login")
 
 
@@ -409,6 +419,9 @@ def logout_view(request):
 def settings_view(request):
     from django.contrib.auth.forms import PasswordChangeForm
     from django.contrib.auth import update_session_auth_hash
+    from django.conf import settings
+    if settings.OIDC_ISSUER and request.method == "POST":
+        raise PermissionDenied
     form = PasswordChangeForm(request.user, request.POST if request.method == 'POST' else None)
     if request.method == 'POST' and form.is_valid():
         user = form.save()
@@ -418,7 +431,7 @@ def settings_view(request):
     from django.conf import settings
     from .models import TelegramAccount
     return render(request, 'coordination/settings.html', {
-        'tab': 'settings', 'form': form, 'telegram_enabled': bool(settings.TELEGRAM_BOT_TOKEN),
+        'tab': 'settings', 'form': None if settings.OIDC_ISSUER else form, 'telegram_enabled': bool(settings.TELEGRAM_BOT_TOKEN),
         'telegram': TelegramAccount.objects.filter(operator=request.user).first(),
         'telegram_awards': visible_awards(request.user),
     })

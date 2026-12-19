@@ -9,6 +9,8 @@ from .models import Operator
 class SingleSignOnTests(TestCase):
     def test_password_login_disabled(self):
         page = self.client.get(reverse("login"))
+        self.assertRedirects(page, reverse('oidc-start'), fetch_redirect_response=False)
+        page = self.client.get(reverse("login") + "?stopped=1")
         self.assertContains(page, reverse("oidc-start"))
         self.assertNotContains(page, 'name="password"')
         self.assertEqual(self.client.post(reverse("login"), {}).status_code, 403)
