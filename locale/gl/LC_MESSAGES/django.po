@@ -1208,3 +1208,63 @@ msgstr "Duplicados da actividade"
 
 msgid "Sube un archivo ADIF exportado desde tu logger. Solo se omiten las repeticiones exactas del mismo operador. Máximo 10 MB por subida."
 msgstr "Sube un ficheiro ADIF exportado desde o teu logger. Só se omiten as repeticións exactas do mesmo operador. Máximo 10 MB por subida."
+
+msgid "Permitir descargas públicas"
+msgstr "Permitir descargas públicas"
+
+msgid "Incluir duplicados de actividad"
+msgstr "Incluír duplicados da actividade"
+
+msgid "Posición horizontal"
+msgstr "Posición horizontal"
+
+msgid "Posición vertical"
+msgstr "Posición vertical"
+
+msgid "Fondo QSL"
+msgstr "Fondo QSL"
+
+msgid "Recuperar el fondo predeterminado"
+msgstr "Recuperar o fondo predeterminado"
+
+msgid "Elige una imagen o recupera el fondo predeterminado."
+msgstr "Escolle unha imaxe ou recupera o fondo predeterminado."
+
+msgid "Fecha del contacto (UTC)"
+msgstr "Data do contacto (UTC)"
+
+msgid "QSL guardada."
+msgstr "QSL gardada."
+
+msgid "Demasiadas consultas. Inténtalo en un minuto."
+msgstr "Demasiadas consultas. Téntao nun minuto."
+
+msgid "Diseñar y publicar QSL"
+msgstr "Deseñar e publicar QSL"
+
+msgid "Descargas"
+msgstr "Descargas"
+
+msgid "Fondo horizontal de 1650 × 1050 px recomendado. JPG, PNG o GIF hasta 5 MB. Se conserva la imagen completa."
+msgstr "Recoméndase un fondo horizontal de 1650 × 1050 px. JPG, PNG ou GIF ata 5 MB. Consérvase a imaxe completa."
+
+msgid "Al publicar, cualquiera con el enlace, el indicativo y la fecha UTC podrá descargar la tarjeta, incluso después de finalizar la actividad."
+msgstr "Ao publicar, calquera persoa coa ligazón, o indicativo e a data UTC poderá descargar a tarxeta, mesmo despois de rematar a actividade."
+
+msgid "Vista previa"
+msgstr "Vista previa"
+
+msgid "Ejemplo con datos ficticios"
+msgstr "Exemplo con datos ficticios"
+
+msgid "Introduce el indicativo que usaste y la fecha UTC del contacto."
+msgstr "Introduce o indicativo que usaches e a data UTC do contacto."
+
+msgid "Consultar contactos"
+msgstr "Consultar contactos"
+
+msgid "No hay contactos disponibles para esa combinación. Comprueba el indicativo y la fecha UTC."
+msgstr "Non hai contactos dispoñibles para esa combinación. Comproba o indicativo e a data UTC."
+
+msgid "Guardar"
+msgstr "Gardar"

@@ -1,0 +1,83 @@
+from datetime import date, time
+from io import BytesIO
+from uuid import uuid4
+
+from django.core.files.uploadedfile import SimpleUploadedFile
+from django.test import TestCase
+from django.urls import reverse
+from PIL import Image
+
+from .models import Award, Operator, QSO, QSLCard
+
+
+class QSLTests(TestCase):
+    def setUp(self):
+        self.award = Award.objects.create(name='EG40RKV', is_restricted=True)
+        self.user = Operator.objects.create_user(username='EA1ADMIN')
+        self.url = reverse('qsl-design', args=[self.award.pk])
+        self.card = QSLCard.objects.create(award=self.award)
+        self.link = reverse('qsl-public', args=[self.card.token])
+        self.query = dict(call='ea1abc/p', day='2026-12-01')
+        self.data = dict(horizontal=10, vertical=50, enabled='on', action='save')
+
+    def add(self, hour=12, day=1):
+        QSO.objects.create(operator=self.user, award=self.award, call='EA1ABC/P',
+            qso_date=date(2026, 12, day), time_on=time(hour), band='20m', mode='SSB',
+            rst_sent='59', name='private name', comment='private comment', batch_id=uuid4())
+
+    def publish(self):
+        self.card.enabled = True
+        self.card.save()
+
+    def test_manager_preview_and_publish(self):
+        self.client.force_login(self.user)
+        self.assertEqual(self.client.post(self.url, self.data).status_code, 403)
+        self.award.managers.add(self.user)
+        self.assertEqual(self.client.get(self.url).status_code, 200)
+        img = BytesIO()
+        Image.new('RGB', (50, 30), 'red').save(img, 'PNG')
+        data = dict(self.data, image=SimpleUploadedFile('x.png', img.getvalue()))
+        response = self.client.post(self.url, dict(data, action='preview'))
+        self.assertEqual(response['Content-Type'], 'image/jpeg')
+        self.assertEqual(self.client.get(self.link).status_code, 404)
+        data['image'] = SimpleUploadedFile('x.png', img.getvalue())
+        self.assertEqual(self.client.post(self.url, data).status_code, 302)
+        self.card.refresh_from_db()
+        self.assertTrue(self.card.artwork)
+        self.assertEqual(self.card.downloads, 0)
+        self.assertContains(self.client.get(self.url), self.link)
+        self.assertEqual(self.client.post(self.url, dict(self.data, enabled='')).status_code, 302)
+        self.assertEqual(self.client.get(self.link).status_code, 404)
+
+    def test_exact_lookup_and_downloads(self):
+        self.add()
+        self.assertEqual(self.client.post(self.link, self.query).status_code, 404)
+        self.publish()
+        for change in [dict(call='EA1ABC'), dict(day='2026-12-02')]:
+            response = self.client.post(self.link, dict(self.query, format='PDF', **change))
+            self.assertNotIn('Content-Disposition', response)
+        response = self.client.post(self.link, self.query)
+        self.assertContains(response, '12:00:00')
+        self.assertNotContains(response, 'private')
+        self.assertNotContains(response, self.user.username)
+        pdf = self.client.post(self.link, dict(self.query, format='PDF'))
+        self.assertTrue(pdf.content.startswith(b'%PDF'))
+        jpeg = self.client.post(self.link, dict(self.query, format='JPEG'))
+        self.assertEqual(Image.open(BytesIO(jpeg.content)).size, (1650, 1050))
+        self.card.refresh_from_db()
+        self.assertEqual(self.card.downloads, 2)
+
+    def test_duplicates_and_pages(self):
+        self.publish()
+        self.award.duplicate_rule = 'once'
+        self.award.save()
+        self.add(day=1)
+        for hour in range(5):
+            self.add(hour, 2)
+        query = dict(self.query, day='2026-12-02')
+        self.assertNotIn('Content-Disposition', self.client.post(self.link, dict(query, format='PDF')))
+        self.card.include_duplicates = True
+        self.card.save()
+        page = self.client.post(self.link, dict(query, page=2))
+        self.assertContains(page, '04:00:00')
+        self.assertNotContains(page, '03:00:00')

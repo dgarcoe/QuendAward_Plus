@@ -1196,3 +1196,63 @@ msgstr "Activity duplicates"
 
 msgid "Sube un archivo ADIF exportado desde tu logger. Solo se omiten las repeticiones exactas del mismo operador. Máximo 10 MB por subida."
 msgstr "Upload an ADIF file from your logger. Only exact repeats by the same operator are skipped. Maximum 10 MB per upload."
+
+msgid "Permitir descargas públicas"
+msgstr "Enable public downloads"
+
+msgid "Incluir duplicados de actividad"
+msgstr "Include activity duplicates"
+
+msgid "Posición horizontal"
+msgstr "Horizontal position"
+
+msgid "Posición vertical"
+msgstr "Vertical position"
+
+msgid "Fondo QSL"
+msgstr "QSL background"
+
+msgid "Recuperar el fondo predeterminado"
+msgstr "Restore default background"
+
+msgid "Elige una imagen o recupera el fondo predeterminado."
+msgstr "Choose an image or restore the default background."
+
+msgid "Fecha del contacto (UTC)"
+msgstr "Contact date (UTC)"
+
+msgid "QSL guardada."
+msgstr "QSL saved."
+
+msgid "Demasiadas consultas. Inténtalo en un minuto."
+msgstr "Too many requests. Try again in a minute."
+
+msgid "Diseñar y publicar QSL"
+msgstr "Design and publish QSL"
+
+msgid "Descargas"
+msgstr "Downloads"
+
+msgid "Fondo horizontal de 1650 × 1050 px recomendado. JPG, PNG o GIF hasta 5 MB. Se conserva la imagen completa."
+msgstr "Recommended landscape size 1650 × 1050 px. JPG, PNG or GIF up to 5 MB. The entire image is preserved."
+
+msgid "Al publicar, cualquiera con el enlace, el indicativo y la fecha UTC podrá descargar la tarjeta, incluso después de finalizar la actividad."
+msgstr "Once published, anyone with the link, callsign and UTC date can download the card, even after the event ends."
+
+msgid "Vista previa"
+msgstr "Preview"
+
+msgid "Ejemplo con datos ficticios"
+msgstr "Sample with fictional data"
+
+msgid "Introduce el indicativo que usaste y la fecha UTC del contacto."
+msgstr "Enter the callsign you used and the UTC date of your contact."
+
+msgid "Consultar contactos"
+msgstr "Find contacts"
+
+msgid "No hay contactos disponibles para esa combinación. Comprueba el indicativo y la fecha UTC."
+msgstr "No contacts available for this combination. Check your callsign and UTC date."
+
+msgid "Guardar"
+msgstr "Save"

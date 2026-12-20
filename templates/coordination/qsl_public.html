@@ -1,0 +1,27 @@
+{% extends "base.html" %}{% load i18n %}
+{% block content %}
+<section style="max-width:760px;margin:2rem auto">
+<h2>QSL · {{ award.name }}</h2>
+<p>{% translate "Introduce el indicativo que usaste y la fecha UTC del contacto." %}</p>
+<form class="account-form outlined" method="post">{% csrf_token %}
+{{ form.as_p }}
+<button type="submit">{% translate "Consultar contactos" %}</button>
+</form>
+{% if page %}
+<h3>{{ form.cleaned_data.call|upper }} · {{ form.cleaned_data.day|date:"Y-m-d" }}</h3>
+<div class="table-scroll"><table class="history-table">
+<thead><tr><th>UTC</th><th>{% translate "Banda" %}</th><th>{% translate "Modo" %}</th><th>RST TX</th><th>RST RX</th></tr></thead>
+<tbody>{% for row in page %}<tr><td>{{ row.time_on|time:"H:i:s" }}</td><td>{{ row.band }}</td><td>{{ row.mode }}</td><td>{{ row.rst_sent|default:"—" }}</td><td>{{ row.rst_rcvd|default:"—" }}</td></tr>{% endfor %}</tbody>
+</table></div>
+<form method="post" class="action-row">{% csrf_token %}
+{{ form.call.as_hidden }}{{ form.day.as_hidden }}
+<button name="format" value="JPEG">QSL · JPG</button>
+<button name="format" value="PDF">QSL · PDF</button>
+<input type="hidden" name="page" value="{{ page.number }}">
+{% if page.has_previous %}<button class="secondary" name="page" value="{{ page.previous_page_number }}">←</button>{% endif %}
+<span>{{ page.number }} / {{ page.paginator.num_pages }}</span>
+{% if page.has_next %}<button class="secondary" name="page" value="{{ page.next_page_number }}">→</button>{% endif %}
+</form>
+{% elif searched %}<p class="notice info">{% translate "No hay contactos disponibles para esa combinación. Comprueba el indicativo y la fecha UTC." %}</p>{% endif %}
+</section>
+{% endblock %}

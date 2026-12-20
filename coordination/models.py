@@ -1,3 +1,4 @@
+import uuid
 from django.utils.translation import gettext_lazy as _
 from django.contrib.auth.models import AbstractUser
 from django.db import models
@@ -313,3 +314,14 @@ class BackupAudit(models.Model):
     actor = models.CharField(max_length=150)
     action = models.CharField(max_length=20)
     sha256 = models.CharField(max_length=64)
+
+
+class QSLCard(models.Model):
+    award = models.OneToOneField(Award, on_delete=models.CASCADE)
+    token = models.UUIDField(default=uuid.uuid4, unique=True, editable=False)
+    enabled = models.BooleanField(_("Permitir descargas públicas"), default=False)
+    include_duplicates = models.BooleanField(_("Incluir duplicados de actividad"), default=False)
+    artwork = models.BinaryField(blank=True, default=bytes)
+    horizontal = models.PositiveSmallIntegerField(_("Posición horizontal"), default=50)
+    vertical = models.PositiveSmallIntegerField(_("Posición vertical"), default=94)
+    downloads = models.PositiveBigIntegerField(default=0, editable=False)

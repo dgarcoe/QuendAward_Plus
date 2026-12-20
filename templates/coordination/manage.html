@@ -4,6 +4,7 @@
 <h2 class="section-heading">{% translate "🏆 Gestión de indicativos especiales" %}</h2>
 <div class="notice info">{% translate "Configura la información, las bandas y modos y el acceso de los operadores al indicativo." %}</div>
 <h2>{% if award %}{% translate "Editar" %} {{ award.name }}{% else %}{% translate "Crear nuevo indicativo especial" %}{% endif %}</h2>
+{% if award %}<p><a class="secondary" href="{% url 'qsl-design' award.pk %}">{% translate "Diseñar y publicar QSL" %}</a></p>{% endif %}
 {% if has_image %}<figure class="award-image-preview"><img src="{% url 'award-image' award.pk %}" alt="Imagen actual de {{ award.name }}"><figcaption class="muted small">{% translate "Imagen actual" %}</figcaption></figure>{% endif %}
 <form class="management-form" method="post" enctype="multipart/form-data">
 {% csrf_token %}{{ form.non_field_errors }}

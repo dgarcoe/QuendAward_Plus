@@ -1,0 +1,17 @@
+{% extends "base.html" %}{% load i18n %}
+{% block content %}
+<p><a href="{% url 'manage-award' award.pk %}">← {{ award.name }}</a></p>
+<h2>{% translate "Diseñar y publicar QSL" %}</h2>
+{% if link %}<div class="notice info"><a href="{{ link }}" style="overflow-wrap:anywhere">{{ link }}</a></div>{% endif %}
+<p>{% translate "Descargas" %} · {{ card.downloads }}</p>
+<form method="post" enctype="multipart/form-data" class="account-form outlined">{% csrf_token %}
+<p class="muted">{% translate "Fondo horizontal de 1650 × 1050 px recomendado. JPG, PNG o GIF hasta 5 MB. Se conserva la imagen completa." %}</p>
+{{ form.as_p }}
+<p class="muted">{% translate "Al publicar, cualquiera con el enlace, el indicativo y la fecha UTC podrá descargar la tarjeta, incluso después de finalizar la actividad." %}</p>
+<div class="action-row">
+<button type="submit" class="secondary" name="action" value="preview" formtarget="_blank">{% translate "Vista previa" %} ↗</button>
+<button type="submit" name="action" value="save">{% translate "Guardar" %}</button>
+</div></form>
+<p class="muted">{% translate "Ejemplo con datos ficticios" %}</p>
+<img src="data:image/jpeg;base64,{{ preview }}" alt="QSL" style="width:100%;max-width:900px;border-radius:12px">
+{% endblock %}
