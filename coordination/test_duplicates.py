@@ -1,0 +1,73 @@
+from datetime import date, time
+from uuid import uuid4
+
+from django.test import TestCase
+from django.urls import reverse
+
+from .models import Award, Operator, QSO
+
+
+class ActivityDuplicates(TestCase):
+    def setUp(self):
+        self.award = Award.objects.create(name='EG1TEST')
+        self.url = reverse('qso-log', args=[self.award.pk])
+        self.a = Operator.objects.create_user(username='EA1A')
+        self.b = Operator.objects.create_user(username='EA1B')
+        self.award.managers.add(self.a)
+        self.client.force_login(self.a)
+
+    def add(self, user, hour, day=1, band='20m', mode='SSB', call='EA2Z'):
+        return QSO.objects.create(operator=user, award=self.award, call=call,
+            qso_date=date(2026, 12, day), time_on=time(hour), band=band, mode=mode,
+            batch_id=uuid4())
+
+    def test_rules(self):
+        self.add(self.b, 12)
+        self.add(self.a, 10)
+        self.add(self.b, 13, mode='CW')
+        self.add(self.b, 14, band='40m')
+        self.add(self.b, 0, day=2)
+        self.add(self.b, 15, call='EA3Z')
+        for rule, count in [('none', 0), ('band_mode', 2), ('daily_band_mode', 1),
+                            ('daily_band', 2), ('daily', 3), ('once', 4)]:
+            self.award.duplicate_rule = rule
+            self.award.save()
+            self.assertEqual(QSO.activity_duplicates(self.award).count(), count, rule)
+        self.assertEqual(QSO.objects.count(), 6)
+
+    def test_visibility_filter_export_and_recalculation(self):
+        self.award.duplicate_rule = 'once'
+        self.award.save()
+        self.add(self.b, 12, day=2)
+        first = self.add(self.a, 10)
+        self.client.force_login(self.b)
+        page = self.client.get(self.url, {'date_from': '2026-12-02'})
+        self.assertEqual(page.context['qso_count'], 1)
+        self.assertTrue(page.context['qsos'][0].is_duplicate)
+        self.assertEqual(self.client.get(self.url, {'qso_status':'valid'}).context['qso_count'], 0)
+        self.assertEqual(self.client.get(self.url, {'qso_status':'duplicate'}).context['qso_count'], 1)
+        export = reverse('qso-export', args=[self.award.pk])
+        self.assertNotIn(b'EA2Z', self.client.get(export, {'qso_status':'valid'}).content)
+        self.assertIn(b'EA2Z', self.client.get(export).content)
+        first.delete()
+        self.assertEqual(self.client.get(self.url, {'qso_status':'valid'}).context['qso_count'], 1)
+
+    def test_tie(self):
+        self.award.duplicate_rule = 'daily'
+        self.add(self.a, 10)
+        second = self.add(self.b, 10)
+        self.assertEqual(QSO.activity_duplicates(self.award).get(), second)
+
+    def test_manager_sets_rule(self):
+        url = reverse('manage-award', args=[self.award.pk])
+        data = dict(name=self.award.name, is_active='on', duplicate_rule='once')
+        self.assertEqual(self.client.post(url, data).status_code, 302)
+        self.award.refresh_from_db()
+        self.assertEqual(self.award.duplicate_rule, 'once')
+        self.add(self.a, 12)
+        self.add(self.b, 13)
+        page = self.client.get(self.url)
+        self.assertEqual(page.context['valid_count'], 1)
+        self.assertEqual(page.context['duplicate_count'], 1)
+        self.client.force_login(self.b)
+        self.assertEqual(self.client.post(url, data).status_code, 403)

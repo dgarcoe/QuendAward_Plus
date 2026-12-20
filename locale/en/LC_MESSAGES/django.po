@@ -1151,3 +1151,48 @@ msgid ""
 msgstr ""
 "The backup includes the entire database with images, accounts and private "
 "data. Store it securely."
+
+msgid "Criterio de duplicados del libro de QSOs"
+msgstr "QSO log duplicate rule"
+
+msgid "Sin restricciones"
+msgstr "No restrictions"
+
+msgid "Uno por banda y modo en toda la actividad"
+msgstr "One per band and mode throughout the event"
+
+msgid "Uno por banda y modo al día"
+msgstr "One per band and mode per day"
+
+msgid "Uno por banda al día, sin distinguir modo"
+msgstr "One per band per day, regardless of mode"
+
+msgid "Uno al día"
+msgstr "One per day"
+
+msgid "Uno en toda la actividad"
+msgstr "One throughout the event"
+
+msgid "Por indicativo contactado, entre todos los operadores. Cuenta el primer QSO en UTC. Se conserva el historial."
+msgstr "Per contacted callsign across all operators. The first QSO in UTC counts. All records are kept."
+
+msgid "El primer QSO en UTC cuenta entre todos los operadores. El filtro afecta a las gráficas y al ADIF."
+msgstr "The first QSO in UTC across all operators counts. Filters apply to charts and ADIF exports."
+
+msgid "Solo válidos"
+msgstr "Valid only"
+
+msgid "Solo duplicados"
+msgstr "Duplicates only"
+
+msgid "Duplicado"
+msgstr "Duplicate"
+
+msgid "Válidos"
+msgstr "Valid"
+
+msgid "Duplicados de actividad"
+msgstr "Activity duplicates"
+
+msgid "Sube un archivo ADIF exportado desde tu logger. Solo se omiten las repeticiones exactas del mismo operador. Máximo 10 MB por subida."
+msgstr "Upload an ADIF file from your logger. Only exact repeats by the same operator are skipped. Maximum 10 MB per upload."

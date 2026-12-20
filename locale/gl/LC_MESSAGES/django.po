@@ -1163,3 +1163,48 @@ msgid ""
 msgstr ""
 "A copia inclúe toda a base de datos, con imaxes, contas e datos privados. "
 "Gárdaa nun lugar protexido."
+
+msgid "Criterio de duplicados del libro de QSOs"
+msgstr "Criterio de duplicados do libro de QSOs"
+
+msgid "Sin restricciones"
+msgstr "Sen restricións"
+
+msgid "Uno por banda y modo en toda la actividad"
+msgstr "Un por banda e modo en toda a actividade"
+
+msgid "Uno por banda y modo al día"
+msgstr "Un por banda e modo ao día"
+
+msgid "Uno por banda al día, sin distinguir modo"
+msgstr "Un por banda ao día, sen distinguir modo"
+
+msgid "Uno al día"
+msgstr "Un ao día"
+
+msgid "Uno en toda la actividad"
+msgstr "Un en toda a actividade"
+
+msgid "Por indicativo contactado, entre todos los operadores. Cuenta el primer QSO en UTC. Se conserva el historial."
+msgstr "Por indicativo contactado, entre todos os operadores. Conta o primeiro QSO en UTC. Consérvase o historial."
+
+msgid "El primer QSO en UTC cuenta entre todos los operadores. El filtro afecta a las gráficas y al ADIF."
+msgstr "Conta o primeiro QSO en UTC entre todos os operadores. O filtro afecta ás gráficas e ao ADIF."
+
+msgid "Solo válidos"
+msgstr "Só válidos"
+
+msgid "Solo duplicados"
+msgstr "Só duplicados"
+
+msgid "Duplicado"
+msgstr "Duplicado"
+
+msgid "Válidos"
+msgstr "Válidos"
+
+msgid "Duplicados de actividad"
+msgstr "Duplicados da actividade"
+
+msgid "Sube un archivo ADIF exportado desde tu logger. Solo se omiten las repeticiones exactas del mismo operador. Máximo 10 MB por subida."
+msgstr "Sube un ficheiro ADIF exportado desde o teu logger. Só se omiten as repeticións exactas do mesmo operador. Máximo 10 MB por subida."

@@ -40,7 +40,7 @@ class AwardForm(forms.ModelForm):
     class Meta:
         from .models import Award
         model = Award
-        fields = ['name', 'description', 'start_date', 'end_date', 'qrz_link', 'image', 'remove_image', 'is_active', 'is_restricted', 'allowed_bands', 'allowed_modes', 'allowed_slots', 'managers', 'members']
+        fields = ['name', 'description', 'start_date', 'end_date', 'qrz_link', 'image', 'remove_image', 'is_active', 'is_restricted', 'duplicate_rule', 'allowed_bands', 'allowed_modes', 'allowed_slots', 'managers', 'members']
         labels = {'name': tr('Nombre del indicativo especial'), 'description': tr('Descripción'),
                   'start_date': tr('Fecha de inicio'), 'end_date': tr('Fecha de fin'),
                   'is_active': tr('Activo'), 'is_restricted': tr('Acceso restringido'),
@@ -54,6 +54,7 @@ class AwardForm(forms.ModelForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+        self.fields['duplicate_rule'].required = False
         self.fields['allowed_bands'].choices = [(band, band) for band in BANDS]
         self.fields['allowed_modes'].choices = [(mode, mode) for mode in MODES]
         self.fields['allowed_slots'].choices = [(f'{band}|{mode}', f'{band} · {mode}') for band in BANDS for mode in BAND_MODES[band]]
@@ -83,6 +84,9 @@ class AwardForm(forms.ModelForm):
         elif self.cleaned_data.get('image'):
             AwardImage.objects.update_or_create(award=self.instance,
                 defaults={'data': self.image_bytes, 'content_type': self.image_type})
+
+    def clean_duplicate_rule(self):
+        return self.cleaned_data['duplicate_rule'] or self.instance.duplicate_rule
 
     def clean_allowed_bands(self):
         return self.cleaned_data.get('allowed_bands') or []

@@ -1,3 +1,4 @@
+from django.utils.translation import gettext_lazy as _
 from django.contrib.auth.models import AbstractUser
 from django.db import models
 from django.utils import timezone
@@ -54,6 +55,20 @@ class ExternalIdentity(models.Model):
         constraints = [models.UniqueConstraint(fields=["issuer", "subject"], name="unique_external_identity")]
 
 class Award(models.Model):
+
+    duplicate_rule = models.CharField(
+        _("Criterio de duplicados del libro de QSOs"), max_length=20, default="none",
+        choices=[
+            ("none", _("Sin restricciones")),
+            ("band_mode", _("Uno por banda y modo en toda la actividad")),
+            ("daily_band_mode", _("Uno por banda y modo al día")),
+            ("daily_band", _("Uno por banda al día, sin distinguir modo")),
+            ("daily", _("Uno al día")),
+            ("once", _("Uno en toda la actividad")),
+        ],
+        help_text=_("Por indicativo contactado, entre todos los operadores. Cuenta el primer QSO en UTC. Se conserva el historial."),
+    )
+
     name = models.CharField(max_length=120, unique=True)
     description = models.TextField(blank=True)
     qrz_link = models.URLField(max_length=500, blank=True, validators=[validate_qrz_link])
@@ -156,6 +171,26 @@ class DXSpot(models.Model):
 
 
 class QSO(models.Model):
+    @classmethod
+    def activity_duplicates(cls, award):
+        """Rank the full award before applying operator visibility or search filters."""
+        from django.db.models import Window
+        from django.db.models.functions import RowNumber
+
+        keys = {
+            'band_mode': ['band', 'mode'],
+            'daily_band_mode': ['qso_date', 'band', 'mode'],
+            'daily_band': ['qso_date', 'band'],
+            'daily': ['qso_date'],
+            'once': [],
+        }
+        if award.duplicate_rule == 'none':
+            return cls.objects.none()
+        return cls.objects.filter(award=award).order_by().annotate(
+            position=Window(RowNumber(), partition_by=['call', *keys[award.duplicate_rule]],
+                            order_by=['qso_date', 'time_on', 'pk'])
+        ).filter(position__gt=1)
+
     award = models.ForeignKey(Award, on_delete=models.PROTECT, related_name='qsos')
     operator = models.ForeignKey(Operator, on_delete=models.PROTECT, related_name='qsos')
     call = models.CharField(max_length=20)
@@ -174,6 +209,7 @@ class QSO(models.Model):
     created_at = models.DateTimeField(default=timezone.now)
 
     class Meta:
+        indexes = [models.Index(fields=['award', 'call', 'qso_date', 'time_on', 'id'], name='qso_activity_order')]
         constraints = [models.UniqueConstraint(fields=['award', 'operator', 'call', 'qso_date', 'time_on', 'band', 'mode'], name='unique_qso_import')]
         ordering = ['-qso_date', '-time_on', '-pk']
 

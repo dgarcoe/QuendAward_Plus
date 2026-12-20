@@ -183,6 +183,14 @@ Las gráficas siguen el estilo del QuendAward original: actividad diaria con bar
 
 Selecciona el indicativo especial y abre el libro para importar ficheros ADIF. Mantén activo `qso-worker` para procesar las importaciones en segundo plano. Si una importación queda pendiente, revisa `docker compose logs --tail=100 qso-worker`. El importador de la base antigua y la subida de ADIF son operaciones diferentes.
 
+### Duplicados de actividad
+
+En Gestión de indicativos especiales el gestor o coordinador elige una regla para cada actividad. Por defecto todos los contactos importados cuentan. Se puede contabilizar un QSO por indicativo contactado en toda la actividad o por día UTC, por banda y modo en toda la actividad o por día UTC, o por banda al día sin distinguir modo.
+
+El primero por fecha y hora UTC cuenta, con desempate por el menor ID. Se compara todo el libro del indicativo especial antes de aplicar permisos de lectura o filtros. El estado se recalcula al consultar, incluso tras importar un contacto anterior, cambiar de regla o deshacer una importación. Los contadores se refieren a los resultados visibles. El filtro Estado afecta al listado, las gráficas y la exportación ADIF. Por defecto se muestran y exportan todos los QSOs.
+
+Se mantiene el control de importación por actividad, operador, indicativo contactado, fecha, hora, banda y modo. Una coincidencia de esos campos se omite incluso si cambian frecuencia o reportes. Los duplicados de actividad se conservan.
+
 ## Chat por indicativo
 
 Compose inicia `chat-broker` (Eclipse Mosquitto 2) en una red interna compartida con

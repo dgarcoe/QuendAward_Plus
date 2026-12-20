@@ -144,6 +144,14 @@ def scoped_log(request, award):
         value = filters.cleaned_data[field]
         if value:
             rows = rows.filter(**{lookup: value})
+    if award.duplicate_rule != 'none':
+        from django.db.models import F, Subquery
+        from django.db.models.lookups import In
+        rows = rows.annotate(is_duplicate=In(F('pk'), Subquery(
+            QSO.activity_duplicates(award).values('pk'))))
+        status = request.GET.get('qso_status')
+        if status in ('valid', 'duplicate'):
+            rows = rows.filter(is_duplicate=status == 'duplicate')
     return rows
 
 
@@ -212,6 +220,7 @@ def qso_log(request, pk):
     for item in charts['bands']:
         item['percent'] = round(item['count'] * 100 / max_band, 2)
     total = all_qsos.count()
+    duplicates = all_qsos.filter(is_duplicate=True).count() if award.duplicate_rule != "none" else 0
     mode_offset = 0
     for item in charts['modes']:
         item['percent'] = round(item['count'] * 100 / total, 2) if total else 0
@@ -266,7 +275,7 @@ def qso_log(request, pk):
     active_days = len(charts['dates']); busiest = max(charts['dates'], key=lambda x:x['count'], default=None); peak = max(charts['hours'], key=lambda x:x['count'], default=None)
     summary = {'main_band': charts['bands'][0]['band'] if charts['bands'] else '—', 'main_mode': charts['modes'][0]['mode'] if charts['modes'] else '—', 'busiest': busiest, 'average': round(total / active_days, 1) if active_days else 0, 'peak': peak, 'active_days': active_days}
     chart_data = {'dates': [{'date': item['qso_date'], 'count': item['count'], 'cumulative': item['cumulative']} for item in charts['dates']], 'bands': charts['bands'], 'modes': charts['modes'], 'hours': charts['hours'], 'matrix': matrix, 'dxcc': dxcc}
-    return render(request, 'coordination/qso_log.html', {'award': award, 'awards': visible_awards(request.user), 'tab': 'qso', 'section': section, 'form': form, 'qsos': page, 'page': page, 'result': result, 'qso_count': total, 'unique_count': all_qsos.values('call').distinct().count(), 'summary': summary, 'dxcc': dxcc, 'qso_chart_data': chart_data, 'bands': BANDS, 'modes': MODES, 'operators': operators, 'selected_band': band, 'selected_mode': mode, 'selected_operator': operator, 'date_from': date_from, 'date_to': date_to, 'call': call, 'charts': charts, 'matrix': matrix, 'matrix_max': matrix_max, 'pending_batches': batches.filter(job__isnull=False).select_related('job').defer('job__payload'), 'batches': batches[:20], 'can_manage': can_manage(request.user, award)})
+    return render(request, 'coordination/qso_log.html', {'award': award, 'awards': visible_awards(request.user), 'tab': 'qso', 'section': section, 'form': form, 'qsos': page, 'page': page, 'result': result, 'qso_count': total, "valid_count": total - duplicates, "duplicate_count": duplicates, 'unique_count': all_qsos.values('call').distinct().count(), 'summary': summary, 'dxcc': dxcc, 'qso_chart_data': chart_data, 'bands': BANDS, 'modes': MODES, 'operators': operators, 'selected_band': band, 'selected_mode': mode, 'selected_operator': operator, 'date_from': date_from, 'date_to': date_to, 'call': call, 'charts': charts, 'matrix': matrix, 'matrix_max': matrix_max, 'pending_batches': batches.filter(job__isnull=False).select_related('job').defer('job__payload'), 'batches': batches[:20], 'can_manage': can_manage(request.user, award)})
 
 
 @login_required
