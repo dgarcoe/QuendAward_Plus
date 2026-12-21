@@ -48,3 +48,33 @@ class DirectoryTests(TestCase):
         self.assertEqual(self.client.post(reverse('admin:login'), data).status_code, 302)
         self.assertEqual(self.client.get(reverse('admin:index')).status_code, 200)
         self.assertEqual(self.client.get(reverse('dashboard')).status_code, 302)
+
+    @override_settings(FORCE_SCRIPT_NAME='/quendaward', CSRF_COOKIE_PATH='/quendaward/',
+                       SESSION_COOKIE_PATH='/quendaward/')
+    async def test_proxy_login_paths(self):
+        from urllib.parse import parse_qs, urlsplit
+        from django.test import AsyncClient
+        from django.urls import get_script_prefix, set_script_prefix
+
+        await Operator.objects.acreate_superuser(username='ADMIN', password='local')
+        client = AsyncClient(enforce_csrf_checks=True)
+        previous = get_script_prefix()
+        set_script_prefix('/quendaward')
+        self.addCleanup(set_script_prefix, previous)
+        # Nginx strips the public prefix before forwarding to Uvicorn.
+        response = await client.get('/admin/', secure=True)
+        login = urlsplit(response.url)
+        self.assertEqual(login.path, '/quendaward/admin/login/')
+        page = await client.get('/admin/login/?' + login.query, secure=True)
+        self.assertContains(page, 'action="/quendaward/admin/login/?')
+        target = parse_qs(login.query)['next'][0]
+        self.assertEqual(target, '/quendaward/admin/')
+        result = await client.post('/admin/login/', {
+            'username': 'ADMIN', 'password': 'local', 'next': target,
+            'csrfmiddlewaretoken': client.cookies[settings.CSRF_COOKIE_NAME].value,
+        }, secure=True, headers={'origin': 'https://testserver'})
+        self.assertEqual(result.status_code, 302)
+        self.assertEqual(result.url, target)
+        self.assertEqual((await client.get('/admin/', secure=True)).status_code, 200)
+        operator = await client.get('/', secure=True)
+        self.assertEqual(parse_qs(urlsplit(operator.url).query)['next'], ['/quendaward/'])
