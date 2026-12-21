@@ -27,3 +27,11 @@ limit_req_zone $qsl_client zone=qsl:10m rate=10r/m;
 ```
 
 Dentro del location existente de /quendaward/ añade `limit_req zone=qsl burst=10 nodelay;` sin eliminar las reglas de protección que ya tengas. Valida con nginx -t antes de recargar.
+
+## Editor visual (migración 0024)
+
+Reconstruye la imagen de web para instalar las fuentes DejaVu y los recursos estáticos. Aplica la migración antes de servir tráfico. Las tarjetas publicadas conservan el formato anterior hasta guardar la nueva composición.
+
+Arrastra el corresponsal, la tabla o el agradecimiento con el ratón o el dedo. También puedes escribir X e Y en píxeles sobre el lienzo de 1650 × 1050. Escribe el agradecimiento para mostrarlo y déjalo vacío para ocultarlo. Cada bloque tiene tipografía, tamaño máximo, color de texto, fondo y opacidad independientes. El tamaño se reduce automáticamente si el texto no cabe. Las fuentes DejaVu requieren fonts-dejavu-core en instalaciones Linux sin Docker.
+
+Los cambios se ven sobre el ejemplo sin publicarlos. Al solapar elementos, el agradecimiento queda encima de la tabla y la tabla encima del indicativo. Reserva el alto completo de la tabla para los cuatro contactos. Usa Vista previa para comprobar el resultado del servidor, especialmente con GIF animados (se usa el primer fotograma). Guarda para aplicar a las siguientes descargas.

@@ -10,7 +10,8 @@ from django.core.cache import cache
 from django.core.exceptions import PermissionDenied
 from django.core.paginator import Paginator
 from django.db.models import F
-from django.http import HttpResponse
+from django.http import HttpResponse, JsonResponse
+from .qsl_layout import Layout, SIZES, defaults, paint, data_uri
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils.translation import gettext as _, gettext_lazy
@@ -68,7 +69,7 @@ class Lookup(forms.Form):
                           widget=forms.DateInput(format='%Y-%m-%d', attrs={'type': 'date'}))
 
 
-def draw_card(card, call, rows, number, pages, fmt='JPEG'):
+def draw_card(card, call, rows, number, pages, fmt='JPEG', background=False):
     canvas = Image.new('RGB', SIZE, '#0b2037')
     if card.artwork:
         with Image.open(BytesIO(card.artwork)) as src:
@@ -92,23 +93,34 @@ def draw_card(card, call, rows, number, pages, fmt='JPEG'):
         label(85, 305, card.award.name, 176, 1160)
         label(95, 470, 'SPECIAL EVENT STATION', 35, 980, '#ffb350')
 
-    x, y = round(200*card.horizontal/100), round(600*card.vertical/100)
-    draw.rounded_rectangle((x, y, x+1449, y+449), radius=25, fill=(5, 16, 31, 235))
-    draw.rounded_rectangle((x+38, y+31, x+46, y+101), radius=4, fill='#ffb350')
-    label(x+70, y+66, 'QSL TO', 32, 150, '#6dd9ef')
-    label(x+245, y+66, call, 62, 1000)
-    if pages > 1:
-        label(x+1280, y+66, f'{number} / {pages}', 26, 140)
-    columns = [55, 360, 610, 840, 1070, 1260]
-    for offset, title in zip(columns, ('DATE', 'UTC', 'BAND', 'MODE', 'RST TX', 'RST RX')):
-        label(x+offset, y+150, title, 26, 165, '#ffb350')
-    for index, row in enumerate(rows):
-        top = y+180+index*63
-        draw.line((x+47, top, x+1400, top), fill='#37506b', width=2)
-        values = (row.qso_date.isoformat(), row.time_on.strftime('%H:%M:%S'),
-                  row.band, row.mode, row.rst_sent or '-', row.rst_rcvd or '-')
-        for offset, end, value in zip(columns, columns[1:]+[1420], values):
-            label(x+offset, top+31, value, 35, end-offset-12)
+    if background:
+        return canvas
+    if card.layout:
+        layout = defaults(card)
+        for key in SIZES:
+            if key == 'note' and not layout['note_text']:
+                continue
+            layer = paint(layout, key, call, rows, number, pages)
+            canvas.paste(layer, (layout[key+'_x'], layout[key+'_y']), layer)
+    else:
+        # Keep published cards unchanged until the manager saves the new layout.
+        x, y = round(200*card.horizontal/100), round(600*card.vertical/100)
+        draw.rounded_rectangle((x, y, x+1449, y+449), radius=25, fill=(5, 16, 31, 235))
+        draw.rounded_rectangle((x+38, y+31, x+46, y+101), radius=4, fill='#ffb350')
+        label(x+70, y+66, 'QSL TO', 32, 150, '#6dd9ef')
+        label(x+245, y+66, call, 62, 1000)
+        if pages > 1:
+            label(x+1280, y+66, f'{number} / {pages}', 26, 140)
+        columns = [55, 360, 610, 840, 1070, 1260]
+        for offset, title in zip(columns, ('DATE', 'UTC', 'BAND', 'MODE', 'RST TX', 'RST RX')):
+            label(x+offset, y+150, title, 26, 165, '#ffb350')
+        for index, row in enumerate(rows):
+            top = y+180+index*63
+            draw.line((x+47, top, x+1400, top), fill='#37506b', width=2)
+            values = (row.qso_date.isoformat(), row.time_on.strftime('%H:%M:%S'),
+                      row.band, row.mode, row.rst_sent or '-', row.rst_rcvd or '-')
+            for offset, end, value in zip(columns, columns[1:]+[1420], values):
+                label(x+offset, top+31, value, 35, end-offset-12)
     out = BytesIO()
     canvas.save(out, fmt, quality=94, resolution=300, dpi=(300, 300))
     return out.getvalue()
@@ -123,22 +135,37 @@ def design(request, pk):
         raise PermissionDenied
     card = QSLCard.objects.filter(award=award).first() or QSLCard(award=award)
     link = request.build_absolute_uri(reverse('qsl-public', args=[card.token])) if card.enabled else ''
-    form = Design(request.POST if request.method == 'POST' else None, request.FILES, instance=card)
-    if request.method == 'POST' and form.is_valid():
-        if request.POST.get('action') == 'save':
-            card.save(update_fields=['enabled', 'artwork', 'include_duplicates', 'horizontal', 'vertical']
+    action = request.POST.get('action')
+    editing = request.method == 'POST' and 'editor' in request.POST
+    layout = Layout(request.POST if editing else None, initial=defaults(card))
+    form = Design(request.POST if request.method == 'POST' else None, request.FILES or None, instance=card)
+    if action == 'layers':
+        if not editing or not layout.is_valid():
+            return JsonResponse({'errors': layout.errors}, status=400)
+    elif request.method == 'POST' and form.is_valid() and (not editing or layout.is_valid()):
+        if editing:
+            card.layout = layout.cleaned_data
+        if action == 'save':
+            card.save(update_fields=['enabled', 'artwork', 'include_duplicates', 'horizontal', 'vertical', 'layout']
                       if card.pk else None)
             messages.success(request, _('QSL guardada.'))
             return redirect('qsl-design', pk=pk)
     sample = [SimpleNamespace(qso_date=date(2026, 1, 1), time_on=time(12+i, 30),
                               band=band, mode=mode, rst_sent=rst, rst_rcvd=rst)
               for i, (band, mode, rst) in enumerate([('20m', 'SSB', '59'), ('40m', 'CW', '599')])]
-    if request.POST.get('action') == 'preview' and form.is_valid():
+    if action == 'preview' and form.is_valid() and (not editing or layout.is_valid()):
         return HttpResponse(draw_card(card, 'EA1TEST', sample, 1, 1), content_type='image/jpeg')
-    import base64
-    preview = base64.b64encode(draw_card(card, 'EA1TEST', sample, 1, 1)).decode()
+    style = layout.cleaned_data if editing and layout.is_valid() else defaults(card)
+    layers = {key: data_uri(paint(style, key, 'EA1TEST', sample, 1, 1)) for key in SIZES}
+    if action == 'layers':
+        return JsonResponse(layers)
+    background = data_uri(draw_card(card, '', [], 1, 1, background=True), 'JPEG')
+    card.artwork = b''
+    plain = data_uri(draw_card(card, '', [], 1, 1, background=True), 'JPEG')
     return render(request, 'coordination/qsl_design.html', dict(
-        award=award, form=form, card=card, link=link, preview=preview, tab='manage'))
+        award=award, form=form, card=card, link=link, layout=layout, layers=layers,
+        background=background, plain=plain, tab='manage'))
+
 
 
 @never_cache

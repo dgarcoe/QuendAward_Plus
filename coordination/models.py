@@ -317,6 +317,7 @@ class BackupAudit(models.Model):
 
 
 class QSLCard(models.Model):
+    layout = models.JSONField(default=dict, blank=True)
     award = models.OneToOneField(Award, on_delete=models.CASCADE)
     token = models.UUIDField(default=uuid.uuid4, unique=True, editable=False)
     enabled = models.BooleanField(_("Permitir descargas públicas"), default=False)

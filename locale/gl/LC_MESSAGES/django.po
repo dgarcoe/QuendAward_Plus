@@ -1268,3 +1268,33 @@ msgstr "Non hai contactos dispoñibles para esa combinación. Comproba o indicat
 
 msgid "Guardar"
 msgstr "Gardar"
+
+msgid "Agradecimiento"
+msgstr "Agradecemento"
+
+msgid "Tipografía"
+msgstr "Tipografía"
+
+msgid "Tamaño"
+msgstr "Tamaño"
+
+msgid "Opacidad del fondo (%)"
+msgstr "Opacidade do fondo (%)"
+
+msgid "Texto"
+msgstr "Texto"
+
+msgid "Fondo"
+msgstr "Fondo"
+
+msgid "Corresponsal"
+msgstr "Correspondente"
+
+msgid "Tabla de contactos"
+msgstr "Táboa de contactos"
+
+msgid "Arrastra cada bloque o ajusta sus coordenadas."
+msgstr "Arrastra cada bloque ou axusta as súas coordenadas."
+
+msgid "No se pudo actualizar la vista previa."
+msgstr "Non se puido actualizar a vista previa."

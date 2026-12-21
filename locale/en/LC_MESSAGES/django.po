@@ -1256,3 +1256,33 @@ msgstr "No contacts available for this combination. Check your callsign and UTC 
 
 msgid "Guardar"
 msgstr "Save"
+
+msgid "Agradecimiento"
+msgstr "Thank-you message"
+
+msgid "Tipografía"
+msgstr "Font"
+
+msgid "Tamaño"
+msgstr "Size"
+
+msgid "Opacidad del fondo (%)"
+msgstr "Background opacity (%)"
+
+msgid "Texto"
+msgstr "Text"
+
+msgid "Fondo"
+msgstr "Background"
+
+msgid "Corresponsal"
+msgstr "Recipient"
+
+msgid "Tabla de contactos"
+msgstr "Contact table"
+
+msgid "Arrastra cada bloque o ajusta sus coordenadas."
+msgstr "Drag each block or adjust its coordinates."
+
+msgid "No se pudo actualizar la vista previa."
+msgstr "Could not update the preview."

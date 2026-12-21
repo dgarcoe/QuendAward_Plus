@@ -1,17 +1,35 @@
-{% extends "base.html" %}{% load i18n %}
+{% extends "base.html" %}{% load i18n static %}
 {% block content %}
-<p><a href="{% url 'manage-award' award.pk %}">← {{ award.name }}</a></p>
-<h2>{% translate "Diseñar y publicar QSL" %}</h2>
+<link rel="stylesheet" href="{% static 'qsl.css' %}">
+<script defer src="{% static 'qsl.js' %}"></script>
+<a href="{% url 'manage-award' award.pk %}">← {{ award.name }}</a>
+<h2>{% translate "Diseñar y publicar QSL" %} · {{ card.downloads }} {% translate "Descargas" %}</h2>
 {% if link %}<div class="notice info"><a href="{{ link }}" style="overflow-wrap:anywhere">{{ link }}</a></div>{% endif %}
-<p>{% translate "Descargas" %} · {{ card.downloads }}</p>
-<form method="post" enctype="multipart/form-data" class="account-form outlined">{% csrf_token %}
-<p class="muted">{% translate "Fondo horizontal de 1650 × 1050 px recomendado. JPG, PNG o GIF hasta 5 MB. Se conserva la imagen completa." %}</p>
-{{ form.as_p }}
-<p class="muted">{% translate "Al publicar, cualquiera con el enlace, el indicativo y la fecha UTC podrá descargar la tarjeta, incluso después de finalizar la actividad." %}</p>
+<form method="post" enctype="multipart/form-data" id="designer">{% csrf_token %}
+<input type="hidden" name="editor" value="1">{{ form.horizontal.as_hidden }}{{ form.vertical.as_hidden }}
+{{ form.non_field_errors }}{{ layout.non_field_errors }}
+<div class="qa-editor">
+<div class="qa-preview">
+<div id="qa-stage">
+<img id="qa-art" src="{{ background }}" data-default="{{ plain }}" alt="">
+{% for key, src in layers.items %}<img class="qa-layer" data-key="{{ key }}" draggable="false" src="{{ src }}" alt="{{ key }}">{% endfor %}
+</div>
+<p class="muted">{% translate "Ejemplo con datos ficticios" %} · {% translate "Arrastra cada bloque o ajusta sus coordenadas." %}</p>
+<p id="qa-error" role="alert" hidden>{% translate "No se pudo actualizar la vista previa." %}</p>
+</div>
+<div class="outlined qa-controls">
+{% for key, title, fields in layout.groups %}
+<details data-panel="{{ key }}" {% if forloop.first or layout.errors %}open{% endif %}><summary>{{ title }}</summary>
+<div class="qa-fields">{% for field in fields %}<label {% if field.name == 'note_text' or 'opacity' in field.name %}class="wide"{% endif %}>{{ field.label }} {{ field }}{{ field.errors }}</label>{% endfor %}</div></details>
+{% endfor %}
+<details {% if form.errors %}open{% endif %}><summary>{{ form.image.label }}</summary>
+<p class="muted">{{ form.image.help_text }}{% translate "Fondo horizontal de 1650 × 1050 px recomendado. JPG, PNG o GIF hasta 5 MB. Se conserva la imagen completa." %}</p>
+{{ form.image }}{{ form.image.errors }}<p><label>{{ form.reset }} {{ form.reset.label }}</label></p></details>
+<p><label>{{ form.include_duplicates }} {{ form.include_duplicates.label }}</label></p>
+<p><label>{{ form.enabled }} {{ form.enabled.label }}</label></p>
+<p class="muted small">{% translate "Al publicar, cualquiera con el enlace, el indicativo y la fecha UTC podrá descargar la tarjeta, incluso después de finalizar la actividad." %}</p>
 <div class="action-row">
 <button type="submit" class="secondary" name="action" value="preview" formtarget="_blank">{% translate "Vista previa" %} ↗</button>
 <button type="submit" name="action" value="save">{% translate "Guardar" %}</button>
-</div></form>
-<p class="muted">{% translate "Ejemplo con datos ficticios" %}</p>
-<img src="data:image/jpeg;base64,{{ preview }}" alt="QSL" style="width:100%;max-width:900px;border-radius:12px">
+</div></div></div></form>
 {% endblock %}

@@ -81,3 +81,26 @@ class QSLTests(TestCase):
         page = self.client.post(self.link, dict(query, page=2))
         self.assertContains(page, '04:00:00')
         self.assertNotContains(page, '03:00:00')
+
+    def test_editor_layers_preview_and_save(self):
+        from .qsl_layout import defaults
+        self.client.force_login(self.user)
+        self.award.managers.add(self.user)
+        self.assertFalse(self.client.get(self.url).context['form'].is_bound)
+        data = dict(self.data, **defaults(self.card), editor='1')
+        data.update(recipient_x=400, table_y=0, note_text='Grazas polo QSO!', note_y=950,
+                    table_opacity=0, recipient_color='#00aabb')
+        response = self.client.post(self.url, dict(data, action='layers'))
+        self.assertEqual(set(response.json()), {'recipient', 'table', 'note'})
+        self.card.refresh_from_db()
+        self.assertFalse(self.card.enabled)
+        self.assertEqual(self.client.post(self.url, data).status_code, 302)
+        self.card.refresh_from_db()
+        self.assertEqual(self.card.layout['table_y'], 0)
+        self.assertEqual(self.card.layout['note_text'], data['note_text'])
+        self.add()
+        for fmt, prefix in [('JPEG', b'\xff\xd8'), ('PDF', b'%PDF')]:
+            self.assertTrue(self.client.post(self.link, dict(self.query, format=fmt)).content.startswith(prefix))
+        for bad in [dict(table_y=711), dict(note_color='blue'), dict(note_font='../a')]:
+            response = self.client.post(self.url, dict(data, **bad))
+            self.assertTrue(response.context['layout'].errors)
