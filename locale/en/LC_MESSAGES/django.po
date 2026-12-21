@@ -1301,3 +1301,24 @@ msgstr "Authentik rejected the new password. Try a different one."
 
 msgid "No se pudo confirmar el cambio en Authentik. Comprueba el acceso antes de reintentar."
 msgstr "Could not confirm the change in Authentik. Check your login before trying again."
+
+msgid "Imagen del anverso"
+msgstr "Front image"
+
+msgid "Recuperar el anverso predeterminado"
+msgstr "Restore default front"
+
+msgid "Fondo del reverso"
+msgstr "Back image"
+
+msgid "Enlace público"
+msgstr "Public link"
+
+msgid "Anverso"
+msgstr "Front"
+
+msgid "Reverso"
+msgstr "Back"
+
+msgid "Ambas caras"
+msgstr "Both sides"

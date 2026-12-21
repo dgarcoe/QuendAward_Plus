@@ -28,17 +28,25 @@ PER_CARD = 4
 
 
 class Design(forms.ModelForm):
-    image = forms.FileField(label=gettext_lazy("Fondo QSL"), required=False)
+    front = forms.FileField(label=gettext_lazy("Imagen del anverso"), required=False)
+    reset_front = forms.BooleanField(label=gettext_lazy("Recuperar el anverso predeterminado"), required=False)
+    image = forms.FileField(label=gettext_lazy("Fondo del reverso"), required=False)
     reset = forms.BooleanField(label=gettext_lazy("Recuperar el fondo predeterminado"), required=False)
 
     class Meta:
         model = QSLCard
-        fields = ['image', 'reset', 'horizontal', 'vertical', 'include_duplicates', 'enabled']
+        fields = ['front', 'reset_front', 'image', 'reset', 'horizontal', 'vertical', 'include_duplicates', 'enabled']
         widgets = {key: forms.NumberInput(attrs={'type': 'range', 'min': 0, 'max': 100})
                    for key in ('horizontal', 'vertical')}
 
     def clean_image(self):
-        file = self.cleaned_data['image']
+        return self.prepare(self.cleaned_data['image'])
+
+    def clean_front(self):
+        return self.prepare(self.cleaned_data['front'])
+
+    @staticmethod
+    def prepare(file):
         if not file:
             return None
         raw = file.read(MAX_IMAGE_BYTES + 1)
@@ -54,12 +62,13 @@ class Design(forms.ModelForm):
         for key in ('horizontal', 'vertical'):
             if not 0 <= data.get(key, 0) <= 100:
                 self.add_error(key, '0–100')
-        if data.get('reset') and data.get('image'):
-            self.add_error('image', _('Elige una imagen o recupera el fondo predeterminado.'))
-        elif data.get('reset'):
-            self.instance.artwork = b''
-        elif data.get('image'):
-            self.instance.artwork = data['image']
+        for upload, reset, attr in [('front', 'reset_front', 'front_artwork'), ('image', 'reset', 'artwork')]:
+            if data.get(reset) and data.get(upload):
+                self.add_error(upload, _('Elige una imagen o recupera el fondo predeterminado.'))
+            elif data.get(reset):
+                setattr(self.instance, attr, b'')
+            elif data.get(upload):
+                setattr(self.instance, attr, data[upload])
         return data
 
 
@@ -69,32 +78,40 @@ class Lookup(forms.Form):
                           widget=forms.DateInput(format='%Y-%m-%d', attrs={'type': 'date'}))
 
 
-def draw_card(card, call, rows, number, pages, fmt='JPEG', background=False):
+def label(draw, x, y, value, size, width, color='white'):
+    font = ImageFont.load_default(size=size)
+    while draw.textlength(value, font=font) > width and size > 12:
+        size -= 2
+        font = ImageFont.load_default(size=size)
+    draw.text((x, y), value, font=font, fill=color, anchor='lm')
+
+def background(award, artwork):
     canvas = Image.new('RGB', SIZE, '#0b2037')
-    if card.artwork:
-        with Image.open(BytesIO(card.artwork)) as src:
+    if artwork:
+        with Image.open(BytesIO(artwork)) as src:
             fitted = ImageOps.contain(src, SIZE)
             canvas.paste(fitted, ((SIZE[0]-fitted.width)//2, (SIZE[1]-fitted.height)//2))
     draw = ImageDraw.Draw(canvas, 'RGBA')
 
-    def label(x, y, value, size, width, color='white'):
-        font = ImageFont.load_default(size=size)
-        while draw.textlength(value, font=font) > width and size > 12:
-            size -= 2
-            font = ImageFont.load_default(size=size)
-        draw.text((x, y), value, font=font, fill=color, anchor='lm')
-
-    if not card.artwork:
+    if not artwork:
         for radius in range(90, 1800, 75):
             draw.ellipse((1370-radius, 310-radius, 1370+radius, 310+radius),
                          outline=(75, 186, 233, 85), width=3)
         draw.ellipse((1350, 290, 1390, 330), fill='#ffb350')
-        label(95, 125, 'AMATEUR RADIO   /   QSL', 34, 960, '#6dd9ef')
-        label(85, 305, card.award.name, 176, 1160)
-        label(95, 470, 'SPECIAL EVENT STATION', 35, 980, '#ffb350')
+        label(draw, 95, 125, 'AMATEUR RADIO   /   QSL', 34, 960, '#6dd9ef')
+        label(draw, 85, 305, award.name, 176, 1160)
+        label(draw, 95, 470, 'SPECIAL EVENT STATION', 35, 980, '#ffb350')
 
-    if background:
-        return canvas
+    return canvas
+
+
+def draw_card(card, call, rows, number, pages, fmt='JPEG'):
+    out = BytesIO()
+    if fmt == 'FRONT':
+        background(card.award, card.front_artwork).save(out, 'JPEG', quality=94, dpi=(300, 300))
+        return out.getvalue()
+    canvas = background(card.award, card.artwork)
+    draw = ImageDraw.Draw(canvas, 'RGBA')
     if card.layout:
         layout = defaults(card)
         for key in SIZES:
@@ -107,22 +124,25 @@ def draw_card(card, call, rows, number, pages, fmt='JPEG', background=False):
         x, y = round(200*card.horizontal/100), round(600*card.vertical/100)
         draw.rounded_rectangle((x, y, x+1449, y+449), radius=25, fill=(5, 16, 31, 235))
         draw.rounded_rectangle((x+38, y+31, x+46, y+101), radius=4, fill='#ffb350')
-        label(x+70, y+66, 'QSL TO', 32, 150, '#6dd9ef')
-        label(x+245, y+66, call, 62, 1000)
+        label(draw, x+70, y+66, 'QSL TO', 32, 150, '#6dd9ef')
+        label(draw, x+245, y+66, call, 62, 1000)
         if pages > 1:
-            label(x+1280, y+66, f'{number} / {pages}', 26, 140)
+            label(draw, x+1280, y+66, f'{number} / {pages}', 26, 140)
         columns = [55, 360, 610, 840, 1070, 1260]
         for offset, title in zip(columns, ('DATE', 'UTC', 'BAND', 'MODE', 'RST TX', 'RST RX')):
-            label(x+offset, y+150, title, 26, 165, '#ffb350')
+            label(draw, x+offset, y+150, title, 26, 165, '#ffb350')
         for index, row in enumerate(rows):
             top = y+180+index*63
             draw.line((x+47, top, x+1400, top), fill='#37506b', width=2)
             values = (row.qso_date.isoformat(), row.time_on.strftime('%H:%M:%S'),
                       row.band, row.mode, row.rst_sent or '-', row.rst_rcvd or '-')
             for offset, end, value in zip(columns, columns[1:]+[1420], values):
-                label(x+offset, top+31, value, 35, end-offset-12)
-    out = BytesIO()
-    canvas.save(out, fmt, quality=94, resolution=300, dpi=(300, 300))
+                label(draw, x+offset, top+31, value, 35, end-offset-12)
+    if fmt == 'PDF':
+        front = background(card.award, card.front_artwork)
+        front.save(out, 'PDF', save_all=True, append_images=[canvas], quality=94, resolution=300)
+    else:
+        canvas.save(out, 'JPEG', quality=94, dpi=(300, 300))
     return out.getvalue()
 
 
@@ -146,32 +166,34 @@ def design(request, pk):
         if editing:
             card.layout = layout.cleaned_data
         if action == 'save':
-            card.save(update_fields=['enabled', 'artwork', 'include_duplicates', 'horizontal', 'vertical', 'layout']
+            card.save(update_fields=['enabled', 'front_artwork', 'artwork', 'include_duplicates', 'horizontal', 'vertical', 'layout']
                       if card.pk else None)
             messages.success(request, _('QSL guardada.'))
             return redirect('qsl-design', pk=pk)
     sample = [SimpleNamespace(qso_date=date(2026, 1, 1), time_on=time(12+i, 30),
                               band=band, mode=mode, rst_sent=rst, rst_rcvd=rst)
               for i, (band, mode, rst) in enumerate([('20m', 'SSB', '59'), ('40m', 'CW', '599')])]
-    if action == 'preview' and form.is_valid() and (not editing or layout.is_valid()):
+    if action in ('preview', 'preview_pdf') and form.is_valid() and (not editing or layout.is_valid()):
+        if action == 'preview_pdf':
+            return HttpResponse(draw_card(card, 'EA1TEST', sample, 1, 1, 'PDF'), content_type='application/pdf')
         return HttpResponse(draw_card(card, 'EA1TEST', sample, 1, 1), content_type='image/jpeg')
     style = layout.cleaned_data if editing and layout.is_valid() else defaults(card)
     layers = {key: data_uri(paint(style, key, 'EA1TEST', sample, 1, 1)) for key in SIZES}
     if action == 'layers':
         return JsonResponse(layers)
-    background = data_uri(draw_card(card, '', [], 1, 1, background=True), 'JPEG')
-    card.artwork = b''
-    plain = data_uri(draw_card(card, '', [], 1, 1, background=True), 'JPEG')
+    plain = data_uri(background(award, None), 'JPEG')
+    front = data_uri(background(award, card.front_artwork), 'JPEG') if card.front_artwork else plain
+    back = data_uri(background(award, card.artwork), 'JPEG') if card.artwork else plain
     return render(request, 'coordination/qsl_design.html', dict(
         award=award, form=form, card=card, link=link, layout=layout, layers=layers,
-        background=background, plain=plain, tab='manage'))
+        front=front, background=back, plain=plain, tab='manage'))
 
 
 
 @never_cache
 @require_http_methods(['GET', 'POST'])
 def public(request, token):
-    card = get_object_or_404(QSLCard.objects.select_related('award').defer('artwork'),
+    card = get_object_or_404(QSLCard.objects.select_related('award').defer('artwork', 'front_artwork'),
                              token=token, enabled=True)
     form = Lookup(request.POST if request.method == 'POST' else None)
     page = None
@@ -192,11 +214,11 @@ def public(request, token):
             rows = rows.exclude(pk__in=duplicates.values('pk'))
         page = Paginator(rows.order_by('time_on', 'pk'), PER_CARD).get_page(request.POST.get('page'))
         fmt = request.POST.get('format')
-        if page and fmt in ('JPEG', 'PDF'):
+        if page and fmt in ('JPEG', 'FRONT', 'PDF'):
             data = draw_card(card, call, page, page.number, page.paginator.num_pages, fmt)
             QSLCard.objects.filter(pk=card.pk).update(downloads=F('downloads')+1)
             response = HttpResponse(data, content_type='application/pdf' if fmt == 'PDF' else 'image/jpeg')
-            ext = 'pdf' if fmt == 'PDF' else 'jpg'
+            ext = {'PDF': 'pdf', 'FRONT': 'front.jpg', 'JPEG': 'back.jpg'}[fmt]
             response['Content-Disposition'] = f'attachment; filename="QSL-{call.replace("/", "-")}-{page.number}.{ext}"'
             return response
     return render(request, 'coordination/qsl_public.html', dict(

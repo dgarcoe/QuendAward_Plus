@@ -4,10 +4,18 @@
 <script defer src="{% static 'qsl.js' %}"></script>
 <a href="{% url 'manage-award' award.pk %}">← {{ award.name }}</a>
 <h2>{% translate "Diseñar y publicar QSL" %} · {{ card.downloads }} {% translate "Descargas" %}</h2>
-{% if link %}<div class="notice info"><a href="{{ link }}" style="overflow-wrap:anywhere">{{ link }}</a></div>{% endif %}
+{% if link %}<div class="notice info">{% translate "Enlace público" %} · <a href="{{ link }}" style="overflow-wrap:anywhere">{{ link }}</a></div>{% endif %}
 <form method="post" enctype="multipart/form-data" id="designer">{% csrf_token %}
 <input type="hidden" name="editor" value="1">{{ form.horizontal.as_hidden }}{{ form.vertical.as_hidden }}
 {{ form.non_field_errors }}{{ layout.non_field_errors }}
+<details class="outlined" {% if form.front.errors or not card.pk %}open{% endif %}>
+<summary>{% translate "Anverso" %}</summary>
+<p><label>{{ form.front.label }} {{ form.front }}</label>{{ form.front.errors }}</p>
+<p class="muted">{% translate "Fondo horizontal de 1650 × 1050 px recomendado. JPG, PNG o GIF hasta 5 MB. Se conserva la imagen completa." %}</p>
+<p><label>{{ form.reset_front }} {{ form.reset_front.label }}</label></p>
+<img id="qa-front" style="display:block;width:min(100%,825px);aspect-ratio:11/7;object-fit:contain;background:#0b2037" src="{{ front }}" data-default="{{ plain }}" alt="{% translate 'Anverso' %}">
+</details>
+<h3>{% translate "Reverso" %} · QSOs</h3>
 <div class="qa-editor">
 <div class="qa-preview">
 <div id="qa-stage">
@@ -29,7 +37,7 @@
 <p><label>{{ form.enabled }} {{ form.enabled.label }}</label></p>
 <p class="muted small">{% translate "Al publicar, cualquiera con el enlace, el indicativo y la fecha UTC podrá descargar la tarjeta, incluso después de finalizar la actividad." %}</p>
 <div class="action-row">
-<button type="submit" class="secondary" name="action" value="preview" formtarget="_blank">{% translate "Vista previa" %} ↗</button>
+<button type="submit" class="secondary" name="action" value="preview_pdf" formtarget="_blank">{% translate "Vista previa" %} · PDF ↗</button>
 <button type="submit" name="action" value="save">{% translate "Guardar" %}</button>
 </div></div></div></form>
 {% endblock %}

@@ -15,8 +15,9 @@
 </table></div>
 <form method="post" class="action-row">{% csrf_token %}
 {{ form.call.as_hidden }}{{ form.day.as_hidden }}
-<button name="format" value="JPEG">QSL · JPG</button>
-<button name="format" value="PDF">QSL · PDF</button>
+<button name="format" value="FRONT">{% translate "Anverso" %} · JPG</button>
+<button name="format" value="JPEG">{% translate "Reverso" %} · JPG</button>
+<button name="format" value="PDF">QSL · PDF ({% translate "Ambas caras" %})</button>
 <input type="hidden" name="page" value="{{ page.number }}">
 {% if page.has_previous %}<button class="secondary" name="page" value="{{ page.previous_page_number }}">←</button>{% endif %}
 <span>{{ page.number }} / {{ page.paginator.num_pages }}</span>

@@ -2,10 +2,10 @@
   const form = document.querySelector('#designer');
   const stage = document.querySelector('#qa-stage');
   const art = document.querySelector('#qa-art');
-  const original = art.src;
+
   const fields = form.elements;
   const layers = [...stage.querySelectorAll('.qa-layer')];
-  let fileUrl, pending, timer;
+  let pending, timer;
 
   function place(layer) {
     const key = layer.dataset.key;
@@ -42,6 +42,7 @@
     pending = new AbortController();
     const data = new FormData(form);
     data.delete('image');
+    data.delete('front');
     data.set('action', 'layers');
     try {
       const result = await fetch(window.location.href, {method:'POST', body:data, signal:pending.signal});
@@ -54,17 +55,23 @@
     }
   }
 
+  function bindArtwork(image, input, reset) {
+    const original = image.src;
+    let url;
+    function refreshImage() {
+      if (url) URL.revokeObjectURL(url);
+      const file = input.files[0];
+      url = file && URL.createObjectURL(file);
+      image.src = reset.checked ? image.dataset.default : url || original;
+    }
+    input.addEventListener('change', () => { reset.checked = false; refreshImage(); });
+    reset.addEventListener('change', () => { if (reset.checked) input.value = ''; refreshImage(); });
+  }
+  bindArtwork(art, fields.image, fields.namedItem('reset'));
+  bindArtwork(document.querySelector('#qa-front'), fields.front, fields.reset_front);
+
   form.addEventListener('input', e => {
     const field = e.target;
-    if (field === fields.image || field === fields.reset) {
-      if (field === fields.image) fields.reset.checked = false;
-      if (fields.reset.checked) fields.image.value = '';
-      if (fileUrl) URL.revokeObjectURL(fileUrl);
-      const file = fields.image.files[0];
-      fileUrl = file && URL.createObjectURL(file);
-      art.src = fields.reset.checked ? art.dataset.default : fileUrl || original;
-      return;
-    }
     if (!field.closest('.qa-fields')) return;
     layers.forEach(place);
     if (/_[xy]$/.test(field.name)) return;

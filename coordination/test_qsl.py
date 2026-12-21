@@ -104,3 +104,36 @@ class QSLTests(TestCase):
         for bad in [dict(table_y=711), dict(note_color='blue'), dict(note_font='../a')]:
             response = self.client.post(self.url, dict(data, **bad))
             self.assertTrue(response.context['layout'].errors)
+
+    def test_two_sided_card(self):
+        self.award.managers.add(self.user)
+        self.client.force_login(self.user)
+        self.add()
+
+        def upload(color):
+            buf = BytesIO()
+            Image.new('RGB', (110, 70), color).save(buf, 'PNG')
+            return SimpleUploadedFile('card.png', buf.getvalue())
+
+        preview = self.client.post(self.url, dict(self.data, action='preview_pdf', front=upload('red')))
+        self.assertIn(b'/Count 2', preview.content)
+        self.card.refresh_from_db()
+        self.assertFalse(self.card.front_artwork)
+        self.assertFalse(self.card.enabled)
+        self.assertEqual(self.client.post(self.url, dict(self.data, front=upload('red'),
+                                                        image=upload('blue'))).status_code, 302)
+        self.client.logout()
+        pdf = self.client.post(self.link, dict(self.query, format='PDF'))
+        self.assertIn(b'/Count 2', pdf.content)
+        for fmt, channel in [('FRONT', 0), ('JPEG', 2)]:
+            jpg = self.client.post(self.link, dict(self.query, format=fmt))
+            with Image.open(BytesIO(jpg.content)) as face:
+                self.assertGreater(face.getpixel((0, 0))[channel], 245)
+        missing = self.client.post(self.link, dict(self.query, call='EA1NONE', format='FRONT'))
+        self.assertNotIn('Content-Disposition', missing)
+        self.client.force_login(self.user)
+        self.client.post(self.url, dict(self.data, reset_front='on'))
+        self.card.refresh_from_db()
+        self.assertFalse(self.card.front_artwork)
+        self.assertTrue(self.card.artwork)
+        self.assertContains(self.client.get(self.url), self.link)

@@ -1,8 +1,18 @@
 # Tarjetas QSL electrónicas
 
+## Anverso y reverso
+
+Ejecuta `./deploy.sh update` para aplicar la migración 0025. Las tarjetas existentes conservan el diseño como reverso, el enlace y su estado de publicación. Reciben un anverso predeterminado con el indicativo especial. Para cambiarlo, abre **Anverso** y sube la ilustración completa. No se superponen datos de contactos a esa imagen. Puedes restaurar cualquiera de las caras por separado.
+
+La vista previa y la descarga en PDF incluyen dos páginas, primero el anverso y después el reverso con hasta cuatro contactos. También se ofrece cada cara como JPG independiente. Si hay más contactos, selecciona el siguiente grupo y descarga otra tarjeta.
+
+La ruta pública es `/qsl/<UUID>/` dentro del prefijo de la aplicación. Por ejemplo, con el prefijo `/quendaward` será `/quendaward/qsl/<UUID>/`. Copia el enlace que aparece en el editor al publicar. Cada actividad tiene su propio UUID.
+
+## Diseño del reverso
+
 El indicativo del corresponsal aparece una vez en la cabecera QSL TO de cada tarjeta. Incluye el indicativo especial en tu imagen de fondo personalizada. El diseño predeterminado ya lo incorpora.
 
-Tras actualizar la imagen de Plus, aplica la migración 0023 con `python manage.py migrate` dentro del servicio web. Cada actividad empieza con la publicación desactivada.
+Cada actividad empieza con la publicación desactivada.
 
 En **Gestionar indicativos especiales**, selecciona un indicativo guardado y pulsa **Diseñar y publicar QSL**. Pueden hacerlo sus gestores y los coordinadores globales. La plantilla se guarda en PostgreSQL, separada de la imagen del indicativo.
 

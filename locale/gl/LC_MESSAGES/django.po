@@ -1313,3 +1313,24 @@ msgstr "Authentik rexeitou o novo contrasinal. Proba con outro."
 
 msgid "No se pudo confirmar el cambio en Authentik. Comprueba el acceso antes de reintentar."
 msgstr "Non se puido confirmar o cambio en Authentik. Comproba o acceso antes de tentalo de novo."
+
+msgid "Imagen del anverso"
+msgstr "Imaxe do anverso"
+
+msgid "Recuperar el anverso predeterminado"
+msgstr "Recuperar o anverso predeterminado"
+
+msgid "Fondo del reverso"
+msgstr "Fondo do reverso"
+
+msgid "Enlace público"
+msgstr "Ligazón pública"
+
+msgid "Anverso"
+msgstr "Anverso"
+
+msgid "Reverso"
+msgstr "Reverso"
+
+msgid "Ambas caras"
+msgstr "Ambas as caras"
