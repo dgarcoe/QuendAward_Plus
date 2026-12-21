@@ -4,6 +4,30 @@
 
 Los comandos se ejecutan desde la raíz del repositorio. Usa las instrucciones de importación únicamente para una copia de la versión Streamlit. Para actualizar Plus, aplica las migraciones de Django.
 
+## Despliegue con deploy.sh
+
+Usa Bash, Git y Docker Compose v2 con soporte para --wait y varios --env-file. El script se ejecuta desde la raíz del proyecto y conserva el proyecto Compose. Authentik se administra por separado. Los comandos manuales del resto de la guía son una alternativa.
+
+Ajusta estas opciones en el fichero .env principal. Usa valores literales, sin referencias a otras variables.
+
+- DEPLOY_PROXY=1 incorpora compose.proxy.yaml para la red externa ea1rfi-network. Actívalo antes de actualizar si ya usas esa red.
+- DEPLOY_NGINX_CONTAINER=nginx valida y recarga ese contenedor al terminar start o update. Déjalo vacío si gestionas Nginx por separado.
+- DEPLOY_LDAP=1 incorpora compose.ldap.yaml y deploy/.env. También se activa automáticamente si LDAP_ISSUER tiene valor. Sigue la [guía LDAP](ldap.md) para el certificado y el token.
+- DEPLOY_TELEGRAM=1 activa el perfil del bot. Configura TELEGRAM_BOT_TOKEN y TELEGRAM_BOT_USERNAME. Antes de desactivar un servicio opcional, detenlo con `./deploy.sh compose stop telegram-bot` o `./deploy.sh compose stop ldap` según corresponda.
+
+| Comando | Acción |
+| --- | --- |
+| `./deploy.sh start` | Valida Compose, construye las imágenes de la aplicación, espera a PostgreSQL, migra y levanta los servicios habilitados. |
+| `./deploy.sh update` | Ejecuta git pull --ff-only sobre la rama actual y luego start con el script actualizado. Haz una copia antes. |
+| `./deploy.sh stop` | Detiene los servicios sin borrar volúmenes. |
+| `./deploy.sh restart` | Reinicia los contenedores existentes. Para aplicar cambios del .env usa start. |
+| `./deploy.sh status` | Lista también los contenedores detenidos. |
+| `./deploy.sh logs web` | Sigue los registros desde las últimas 100 líneas. Omite web para ver todos. |
+| `./deploy.sh backup` | Guarda solo PostgreSQL de Plus en ~/quendaward-backups con permisos 600. Requiere db en marcha. |
+| `./deploy.sh compose ps` | Pasa cualquier comando a Compose con la configuración seleccionada. |
+
+Guarda las copias fuera del servidor y conserva los secretos y certificados por separado. Prueba un archivo de confianza con `sh deploy/restore-rehearsal.sh RUTA.dump`. Si falla una migración, el script se detiene sin revertir el código ni las migraciones anteriores.
+
 ## Arranque local
 
 Python 3.12. En Linux/macOS:

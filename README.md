@@ -49,14 +49,14 @@ cd QuendAward_Plus
 cp .env.example .env
 ```
 
-Edit `.env` using the settings below. For a containerized Nginx on the existing `ea1rfi-network`, use the [proxy override](compose.proxy.yaml) with every Compose command as described in the [deployment guide](docs/operacion.md).
+Edit `.env` using the settings below. For an external Nginx container on `ea1rfi-network`, set `DEPLOY_PROXY=1` and optionally `DEPLOY_NGINX_CONTAINER=nginx`. See the [deployment guide](docs/operacion.md) for LDAP, Telegram and backups. Use Bash and Docker Compose v2 with `--wait` support.
 
 ```sh
-docker compose build web qso-worker
-docker compose up -d db
-docker compose run --rm web python manage.py migrate
-docker compose run --rm web python manage.py createsuperuser
-docker compose up -d web chat-broker qso-worker
+./deploy.sh start
+./deploy.sh compose run --rm web python manage.py createsuperuser
+./deploy.sh status
+# Subsequent upgrades
+./deploy.sh update
 ```
 
 With Nginx on the host, forward requests to `http://127.0.0.1:8001`. Open your public HTTPS URL and sign in with the superuser you created. For development without Docker, follow the [Python and SQLite setup](docs/operacion.md#arranque-local).
@@ -88,10 +88,10 @@ Configure the node in **Administration → DX Cluster**. Set `DX_CLUSTER_PASSWOR
 
 ## 🤖 Telegram bot
 
-Create a bot with BotFather, set `TELEGRAM_BOT_TOKEN` and `TELEGRAM_BOT_USERNAME` without the leading `@`, then start one bot instance.
+Create a bot with BotFather, set `TELEGRAM_BOT_TOKEN` and `TELEGRAM_BOT_USERNAME` without the leading `@`, set `DEPLOY_TELEGRAM=1`, then start one bot instance.
 
 ```sh
-docker compose --profile telegram up -d --build telegram-bot
+./deploy.sh start
 ```
 
 Link your account under **Settings → Telegram**. Try `/blocks`, `/myblocks`, `/block 20m SSB` or `/unblock`. Use a separate bot if the Streamlit version is still running.
