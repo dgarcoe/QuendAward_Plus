@@ -1286,3 +1286,18 @@ msgstr "Drag each block or adjust its coordinates."
 
 msgid "No se pudo actualizar la vista previa."
 msgstr "Could not update the preview."
+
+msgid "El cambio afecta a todos los servicios que usan esta cuenta de Authentik."
+msgstr "This change affects all services using this Authentik account."
+
+msgid "Demasiados intentos. Espera cinco minutos."
+msgstr "Too many attempts. Wait five minutes."
+
+msgid "No se pudo validar la contraseña actual."
+msgstr "Could not verify the current password."
+
+msgid "Authentik ha rechazado la contraseña nueva. Prueba con otra."
+msgstr "Authentik rejected the new password. Try a different one."
+
+msgid "No se pudo confirmar el cambio en Authentik. Comprueba el acceso antes de reintentar."
+msgstr "Could not confirm the change in Authentik. Check your login before trying again."

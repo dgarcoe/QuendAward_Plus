@@ -79,3 +79,9 @@ return {
 El uid de LDAP son 64 dígitos hexadecimales. No mezcles ambos mapeos. Si ya hay vínculos OIDC, pausa la sincronización anterior, verifica cada titular y actualiza su External identity en el admin técnico al LDAP_ISSUER y uid correctos antes de resincronizar con un proveedor SCIM nuevo. No se unen cuentas solo por el indicativo. Revisa los conflictos 409 antes de proseguir.
 
 Comprueba la aparición de EA1TEST en el admin, entra desde una ventana privada, prueba una contraseña incorrecta y retira el usuario del grupo. Tras la baja SCIM, la siguiente petición debe perder acceso. Revisa las tareas SCIM y qa_compose logs web ldap si falla. La configuración de Wagtail es independiente y queda pendiente.
+
+## Cambio de contraseña
+
+En Configuración, los operadores sincronizados pueden cambiar la contraseña compartida. El servidor web debe poder acceder por HTTPS a la URL de LDAP_ISSUER, incluido el prefijo de Authentik. No hace falta un token administrativo. QuendAward usa una sesión temporal con los flujos default-authentication-flow y default-password-change, verifica el UID de SCIM y solicita el cierre con default-invalidation-flow. Los desafíos interactivos adicionales (por ejemplo MFA) requieren completar el cambio directamente en Authentik. Mantén las políticas de autenticación activas.
+
+Prueba con EA1TEST. Abre otra sesión de QuendAward en una ventana privada, cambia la contraseña en la primera, comprueba que la segunda pierde acceso al recargar y entra de nuevo con la contraseña nueva. Si hay un error de comunicación durante el envío, comprueba primero si la nueva ya funciona.

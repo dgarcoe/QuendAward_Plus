@@ -1,3 +1,4 @@
+from django.views.decorators.debug import sensitive_post_parameters
 from django.utils.translation import gettext as tr
 from django.contrib import messages
 from django.contrib.auth import logout
@@ -425,22 +426,34 @@ def logout_view(request):
 
 @login_required
 @never_cache
+@sensitive_post_parameters()
 def settings_view(request):
     from django.contrib.auth.forms import PasswordChangeForm
     from django.contrib.auth import update_session_auth_hash
     from django.conf import settings
-    if (settings.LDAP_ISSUER or settings.OIDC_ISSUER) and request.method == "POST":
-        raise PermissionDenied
-    form = PasswordChangeForm(request.user, request.POST if request.method == 'POST' else None)
-    if request.method == 'POST' and form.is_valid():
-        user = form.save()
-        update_session_auth_hash(request, user)
-        messages.success(request, 'Contraseña actualizada.')
-        return redirect('settings')
-    from django.conf import settings
+    from .passwords import DirectoryPasswordForm
+    data = request.POST if request.method == 'POST' else None
+    form = None
+    if settings.LDAP_ISSUER:
+        if request.user.authentik_managed and not request.user.is_staff and not request.user.is_superuser:
+            form = DirectoryPasswordForm(request.user, data)
+    elif not settings.OIDC_ISSUER:
+        form = PasswordChangeForm(request.user, data)
+    if data is not None:
+        if form is None:
+            raise PermissionDenied
+        if form.is_valid():
+            try:
+                user = form.save()
+            except ValidationError as error:
+                form.add_error(None, error)
+            else:
+                update_session_auth_hash(request, user)
+                messages.success(request, tr('Contraseña actualizada.'))
+                return redirect('settings')
     from .models import TelegramAccount
     return render(request, 'coordination/settings.html', {
-        'tab': 'settings', 'form': None if (settings.LDAP_ISSUER or settings.OIDC_ISSUER) else form, 'telegram_enabled': bool(settings.TELEGRAM_BOT_TOKEN),
+        'tab': 'settings', 'form': form, 'directory': bool(settings.LDAP_ISSUER), 'telegram_enabled': bool(settings.TELEGRAM_BOT_TOKEN),
         'telegram': TelegramAccount.objects.filter(operator=request.user).first(),
         'telegram_awards': visible_awards(request.user),
     })

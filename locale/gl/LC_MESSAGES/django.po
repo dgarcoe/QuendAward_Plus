@@ -1298,3 +1298,18 @@ msgstr "Arrastra cada bloque ou axusta as súas coordenadas."
 
 msgid "No se pudo actualizar la vista previa."
 msgstr "Non se puido actualizar a vista previa."
+
+msgid "El cambio afecta a todos los servicios que usan esta cuenta de Authentik."
+msgstr "O cambio afecta a todos os servizos que usan esta conta de Authentik."
+
+msgid "Demasiados intentos. Espera cinco minutos."
+msgstr "Demasiados intentos. Agarda cinco minutos."
+
+msgid "No se pudo validar la contraseña actual."
+msgstr "Non se puido validar o contrasinal actual."
+
+msgid "Authentik ha rechazado la contraseña nueva. Prueba con otra."
+msgstr "Authentik rexeitou o novo contrasinal. Proba con outro."
+
+msgid "No se pudo confirmar el cambio en Authentik. Comprueba el acceso antes de reintentar."
+msgstr "Non se puido confirmar o cambio en Authentik. Comproba o acceso antes de tentalo de novo."
