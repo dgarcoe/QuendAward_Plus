@@ -165,3 +165,19 @@ class QSLTests(TestCase):
         Award.objects.create(name=self.award.name.lower())
         self.assertEqual(self.client.get(self.link).status_code, 404)
         self.assertContains(self.client.get(self.url), reverse('qsl-public', args=[self.card.token]))
+
+    def test_public_page_is_independent_of_operator_session(self):
+        self.publish()
+        self.add()
+        self.user.is_coordinator = True
+        self.user.save()
+        self.client.force_login(self.user)
+        for link in (self.link, reverse('qsl-public', args=[self.card.token])):
+            for response in (self.client.get(link), self.client.post(link, self.query)):
+                self.assertContains(response, 'QSL · EG40RKV')
+                self.assertContains(response, 'language-picker')
+                for private in (self.user.username, 'class="welcome"', 'class="tabs"',
+                                'data-notifications-url', 'chat.js', reverse('control')):
+                    self.assertNotContains(response, private)
+        self.assertEqual(self.client.session['_auth_user_id'], str(self.user.pk))
+        self.assertContains(self.client.get(self.url), self.user.username)

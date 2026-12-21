@@ -1,7 +1,30 @@
-{% extends "base.html" %}{% load i18n %}
-{% block content %}
+{% load i18n static %}<!doctype html>
+{% get_current_language as current_language %}
+<html lang="{{ current_language }}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>QSL · {{ award.name }}</title>
+<link rel="stylesheet" href="{% static 'app.css' %}">
+<script src="{% static 'app.js' %}" defer></script>
+</head>
+<body>
+<main class="app-shell">
+<form class="language-picker" method="post" action="{% url 'choose-language' %}">
+{% csrf_token %}
+<input type="hidden" name="next" value="{{ request.get_full_path }}">
+{% get_available_languages as languages %}
+<label>{% translate "Idioma" %}
+<select name="language">
+{% for code, name in languages %}
+<option value="{{ code }}" {% if code == current_language %}selected{% endif %}>{{ name }}</option>
+{% endfor %}
+</select></label>
+<noscript><button class="secondary">{% translate "Aplicar" %}</button></noscript>
+</form>
 <section style="max-width:760px;margin:2rem auto">
-<h2>QSL · {{ award.name }}</h2>
+<h1>QSL · {{ award.name }}</h1>
 <p>{% translate "Introduce el indicativo que usaste y la fecha UTC del contacto." %}</p>
 <form class="account-form outlined" method="post">{% csrf_token %}
 {{ form.as_p }}
@@ -25,4 +48,7 @@
 </form>
 {% elif searched %}<p class="notice info">{% translate "No hay contactos disponibles para esa combinación. Comprueba el indicativo y la fecha UTC." %}</p>{% endif %}
 </section>
-{% endblock %}
+</main>
+<footer>QuendAward Plus</footer>
+</body>
+</html>
