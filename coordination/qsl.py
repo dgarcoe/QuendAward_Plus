@@ -95,9 +95,10 @@ def draw_card(card, call, rows, number, pages, fmt='JPEG'):
     x, y = round(200*card.horizontal/100), round(600*card.vertical/100)
     draw.rounded_rectangle((x, y, x+1449, y+449), radius=25, fill=(5, 16, 31, 235))
     draw.rounded_rectangle((x+38, y+31, x+46, y+101), radius=4, fill='#ffb350')
-    label(x+70, y+66, card.award.name, 59, 490)
-    label(x+580, y+66, 'QSL  /  ' + call, 50, 655, '#6dd9ef')
-    label(x+1280, y+66, f'{number} / {pages}', 26, 140)
+    label(x+70, y+66, 'QSL TO', 32, 150, '#6dd9ef')
+    label(x+245, y+66, call, 62, 1000)
+    if pages > 1:
+        label(x+1280, y+66, f'{number} / {pages}', 26, 140)
     columns = [55, 360, 610, 840, 1070, 1260]
     for offset, title in zip(columns, ('DATE', 'UTC', 'BAND', 'MODE', 'RST TX', 'RST RX')):
         label(x+offset, y+150, title, 26, 165, '#ffb350')

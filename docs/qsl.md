@@ -1,5 +1,7 @@
 # Tarjetas QSL electrónicas
 
+El indicativo del corresponsal aparece una vez en la cabecera QSL TO de cada tarjeta. Incluye el indicativo especial en tu imagen de fondo personalizada. El diseño predeterminado ya lo incorpora.
+
 Tras actualizar la imagen de Plus, aplica la migración 0023 con `python manage.py migrate` dentro del servicio web. Cada actividad empieza con la publicación desactivada.
 
 En **Gestionar indicativos especiales**, selecciona un indicativo guardado y pulsa **Diseñar y publicar QSL**. Pueden hacerlo sus gestores y los coordinadores globales. La plantilla se guarda en PostgreSQL, separada de la imagen del indicativo.
