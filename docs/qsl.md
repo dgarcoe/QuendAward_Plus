@@ -6,7 +6,9 @@ Ejecuta `./deploy.sh update` para aplicar la migración 0025. Las tarjetas exist
 
 La vista previa y la descarga en PDF incluyen dos páginas, primero el anverso y después el reverso con hasta cuatro contactos. También se ofrece cada cara como JPG independiente. Si hay más contactos, selecciona el siguiente grupo y descarga otra tarjeta.
 
-La ruta pública es `/qsl/<UUID>/` dentro del prefijo de la aplicación. Por ejemplo, con el prefijo `/quendaward` será `/quendaward/qsl/<UUID>/`. Copia el enlace que aparece en el editor al publicar. Cada actividad tiene su propio UUID.
+El editor muestra la URL pública por indicativo, por ejemplo `https://ea1rfi.es/quendaward/qsl/EG40RKV/`. Admite minúsculas y sufijos como `/P`. Los enlaces anteriores con UUID siguen funcionando. Desactivar la publicación deshabilita ambos accesos.
+
+El enlace por indicativo es predecible y corresponde a la actividad que tenga ese nombre en cada momento. Si cambias el nombre, copia el nuevo enlace antes de difundirlo. Si el nombre contiene espacios o caracteres incompatibles, parece un UUID o coincide con otra actividad al ignorar mayúsculas, el editor usa el UUID para evitar confusiones.
 
 ## Diseño del reverso
 

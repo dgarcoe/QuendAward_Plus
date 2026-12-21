@@ -8,6 +8,7 @@ from coordination import backups, languages, oidc, telegram
 urlpatterns = [
     path("manage/<int:pk>/qsl/", qsl.design, name="qsl-design"),
     path("qsl/<uuid:token>/", qsl.public, name="qsl-public"),
+    path("qsl/<path:callsign>/", qsl.public, name="qsl-callsign"),
     path("scim/v2/Users", scim.users),
     path("scim/v2/Users/<int:pk>", scim.users),
     path("accounts/oidc/login/", oidc.start, name="oidc-start"),

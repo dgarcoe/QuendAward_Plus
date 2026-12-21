@@ -16,7 +16,7 @@ class QSLTests(TestCase):
         self.user = Operator.objects.create_user(username='EA1ADMIN')
         self.url = reverse('qsl-design', args=[self.award.pk])
         self.card = QSLCard.objects.create(award=self.award)
-        self.link = reverse('qsl-public', args=[self.card.token])
+        self.link = reverse('qsl-callsign', args=[self.award.name])
         self.query = dict(call='ea1abc/p', day='2026-12-01')
         self.data = dict(horizontal=10, vertical=50, enabled='on', action='save')
 
@@ -137,3 +137,31 @@ class QSLTests(TestCase):
         self.assertFalse(self.card.front_artwork)
         self.assertTrue(self.card.artwork)
         self.assertContains(self.client.get(self.url), self.link)
+
+    def test_public_aliases(self):
+        old = reverse('qsl-public', args=[self.card.token])
+        self.assertEqual(self.link, '/qsl/EG40RKV/')
+        self.assertEqual(self.client.get(self.link).status_code, 404)
+        self.publish()
+        self.add()
+        for url in (old, self.link, self.link.lower()):
+            self.assertContains(self.client.get(url), 'EG40RKV')
+            response = self.client.post(url, dict(self.query, format='PDF'))
+            self.assertTrue(response.content.startswith(b'%PDF'))
+        self.award.name = 'Eg40rkv/P'
+        self.award.save()
+        self.assertEqual(self.client.get(self.link).status_code, 404)
+        self.assertEqual(self.client.get(old).status_code, 200)
+        self.assertEqual(self.client.get('/qsl/EG40RKV/P/').status_code, 200)
+        self.card.enabled = False
+        self.card.save()
+        for url in (old, '/qsl/EG40RKV/P/'):
+            self.assertEqual(self.client.post(url, self.query).status_code, 404)
+
+    def test_ambiguous_names_use_uuid(self):
+        self.publish()
+        self.award.managers.add(self.user)
+        self.client.force_login(self.user)
+        Award.objects.create(name=self.award.name.lower())
+        self.assertEqual(self.client.get(self.link).status_code, 404)
+        self.assertContains(self.client.get(self.url), reverse('qsl-public', args=[self.card.token]))

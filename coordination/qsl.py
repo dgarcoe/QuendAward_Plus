@@ -1,4 +1,5 @@
 """Opt-in QSL cards. Public requests never accept a QSO primary key."""
+import re
 from datetime import date, time
 from io import BytesIO
 from types import SimpleNamespace
@@ -10,7 +11,7 @@ from django.core.cache import cache
 from django.core.exceptions import PermissionDenied
 from django.core.paginator import Paginator
 from django.db.models import F
-from django.http import HttpResponse, JsonResponse
+from django.http import Http404, HttpResponse, JsonResponse
 from .qsl_layout import Layout, SIZES, defaults, paint, data_uri
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
@@ -146,6 +147,23 @@ def draw_card(card, call, rows, number, pages, fmt='JPEG'):
     return out.getvalue()
 
 
+def callsign_award_id(name):
+    # Avoid ambiguous case variants, unsafe path segments and legacy UUID URLs.
+    if len(name) > 120 or not re.fullmatch(r'[A-Za-z0-9]+(?:[./-][A-Za-z0-9]+)*', name):
+        return None
+    if re.fullmatch(r'[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}', name):
+        return None
+    ids = list(Award.objects.filter(name__iexact=name).values_list('pk', flat=True)[:2])
+    return ids[0] if len(ids) == 1 else None
+
+
+def public_path(card):
+    name = card.award.name
+    if callsign_award_id(name) == card.award_id:
+        return reverse('qsl-callsign', args=[name.upper()])
+    return reverse('qsl-public', args=[card.token])
+
+
 @login_required
 @never_cache
 @require_http_methods(['GET', 'POST'])
@@ -154,7 +172,7 @@ def design(request, pk):
     if not can_manage(request.user, award):
         raise PermissionDenied
     card = QSLCard.objects.filter(award=award).first() or QSLCard(award=award)
-    link = request.build_absolute_uri(reverse('qsl-public', args=[card.token])) if card.enabled else ''
+    link = request.build_absolute_uri(public_path(card)) if card.enabled else ''
     action = request.POST.get('action')
     editing = request.method == 'POST' and 'editor' in request.POST
     layout = Layout(request.POST if editing else None, initial=defaults(card))
@@ -192,17 +210,24 @@ def design(request, pk):
 
 @never_cache
 @require_http_methods(['GET', 'POST'])
-def public(request, token):
+def public(request, token=None, callsign=None):
+    if callsign is not None:
+        award_id = callsign_award_id(callsign)
+        if award_id is None:
+            raise Http404
+        lookup = {'award_id': award_id}
+    else:
+        lookup = {'token': token}
     card = get_object_or_404(QSLCard.objects.select_related('award').defer('artwork', 'front_artwork'),
-                             token=token, enabled=True)
+                             enabled=True, **lookup)
     form = Lookup(request.POST if request.method == 'POST' else None)
     page = None
     if request.method == 'POST':
         # Per-session backstop. Also limit requests at the reverse proxy.
-        key = 'qsl:' + str(token) + ':' + str(request.session.session_key)
+        key = 'qsl:' + str(card.token) + ':' + str(request.session.session_key)
         if not request.session.session_key:
             request.session.create()
-            key = 'qsl:' + str(token) + ':' + request.session.session_key
+            key = 'qsl:' + str(card.token) + ':' + request.session.session_key
         cache.add(key, 0, 60)
         if cache.incr(key) > 30:
             return HttpResponse(_('Demasiadas consultas. Inténtalo en un minuto.'), status=429)
