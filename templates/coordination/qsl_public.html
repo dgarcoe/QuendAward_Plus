@@ -11,6 +11,7 @@
 </head>
 <body>
 <main class="app-shell">
+{% if preview %}<p class="notice info">{% translate "Vista previa" %}</p>{% else %}
 <form class="language-picker" method="post" action="{% url 'choose-language' %}">
 {% csrf_token %}
 <input type="hidden" name="next" value="{{ request.get_full_path }}">
@@ -23,12 +24,18 @@
 </select></label>
 <noscript><button class="secondary">{% translate "Aplicar" %}</button></noscript>
 </form>
-<section style="max-width:760px;margin:2rem auto">
+{% endif %}
+<section style="max-width:760px;margin:2rem auto;overflow-wrap:anywhere">
+{% if logo %}<img src="{{ logo }}" alt="" style="display:block;max-width:100%;max-height:160px;margin:0 auto 1.5rem">{% endif %}
 <h1>QSL · {{ award.name }}</h1>
+{% if public_title %}<h2>{{ public_title }}</h2>{% endif %}
+{% if public_description %}<p>{{ public_description|linebreaksbr }}</p>{% endif %}
 <p>{% translate "Introduce el indicativo que usaste y la fecha UTC del contacto." %}</p>
 <form class="account-form outlined" method="post">{% csrf_token %}
+{% if preview %}<fieldset disabled style="border:0;padding:0">{% endif %}
 {{ form.as_p }}
 <button type="submit">{% translate "Consultar contactos" %}</button>
+{% if preview %}</fieldset>{% endif %}
 </form>
 {% if page %}
 <h3>{{ form.cleaned_data.call|upper }} · {{ form.cleaned_data.day|date:"Y-m-d" }}</h3>

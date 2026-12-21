@@ -47,3 +47,11 @@ Reconstruye la imagen de web para instalar las fuentes DejaVu y los recursos est
 Arrastra el corresponsal, la tabla o el agradecimiento con el ratón o el dedo. También puedes escribir X e Y en píxeles sobre el lienzo de 1650 × 1050. Escribe el agradecimiento para mostrarlo y déjalo vacío para ocultarlo. Cada bloque tiene tipografía, tamaño máximo, color de texto, fondo y opacidad independientes. El tamaño se reduce automáticamente si el texto no cabe. Las fuentes DejaVu requieren fonts-dejavu-core en instalaciones Linux sin Docker.
 
 Los cambios se ven sobre el ejemplo sin publicarlos. Al solapar elementos, el agradecimiento queda encima de la tabla y la tabla encima del indicativo. Reserva el alto completo de la tabla para los cuatro contactos. Usa Vista previa para comprobar el resultado del servidor, especialmente con GIF animados (se usa el primer fotograma). Guarda para aplicar a las siguientes descargas.
+
+## Gestión por indicativo (migración 0026)
+
+En **Diseñar y publicar QSL**, los gestores del indicativo y los administradores generales disponen de tres opciones.
+
+- **Estadísticas de descargas** muestra el total histórico, el reparto por formato desde la actualización y las descargas diarias de los últimos 30 días UTC. Cada PDF cuenta una vez y cada JPG cuenta por separado. Se incluyen repeticiones. No cuentan consultas ni vistas previas. Los contadores diarios no almacenan indicativos de corresponsales ni direcciones IP.
+- **Duplicar diseño** aparece si gestionas otra actividad con una QSL guardada. Abre el destino, selecciona el origen y pulsa **Cargar diseño**. Se reemplaza el borrador del editor. Revisa los indicativos impresos en las imágenes antes de guardar. La copia incluye ambas caras, posiciones, estilos y agradecimiento. El enlace, la publicación, la regla de duplicados, los contadores y la personalización pública pertenecen al destino. Para descartar el borrador pulsa **Cancelar**.
+- **Personalizar página pública** permite añadir un título, una descripción de hasta 1200 caracteres y un logotipo de hasta 5 MB. Prueba **Vista previa** antes de guardar. Los campos son opcionales y se muestran a cualquier visitante si se habilitan las descargas. La descripción admite saltos de línea y se representa como texto plano.

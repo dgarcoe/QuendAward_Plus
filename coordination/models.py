@@ -317,6 +317,9 @@ class BackupAudit(models.Model):
 
 
 class QSLCard(models.Model):
+    public_title = models.CharField(_("Título del evento"), max_length=100, blank=True)
+    public_description = models.TextField(_("Descripción pública"), max_length=1200, blank=True)
+    public_logo = models.BinaryField(blank=True, default=bytes)
     front_artwork = models.BinaryField(blank=True, default=bytes)
     layout = models.JSONField(default=dict, blank=True)
     award = models.OneToOneField(Award, on_delete=models.CASCADE)
@@ -327,3 +330,14 @@ class QSLCard(models.Model):
     horizontal = models.PositiveSmallIntegerField(_("Posición horizontal"), default=50)
     vertical = models.PositiveSmallIntegerField(_("Posición vertical"), default=94)
     downloads = models.PositiveBigIntegerField(default=0, editable=False)
+
+
+class QSLDownloadDay(models.Model):
+    card = models.ForeignKey(QSLCard, on_delete=models.CASCADE, related_name='daily_downloads')
+    day = models.DateField()
+    pdf = models.PositiveBigIntegerField(default=0)
+    front = models.PositiveBigIntegerField(default=0)
+    back = models.PositiveBigIntegerField(default=0)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=['card', 'day'], name='unique_qsl_download_day')]

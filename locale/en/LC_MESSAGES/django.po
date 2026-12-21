@@ -1322,3 +1322,45 @@ msgstr "Back"
 
 msgid "Ambas caras"
 msgstr "Both sides"
+
+msgid "Título del evento"
+msgstr "Event title"
+
+msgid "Descripción pública"
+msgstr "Public description"
+
+msgid "Logotipo"
+msgstr "Logo"
+
+msgid "Eliminar logotipo"
+msgstr "Remove logo"
+
+msgid "Estadísticas de descargas"
+msgstr "Download statistics"
+
+msgid "Últimos 30 días"
+msgstr "Last 30 days"
+
+msgid "Descargas anteriores sin desglose"
+msgstr "Earlier downloads without a breakdown"
+
+msgid "Se cuentan los archivos generados, incluidas las descargas repetidas."
+msgstr "Generated files include repeat downloads."
+
+msgid "Duplicar diseño"
+msgstr "Duplicate design"
+
+msgid "Se cargarán ambas caras en el editor. Los cambios sin guardar se perderán."
+msgstr "Both sides will load in the editor. Unsaved changes will be lost."
+
+msgid "Copiar desde"
+msgstr "Copy from"
+
+msgid "Cargar diseño"
+msgstr "Load design"
+
+msgid "Revisa las imágenes y el texto antes de guardar."
+msgstr "Review the images and text before saving."
+
+msgid "Personalizar página pública"
+msgstr "Customize public page"

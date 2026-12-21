@@ -1,6 +1,7 @@
 """Opt-in QSL cards. Public requests never accept a QSO primary key."""
+import base64
 import re
-from datetime import date, time
+from datetime import date, time, timedelta
 from io import BytesIO
 from types import SimpleNamespace
 
@@ -10,7 +11,9 @@ from django.contrib.auth.decorators import login_required
 from django.core.cache import cache
 from django.core.exceptions import PermissionDenied
 from django.core.paginator import Paginator
+from django.db import transaction
 from django.db.models import F
+from django.utils import timezone
 from django.http import Http404, HttpResponse, JsonResponse
 from .qsl_layout import Layout, SIZES, defaults, paint, data_uri
 from django.shortcuts import get_object_or_404, redirect, render
@@ -21,14 +24,16 @@ from django.views.decorators.http import require_http_methods
 from PIL import Image, ImageDraw, ImageFont, ImageOps
 
 from .award_media import MAX_IMAGE_BYTES, validate_image
-from .models import Award, QSLCard, QSO
-from .services import can_manage
+from .models import Award, QSLCard, QSLDownloadDay, QSO
+from .services import can_manage, is_admin
 
 SIZE = (1650, 1050)
 PER_CARD = 4
 
 
 class Design(forms.ModelForm):
+    logo = forms.FileField(label=gettext_lazy("Logotipo"), required=False)
+    reset_logo = forms.BooleanField(label=gettext_lazy("Eliminar logotipo"), required=False)
     front = forms.FileField(label=gettext_lazy("Imagen del anverso"), required=False)
     reset_front = forms.BooleanField(label=gettext_lazy("Recuperar el anverso predeterminado"), required=False)
     image = forms.FileField(label=gettext_lazy("Fondo del reverso"), required=False)
@@ -36,9 +41,22 @@ class Design(forms.ModelForm):
 
     class Meta:
         model = QSLCard
-        fields = ['front', 'reset_front', 'image', 'reset', 'horizontal', 'vertical', 'include_duplicates', 'enabled']
+        fields = ['public_title', 'public_description', 'logo', 'reset_logo', 'front', 'reset_front', 'image', 'reset', 'horizontal', 'vertical', 'include_duplicates', 'enabled']
         widgets = {key: forms.NumberInput(attrs={'type': 'range', 'min': 0, 'max': 100})
                    for key in ('horizontal', 'vertical')}
+
+    def clean_logo(self):
+        file = self.cleaned_data['logo']
+        if not file:
+            return None
+        raw = file.read(MAX_IMAGE_BYTES + 1)
+        validate_image(raw)
+        with Image.open(BytesIO(raw)) as src:
+            logo = ImageOps.exif_transpose(src).convert('RGBA')
+            logo.thumbnail((640, 320), Image.Resampling.LANCZOS)
+            out = BytesIO()
+            logo.save(out, 'PNG')
+            return out.getvalue()
 
     def clean_image(self):
         return self.prepare(self.cleaned_data['image'])
@@ -63,7 +81,7 @@ class Design(forms.ModelForm):
         for key in ('horizontal', 'vertical'):
             if not 0 <= data.get(key, 0) <= 100:
                 self.add_error(key, '0–100')
-        for upload, reset, attr in [('front', 'reset_front', 'front_artwork'), ('image', 'reset', 'artwork')]:
+        for upload, reset, attr in [('logo', 'reset_logo', 'public_logo'), ('front', 'reset_front', 'front_artwork'), ('image', 'reset', 'artwork')]:
             if data.get(reset) and data.get(upload):
                 self.add_error(upload, _('Elige una imagen o recupera el fondo predeterminado.'))
             elif data.get(reset):
@@ -164,6 +182,35 @@ def public_path(card):
     return reverse('qsl-public', args=[card.token])
 
 
+def logo_uri(card):
+    if card.public_logo:
+        return 'data:image/png;base64,' + base64.b64encode(card.public_logo).decode()
+    return ''
+
+
+@transaction.atomic
+def record_download(card, fmt):
+    field = {'PDF': 'pdf', 'FRONT': 'front', 'JPEG': 'back'}[fmt]
+    QSLCard.objects.filter(pk=card.pk).update(downloads=F('downloads') + 1)
+    daily, _created = QSLDownloadDay.objects.get_or_create(card=card, day=timezone.now().date())
+    QSLDownloadDay.objects.filter(pk=daily.pk).update(**{field: F(field) + 1})
+
+
+def download_stats(card):
+    start = timezone.now().date() - timedelta(days=29)
+    days = card.daily_downloads.order_by('-day') if card.pk else []
+    stats = {'pdf': 0, 'front': 0, 'back': 0, 'days': [], 'recent': 0}
+    for day in days:
+        for field in ('pdf', 'front', 'back'):
+            stats[field] += getattr(day, field)
+        if day.day >= start:
+            day.total = day.pdf + day.front + day.back
+            stats['days'].append(day)
+            stats['recent'] += day.total
+    stats['legacy'] = max(0, card.downloads - stats['pdf'] - stats['front'] - stats['back'])
+    return stats
+
+
 @login_required
 @never_cache
 @require_http_methods(['GET', 'POST'])
@@ -174,17 +221,32 @@ def design(request, pk):
     card = QSLCard.objects.filter(award=award).first() or QSLCard(award=award)
     link = request.build_absolute_uri(public_path(card)) if card.enabled else ''
     action = request.POST.get('action')
-    editing = request.method == 'POST' and 'editor' in request.POST
+    sources = QSLCard.objects.exclude(award=award)
+    if not is_admin(request.user):
+        sources = sources.filter(award__managers=request.user)
+    source = None
+    if action == 'copy' or 'source' in request.POST:
+        source_id = request.POST.get('source', '')
+        if not re.fullmatch(r'[0-9]{1,18}', source_id):
+            raise Http404
+        source = get_object_or_404(sources.select_related('award'), pk=source_id)
+        # Keep the draft in memory. Recheck access on preview and save.
+        for attr in ('front_artwork', 'artwork', 'layout', 'horizontal', 'vertical'):
+            setattr(card, attr, getattr(source, attr))
+    submitted = request.method == 'POST' and action != 'copy'
+    editing = submitted and 'editor' in request.POST
     layout = Layout(request.POST if editing else None, initial=defaults(card))
-    form = Design(request.POST if request.method == 'POST' else None, request.FILES or None, instance=card)
+    form = Design(request.POST if submitted else None, request.FILES or None, instance=card)
     if action == 'layers':
         if not editing or not layout.is_valid():
             return JsonResponse({'errors': layout.errors}, status=400)
-    elif request.method == 'POST' and form.is_valid() and (not editing or layout.is_valid()):
+    elif submitted and form.is_valid() and (not editing or layout.is_valid()):
         if editing:
             card.layout = layout.cleaned_data
+        if action == 'preview_public':
+            return public_page(request, card, Lookup(), preview=True)
         if action == 'save':
-            card.save(update_fields=['enabled', 'front_artwork', 'artwork', 'include_duplicates', 'horizontal', 'vertical', 'layout']
+            card.save(update_fields=['public_title', 'public_description', 'public_logo', 'enabled', 'front_artwork', 'artwork', 'include_duplicates', 'horizontal', 'vertical', 'layout']
                       if card.pk else None)
             messages.success(request, _('QSL guardada.'))
             return redirect('qsl-design', pk=pk)
@@ -204,7 +266,8 @@ def design(request, pk):
     back = data_uri(background(award, card.artwork), 'JPEG') if card.artwork else plain
     return render(request, 'coordination/qsl_design.html', dict(
         award=award, form=form, card=card, link=link, layout=layout, layers=layers,
-        front=front, background=back, plain=plain, tab='manage'))
+        sources=sources.order_by('award__name').values('pk', 'award__name'), source=source,
+        stats=download_stats(card), logo=logo_uri(card), front=front, background=back, plain=plain, tab='manage'))
 
 
 
@@ -241,10 +304,15 @@ def public(request, token=None, callsign=None):
         fmt = request.POST.get('format')
         if page and fmt in ('JPEG', 'FRONT', 'PDF'):
             data = draw_card(card, call, page, page.number, page.paginator.num_pages, fmt)
-            QSLCard.objects.filter(pk=card.pk).update(downloads=F('downloads')+1)
+            record_download(card, fmt)
             response = HttpResponse(data, content_type='application/pdf' if fmt == 'PDF' else 'image/jpeg')
             ext = {'PDF': 'pdf', 'FRONT': 'front.jpg', 'JPEG': 'back.jpg'}[fmt]
             response['Content-Disposition'] = f'attachment; filename="QSL-{call.replace("/", "-")}-{page.number}.{ext}"'
             return response
+    return public_page(request, card, form, page)
+
+
+def public_page(request, card, form, page=None, preview=False):
     return render(request, 'coordination/qsl_public.html', dict(
-        award=card.award, form=form, page=page, searched=page is not None))
+        award=card.award, logo=logo_uri(card), public_title=card.public_title,
+        public_description=card.public_description, form=form, preview=preview, page=page, searched=page is not None))

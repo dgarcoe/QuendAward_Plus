@@ -5,8 +5,45 @@
 <a href="{% url 'manage-award' award.pk %}">← {{ award.name }}</a>
 <h2>{% translate "Diseñar y publicar QSL" %} · {{ card.downloads }} {% translate "Descargas" %}</h2>
 {% if link %}<div class="notice info">{% translate "Enlace público" %} · <a href="{{ link }}" style="overflow-wrap:anywhere">{{ link }}</a></div>{% endif %}
+<details class="outlined" id="qsl-stats">
+<summary>📊 {% translate "Estadísticas de descargas" %} · {{ award.name }}</summary>
+<p>{% translate "Últimos 30 días" %} · <strong>{{ stats.recent }}</strong></p>
+<p>PDF · {{ stats.pdf }} &nbsp; JPG ({% translate "Anverso" %}) · {{ stats.front }} &nbsp; JPG ({% translate "Reverso" %}) · {{ stats.back }}</p>
+{% if stats.legacy %}<p class="muted">{% translate "Descargas anteriores sin desglose" %} · {{ stats.legacy }}</p>{% endif %}
+{% if stats.days %}
+<div class="table-scroll"><table class="history-table">
+<thead><tr><th>UTC</th><th>PDF</th><th>JPG · {% translate "Anverso" %}</th><th>JPG · {% translate "Reverso" %}</th><th>Total</th></tr></thead>
+<tbody>{% for day in stats.days %}<tr><td>{{ day.day|date:"Y-m-d" }}</td><td>{{ day.pdf }}</td><td>{{ day.front }}</td><td>{{ day.back }}</td><td>{{ day.total }}</td></tr>{% endfor %}</tbody>
+</table></div>{% endif %}
+<p class="muted">{% translate "Se cuentan los archivos generados, incluidas las descargas repetidas." %}</p>
+</details>
+{% if sources %}
+<details class="outlined"><summary>{% translate "Duplicar diseño" %}</summary>
+<form method="post">{% csrf_token %}
+<p>{% translate "Se cargarán ambas caras en el editor. Los cambios sin guardar se perderán." %}</p>
+<label>{% translate "Copiar desde" %}<select name="source" required>
+<option value="">—</option>
+{% for item in sources %}<option value="{{ item.pk }}">{{ item.award__name }}</option>{% endfor %}
+</select></label>
+<button name="action" value="copy">{% translate "Cargar diseño" %}</button>
+</form></details>
+{% endif %}
 <form method="post" enctype="multipart/form-data" id="designer">{% csrf_token %}
 <input type="hidden" name="editor" value="1">{{ form.horizontal.as_hidden }}{{ form.vertical.as_hidden }}
+{% if source %}
+<input type="hidden" name="source" value="{{ source.pk }}">
+<p class="notice info">{{ source.award.name }} → {{ award.name }} · {% translate "Revisa las imágenes y el texto antes de guardar." %}
+<a href="{% url 'qsl-design' award.pk %}">{% translate "Cancelar" %}</a></p>
+{% endif %}
+<details class="outlined" {% if form.errors %}open{% endif %}>
+<summary>{% translate "Personalizar página pública" %}</summary>
+<p><label>{{ form.public_title.label }} {{ form.public_title }}</label>{{ form.public_title.errors }}</p>
+<p><label>{{ form.public_description.label }} {{ form.public_description }}</label>{{ form.public_description.errors }}</p>
+{% if logo %}<img src="{{ logo }}" alt="" style="max-width:100%;max-height:120px">{% endif %}
+<p><label>{{ form.logo.label }} · JPG, PNG, GIF (5 MB) {{ form.logo }}</label>{{ form.logo.errors }}</p>
+<p><label>{{ form.reset_logo }} {{ form.reset_logo.label }}</label>{{ form.reset_logo.errors }}</p>
+<button type="submit" class="secondary" name="action" value="preview_public" formtarget="_blank">{% translate "Vista previa" %} ↗</button>
+</details>
 {{ form.non_field_errors }}{{ layout.non_field_errors }}
 <details class="outlined" {% if form.front.errors or not card.pk %}open{% endif %}>
 <summary>{% translate "Anverso" %}</summary>

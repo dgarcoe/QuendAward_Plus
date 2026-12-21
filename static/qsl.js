@@ -43,6 +43,7 @@
     const data = new FormData(form);
     data.delete('image');
     data.delete('front');
+    data.delete('logo');
     data.set('action', 'layers');
     try {
       const result = await fetch(window.location.href, {method:'POST', body:data, signal:pending.signal});

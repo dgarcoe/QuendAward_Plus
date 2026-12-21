@@ -181,3 +181,64 @@ class QSLTests(TestCase):
                     self.assertNotContains(response, private)
         self.assertEqual(self.client.session['_auth_user_id'], str(self.user.pk))
         self.assertContains(self.client.get(self.url), self.user.username)
+
+    def test_stats_are_private_and_grouped(self):
+        self.card.downloads = 12
+        self.publish()
+        self.add()
+        self.client.post(self.link, self.query)
+        for fmt in ['PDF', 'PDF', 'FRONT', 'JPEG']:
+            self.client.post(self.link, dict(self.query, format=fmt))
+        self.client.force_login(self.user)
+        self.assertEqual(self.client.get(self.url).status_code, 403)
+        self.award.managers.add(self.user)
+        stats = self.client.get(self.url).context['stats']
+        self.assertEqual((stats['pdf'], stats['front'], stats['back']), (2, 1, 1))
+        self.assertEqual((stats['legacy'], stats['recent'], stats['days'][0].total), (12, 4, 4))
+        self.assertNotContains(self.client.get(self.link), 'qsl-stats')
+
+    def test_copy_requires_both_permissions_and_save(self):
+        other = Award.objects.create(name='EG1OTHER')
+        img = BytesIO()
+        Image.new('RGB', (110, 70), 'red').save(img, 'JPEG')
+        src = QSLCard.objects.create(award=other, front_artwork=img.getvalue(), artwork=img.getvalue(),
+                                     layout={'note_text': '73!'}, horizontal=71, public_title='Original',
+                                     downloads=30, enabled=True, include_duplicates=True)
+        self.client.force_login(self.user)
+        self.award.managers.add(self.user)
+        copy = dict(action='copy', source=src.pk)
+        self.assertEqual(self.client.post(self.url, copy).status_code, 404)
+        other.managers.add(self.user)
+        self.assertEqual(self.client.post(self.url, copy).context['card'].horizontal, 71)
+        self.card.refresh_from_db()
+        self.assertEqual(self.card.horizontal, 50)
+        data = dict(action='save', source=src.pk, horizontal=71, vertical=94)
+        other.managers.remove(self.user)
+        self.assertEqual(self.client.post(self.url, data).status_code, 404)
+        other.managers.add(self.user)
+        self.assertEqual(self.client.post(self.url, data).status_code, 302)
+        token = self.card.token
+        self.card.refresh_from_db()
+        self.assertEqual(self.card.front_artwork, img.getvalue())
+        self.assertEqual(self.card.artwork, img.getvalue())
+        self.assertEqual(self.card.layout, src.layout)
+        self.assertEqual(self.card.token, token)
+        self.assertEqual(self.card.horizontal, 71)
+        self.assertFalse(self.card.enabled or self.card.downloads or self.card.include_duplicates or self.card.public_title)
+
+    def test_public_customization(self):
+        self.award.managers.add(self.user)
+        self.client.force_login(self.user)
+        data = dict(self.data, public_title='40 aniversario', public_description='<script>bad()</script>')
+        preview = self.client.post(self.url, dict(data, action='preview_public'))
+        self.assertContains(preview, '40 aniversario')
+        self.assertNotContains(preview, '<script>bad()')
+        self.assertEqual(self.client.get(self.link).status_code, 404)
+        img = BytesIO()
+        Image.new('RGBA', (80, 80), 'red').save(img, 'PNG')
+        self.client.post(self.url, dict(data, logo=SimpleUploadedFile('logo.png', img.getvalue())))
+        self.client.logout()
+        page = self.client.get(self.link)
+        self.assertContains(page, 'data:image/png;base64,')
+        self.assertContains(page, '40 aniversario')
+        self.assertNotContains(page, '<script>bad()')

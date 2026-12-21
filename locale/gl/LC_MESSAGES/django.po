@@ -1334,3 +1334,45 @@ msgstr "Reverso"
 
 msgid "Ambas caras"
 msgstr "Ambas as caras"
+
+msgid "Título del evento"
+msgstr "Título do evento"
+
+msgid "Descripción pública"
+msgstr "Descrición pública"
+
+msgid "Logotipo"
+msgstr "Logotipo"
+
+msgid "Eliminar logotipo"
+msgstr "Eliminar logotipo"
+
+msgid "Estadísticas de descargas"
+msgstr "Estatísticas de descargas"
+
+msgid "Últimos 30 días"
+msgstr "Últimos 30 días"
+
+msgid "Descargas anteriores sin desglose"
+msgstr "Descargas anteriores sen desagregar"
+
+msgid "Se cuentan los archivos generados, incluidas las descargas repetidas."
+msgstr "Cóntanse os ficheiros xerados, incluídas as descargas repetidas."
+
+msgid "Duplicar diseño"
+msgstr "Duplicar deseño"
+
+msgid "Se cargarán ambas caras en el editor. Los cambios sin guardar se perderán."
+msgstr "Cargaranse as dúas caras no editor. Perderanse os cambios sen gardar."
+
+msgid "Copiar desde"
+msgstr "Copiar desde"
+
+msgid "Cargar diseño"
+msgstr "Cargar deseño"
+
+msgid "Revisa las imágenes y el texto antes de guardar."
+msgstr "Revisa as imaxes e o texto antes de gardar."
+
+msgid "Personalizar página pública"
+msgstr "Personalizar páxina pública"
