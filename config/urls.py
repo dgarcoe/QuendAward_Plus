@@ -6,6 +6,7 @@ from coordination import views, chat, control, announcements, dx_cluster
 from coordination import backups, languages, oidc, telegram
 
 urlpatterns = [
+    path("ranking/diploma/<int:category_id>/", diplomas.ranking, name="diploma-ranking"),
     path("manage/<int:pk>/diplomas/", diplomas.manage, name="diploma-manage"),
     path("manage/<int:pk>/diplomas/<int:category_id>/", diplomas.manage, name="diploma-edit"),
     path("verify/diploma/<uuid:token>/", diplomas.verify, name="diploma-verify"),

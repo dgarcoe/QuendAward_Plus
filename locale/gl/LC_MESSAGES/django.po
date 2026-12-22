@@ -1460,3 +1460,75 @@ msgstr "O diploma xa non cumpre os requisitos actuais."
 
 msgid "El nombre se conserva porque ya hay diplomas emitidos."
 msgstr "O nome consérvase porque xa hai diplomas emitidos."
+
+msgid "Días UTC distintos"
+msgstr "Días UTC distintos"
+
+msgid "Combinaciones banda/modo"
+msgstr "Combinacións banda/modo"
+
+msgid "Puntos mínimos"
+msgstr "Puntos mínimos"
+
+msgid "Por QSO válido"
+msgstr "Por QSO válido"
+
+msgid "Por día UTC distinto"
+msgstr "Por día UTC distinto"
+
+msgid "Por combinación banda/modo"
+msgstr "Por combinación banda/modo"
+
+msgid "Publicar clasificación por indicativo"
+msgstr "Publicar clasificación por indicativo"
+
+msgid "Asigna puntos al menos a un criterio."
+msgstr "Asigna puntos polo menos a un criterio."
+
+msgid "Nombre para el PDF (opcional)"
+msgstr "Nome para o PDF (opcional)"
+
+msgid "Cabecera"
+msgstr "Cabeceira"
+
+msgid "Indicativo del corresponsal"
+msgstr "Indicativo do correspondente"
+
+msgid "Nombre del corresponsal"
+msgstr "Nome do correspondente"
+
+msgid "Número"
+msgstr "Número"
+
+msgid "Panel oscuro sobre la imagen"
+msgstr "Panel escuro sobre a imaxe"
+
+msgid "Línea decorativa"
+msgstr "Liña decorativa"
+
+msgid "Puntos"
+msgstr "Puntos"
+
+msgid "Se copiarán el fondo y la composición. Se perderán los cambios sin guardar."
+msgstr "Copiaranse o fondo e a composición. Perderanse os cambios sen gardar."
+
+msgid "Puntuación"
+msgstr "Puntuación"
+
+msgid "Se suman los puntos de los tres criterios. Usa 0 para desactivar un criterio."
+msgstr "Súmanse os puntos dos tres criterios. Usa 0 para desactivar un criterio."
+
+msgid "La clasificación muestra todos los indicativos con contactos válidos, aunque no hayan solicitado el diploma."
+msgstr "A clasificación amosa todos os indicativos con contactos válidos, aínda que non solicitasen o diploma."
+
+msgid "Diseño del diploma"
+msgstr "Deseño do diploma"
+
+msgid "El nombre solo aparece en el PDF. No se guarda ni se publica."
+msgstr "O nome só aparece no PDF. Non se garda nin se publica."
+
+msgid "Clasificación"
+msgstr "Clasificación"
+
+msgid "Sin contactos"
+msgstr "Sen contactos"

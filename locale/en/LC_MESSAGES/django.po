@@ -1448,3 +1448,75 @@ msgstr "This certificate no longer meets the current requirements."
 
 msgid "El nombre se conserva porque ya hay diplomas emitidos."
 msgstr "The name is locked because certificates have already been issued."
+
+msgid "Días UTC distintos"
+msgstr "Distinct UTC days"
+
+msgid "Combinaciones banda/modo"
+msgstr "Band/mode combinations"
+
+msgid "Puntos mínimos"
+msgstr "Minimum points"
+
+msgid "Por QSO válido"
+msgstr "Per valid QSO"
+
+msgid "Por día UTC distinto"
+msgstr "Per distinct UTC day"
+
+msgid "Por combinación banda/modo"
+msgstr "Per distinct band/mode pair"
+
+msgid "Publicar clasificación por indicativo"
+msgstr "Publish callsign standings"
+
+msgid "Asigna puntos al menos a un criterio."
+msgstr "Assign points to at least one criterion."
+
+msgid "Nombre para el PDF (opcional)"
+msgstr "Name on the PDF (optional)"
+
+msgid "Cabecera"
+msgstr "Heading"
+
+msgid "Indicativo del corresponsal"
+msgstr "Contact callsign"
+
+msgid "Nombre del corresponsal"
+msgstr "Contact name"
+
+msgid "Número"
+msgstr "Number"
+
+msgid "Panel oscuro sobre la imagen"
+msgstr "Dark panel over image"
+
+msgid "Línea decorativa"
+msgstr "Divider line"
+
+msgid "Puntos"
+msgstr "Points"
+
+msgid "Se copiarán el fondo y la composición. Se perderán los cambios sin guardar."
+msgstr "This loads the background and layout. Unsaved changes will be lost."
+
+msgid "Puntuación"
+msgstr "Scoring"
+
+msgid "Se suman los puntos de los tres criterios. Usa 0 para desactivar un criterio."
+msgstr "Points from all three criteria are added together. Use 0 to disable a criterion."
+
+msgid "La clasificación muestra todos los indicativos con contactos válidos, aunque no hayan solicitado el diploma."
+msgstr "The standings include every callsign with valid contacts, even if they have not requested a certificate."
+
+msgid "Diseño del diploma"
+msgstr "Certificate design"
+
+msgid "El nombre solo aparece en el PDF. No se guarda ni se publica."
+msgstr "The name appears only on the PDF. It is not stored or published."
+
+msgid "Clasificación"
+msgstr "Standings"
+
+msgid "Sin contactos"
+msgstr "No contacts"

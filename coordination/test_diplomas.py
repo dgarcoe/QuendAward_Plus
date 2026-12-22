@@ -42,7 +42,7 @@ class DiplomaTests(TestCase):
 
     def test_issue_repeat_and_verification(self):
         result = self.client.post(self.url, self.data)
-        self.assertEqual(result.context['totals'], dict(minimum=2, bands=2, modes=2))
+        self.assertEqual(result.context['totals'], dict(minimum=2, bands=2, modes=2, days=2, pairs=2))
         for _ in range(2):
             pdf = self.client.post(self.url, dict(self.data, download=self.category.pk))
             self.assertTrue(pdf.content.startswith(b'%PDF'))
@@ -105,3 +105,72 @@ class DiplomaTests(TestCase):
         self.award.duplicate_rule = 'once'
         self.award.save()
         self.assertTrue(self.client.post(self.manage, data).context['form'].non_field_errors())
+
+    def test_scoring_and_public_ranking(self):
+        category = self.category
+        category.per_qso, category.per_day, category.per_pair = 2, 3, 5
+        category.days, category.pairs, category.points = 2, 2, 21
+        category.save()
+        url = reverse('diploma-ranking', args=[category.pk])
+        self.assertEqual(self.client.get(url).status_code, 404)
+        category.ranking = True
+        category.save()
+        self.award.duplicate_rule = 'band_mode'
+        self.award.save()
+        self.add(self.other, '20m', 'SSB', 3)
+        self.add(self.other, '40m', 'CW', 1, 'EA3XYZ')
+        self.add(self.other, '40m', 'CW', 2, 'EA4XYZ')
+        result = self.client.post(self.url, self.data)
+        self.assertEqual(result.context['categories'][0].score, 20)
+        self.assertFalse(result.context['categories'][0].earned)
+        self.assertEqual(self.client.post(self.url, dict(self.data, download=category.pk)).status_code, 403)
+        board = self.client.get(url)
+        self.assertEqual([(r['position'], r['points']) for r in board.context['page']], [(1, 20), (2, 10), (2, 10)])
+        self.assertNotContains(board, self.other.username)
+        self.add(self.user, '15m', 'CW', 4)
+        self.assertTrue(self.client.post(self.url, self.data).context['categories'][0].earned)
+        category.enabled = False
+        category.save()
+        self.assertEqual(self.client.get(url).status_code, 404)
+
+    def test_optional_name_is_not_saved(self):
+        from unittest.mock import patch
+        from .diplomas import certificate
+        with patch('coordination.diplomas.certificate', wraps=certificate) as render_pdf:
+            response = self.client.post(self.url, dict(self.data, download=self.category.pk, person=' Ana   López '))
+            self.assertEqual(render_pdf.call_args.args[-1], 'Ana López')
+        self.assertTrue(response.content.startswith(b'%PDF'))
+        issue = DiplomaIssue.objects.get()
+        self.assertNotIn('Ana López', str(issue.__dict__))
+        self.assertNotContains(self.client.get(reverse('diploma-verify', args=[issue.token])), 'Ana López')
+
+    def test_layout_preview_validation_and_copy(self):
+        from .diploma_layout import defaults
+        self.client.force_login(self.user)
+        url = reverse('diploma-edit', args=[self.award.pk, self.category.pk])
+        payload = dict(defaults(self.category), editor=1, name='Oro', minimum=2, bands=2, modes=2,
+                       days=1, pairs=1, points=0, per_qso=1, per_day=0, per_pair=0, enabled='on')
+        payload['recipient_x'] = 42
+        layers = self.client.post(url, dict(payload, action='layers'))
+        self.assertIn('person', layers.json())
+        self.assertEqual(self.client.post(url, dict(payload, action='layers', qr_x=2200)).status_code, 400)
+        self.assertEqual(self.client.post(url, dict(payload, action='save')).status_code, 302)
+        source = self.category
+        source.refresh_from_db()
+        self.assertEqual(source.layout['recipient_x'], 42)
+        target = Diploma.objects.create(award=self.award, name='Plata', minimum=7)
+        target_url = reverse('diploma-edit', args=[self.award.pk, target.pk])
+        copy = self.client.post(target_url, dict(action='copy', source=source.pk))
+        self.assertEqual(copy.context['layout']['recipient_x'].value(), 42)
+        self.assertFalse(copy.context['form'].is_bound)
+        self.assertEqual(copy.context['form']['name'].value(), 'Plata')
+        target.refresh_from_db()
+        self.assertFalse(target.layout)
+        self.client.post(target_url, dict(action='save', source=source.pk, name='Plata', minimum=7, bands=1, modes=1))
+        target.refresh_from_db()
+        self.assertEqual(target.layout, source.layout)
+        self.assertFalse(target.enabled)
+        self.assertEqual(target.minimum, 7)
+        foreign = Diploma.objects.create(award=Award.objects.create(name='EG8TEST'), name='Extra')
+        for action in ('copy', 'save'):
+            self.assertEqual(self.client.post(target_url, dict(payload, action=action, source=foreign.pk)).status_code, 404)

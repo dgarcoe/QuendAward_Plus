@@ -1,16 +1,17 @@
 """Public progress and numbered certificates for a special callsign."""
 from io import BytesIO
 
-import qrcode
-from PIL import Image, ImageDraw, ImageFont, ImageOps
+from PIL import Image, ImageDraw, ImageOps
 from django import forms
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.cache import cache
 from django.core.exceptions import PermissionDenied
 from django.db import transaction
-from django.db.models import Count, F, Max, Sum
-from django.http import Http404, HttpResponse
+from django.core.paginator import Paginator
+from django.db.models import Count, F, Max, Sum, Value, Window
+from django.db.models.functions import Concat, Rank
+from django.http import Http404, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils.translation import gettext as _, gettext_lazy
@@ -19,10 +20,13 @@ from django.views.decorators.http import require_http_methods, require_GET
 
 from .award_media import MAX_IMAGE_BYTES, validate_image
 from .models import Award, Diploma, DiplomaIssue, QSO
-from .qsl import Lookup, callsign_award_id, diploma_path
-from .services import can_manage
+from .qsl import Lookup, diploma_path, callsign_award_id
+from .qsl_layout import data_uri
+from .diploma_layout import SIZE, Layout, defaults, background, layers
+from .services import can_manage, is_admin
 
-SIZE = (2100, 1485)
+MINIMA = ('minimum', 'bands', 'modes', 'days', 'pairs')
+SCORING = ('points', 'per_qso', 'per_day', 'per_pair')
 
 
 class DiplomaForm(forms.ModelForm):
@@ -31,11 +35,13 @@ class DiplomaForm(forms.ModelForm):
 
     class Meta:
         model = Diploma
-        fields = ['name', 'minimum', 'bands', 'modes', 'image', 'reset', 'enabled']
-        widgets = {key: forms.NumberInput(attrs={'min': 1}) for key in ('minimum', 'bands', 'modes')}
+        fields = ['name', *MINIMA, *SCORING, 'ranking', 'image', 'reset', 'enabled']
+        widgets = {key: forms.NumberInput(attrs={'min': 1}) for key in MINIMA}
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+        self.thresholds = [self[key] for key in MINIMA]
+        self.scoring = [self[key] for key in SCORING]
         if self.instance.pk and self.instance.issues.exists():
             self.fields['name'].disabled = True
             self.fields['name'].help_text = _('El nombre se conserva porque ya hay diplomas emitidos.')
@@ -48,11 +54,14 @@ class DiplomaForm(forms.ModelForm):
 
     def clean(self):
         data = super().clean()
-        for key in ('minimum', 'bands', 'modes'):
+        for key in MINIMA:
             if data.get(key) == 0:
                 self.add_error(key, _('El mínimo es 1.'))
-        if self.instance.award.duplicate_rule == 'once' and any(
-                data.get(k, 1) > 1 for k in ('minimum', 'bands', 'modes')):
+        weights = sum(data.get(k, 0) for k in SCORING[1:])
+        if not weights and (data.get('points') or data.get('ranking')):
+            self.add_error('per_qso', _('Asigna puntos al menos a un criterio.'))
+        if self.instance.award.duplicate_rule == 'once' and (
+                any(data.get(k, 1) > 1 for k in MINIMA) or data.get('points', 0) > weights):
             raise forms.ValidationError(_('La regla actual solo admite un QSO por corresponsal.'))
         if data.get('reset') and data.get('image'):
             self.add_error('image', _('Elige una imagen o recupera el fondo predeterminado.'))
@@ -70,57 +79,73 @@ class DiplomaForm(forms.ModelForm):
         return data
 
 
-def progress(award, call):
-    rows = QSO.objects.filter(award=award, call=call)
+class PublicLookup(Lookup):
+    person = forms.CharField(max_length=80, required=False, label=gettext_lazy('Nombre para el PDF (opcional)'))
+
+    def clean_person(self):
+        return ' '.join(self.cleaned_data['person'].split())
+
+
+def standings(award, call=None):
+    rows = QSO.objects.filter(award=award)
+    if call:
+        rows = rows.filter(call=call)
     if award.duplicate_rule != 'none':
-        duplicates = QSO.activity_duplicates(award).filter(call=call)
+        duplicates = QSO.activity_duplicates(award)
+        if call:
+            duplicates = duplicates.filter(call=call)
         rows = rows.exclude(pk__in=duplicates.values('pk'))
-    return rows.aggregate(minimum=Count('pk'), bands=Count('band', distinct=True),
-                          modes=Count('mode', distinct=True))
+    return rows.order_by().values('call').annotate(
+        minimum=Count('pk'), bands=Count('band', distinct=True), modes=Count('mode', distinct=True),
+        days=Count('qso_date', distinct=True),
+        pairs=Count(Concat('band', Value(':'), 'mode'), distinct=True))
+
+
+def progress(award, call):
+    row = standings(award, call).order_by('call').first()
+    return {key: row[key] if row else 0 for key in MINIMA}
+
+
+def score(category, totals):
+    return (totals['minimum'] * category.per_qso + totals['days'] * category.per_day
+            + totals['pairs'] * category.per_pair)
+
+
+def fraction(category, totals):
+    ratios = [totals[key] / getattr(category, key) for key in MINIMA]
+    if category.points:
+        ratios.append(score(category, totals) / category.points)
+    return min(1, *ratios)
 
 
 def eligible(category, totals):
-    return all(totals[key] >= getattr(category, key) for key in ('minimum', 'bands', 'modes'))
+    return fraction(category, totals) == 1
 
 
-def certificate(request, category, issue):
-    page = Image.new('RGB', SIZE, '#102337')
+@never_cache
+@require_GET
+def ranking(request, category_id):
+    category = get_object_or_404(Diploma.objects.select_related('award').defer('artwork', 'layout'),
+                                 pk=category_id, enabled=True, ranking=True)
+    points = score(category, {k: F(k) for k in MINIMA})
+    rows = standings(category.award).annotate(points=points).annotate(
+        position=Window(expression=Rank(), order_by=F('points').desc())).order_by('-points', 'call')
+    return render(request, 'coordination/diploma_ranking.html', dict(
+        category=category, award=category.award, link=diploma_path(category.award),
+        page=Paginator(rows, 50).get_page(request.GET.get('page'))))
+
+
+def certificate(request, category, issue, person=''):
+    page = background(category.artwork)
+    style = defaults(category)
     pen = ImageDraw.Draw(page, 'RGBA')
-    if category.artwork:
-        with Image.open(BytesIO(category.artwork)) as src:
-            fitted = ImageOps.contain(src, SIZE)
-            page.paste(fitted, ((SIZE[0]-fitted.width)//2, (SIZE[1]-fitted.height)//2))
+    if category.artwork and style['panel']:
         pen.rounded_rectangle((230, 185, 1870, 1300), 30, fill=(9, 26, 44, 220))
-    else:
-        for x, y in ((-150, 1280), (2250, 205)):
-            for r in range(200, 1900, 85):
-                pen.ellipse((x-r, y-r, x+r, y+r), outline=(81, 170, 192, 34), width=3)
-        for margin, width in ((50, 5), (68, 2)):
-            pen.rectangle((margin, margin, 2100-margin, 1485-margin), outline='#dcbb7a', width=width)
-
-    def text(y, value, size, color='#f4f8ff', x=1050, width=1490):
-        font = ImageFont.truetype('DejaVuSans-Bold.ttf', size)
-        if pen.textlength(value, font=font) > width:
-            font = font.font_variant(size=max(10, int(size * width / pen.textlength(value, font=font))))
-        pen.text((x, y), value, font=font, anchor='mm', fill=color)
-
-    gold = '#f6cc82'
-    text(295, 'A M A T E U R   R A D I O   ·   A W A R D', 36, gold)
-    text(460, category.award.name, 145)
-    text(615, category.name, 78, gold)
-    pen.line((650, 710, 1450, 710), fill=gold, width=3)
-    text(855, issue.call, 148)
-    text(1090, f'Nº {issue.serial:05d}', 56, gold, 890)
-    text(1185, issue.issued_at.strftime('%Y-%m-%d UTC'), 36, x=890)
-    if issue.pk:
-        url = request.build_absolute_uri(reverse('diploma-verify', args=[issue.token]))
-        qr = qrcode.QRCode(box_size=1, border=4)
-        qr.add_data(url)
-        code = qr.make_image().convert('RGB')
-        side = code.width * max(1, 268 // code.width)
-        page.paste(code.resize((side, side), Image.Resampling.NEAREST), (1510-side//2, 1120-side//2))
-    else:
-        text(1120, _('Vista previa'), 40, gold, 1510, 400)
+    if style['divider']:
+        pen.line((650, 710, 1450, 710), fill='#f6cc82', width=3)
+    url = request.build_absolute_uri(reverse('diploma-verify', args=[issue.token])) if issue.pk else None
+    for key, layer in layers(style, category.award.name, category.name, issue, person, url):
+        page.paste(layer, (style[key+'_x'], style[key+'_y']), layer)
     buf = BytesIO()
     page.save(buf, 'PDF', resolution=180, quality=95)
     return HttpResponse(buf.getvalue(), content_type='application/pdf')
@@ -135,10 +160,41 @@ def manage(request, pk, category_id=None):
         raise PermissionDenied
     category = (get_object_or_404(award.diplomas, pk=category_id)
                 if category_id else Diploma(award=award))
-    form = DiplomaForm(request.POST if request.method == 'POST' else None, request.FILES, instance=category)
-    if request.method == 'POST' and form.is_valid():
-        if request.POST.get('action') == 'preview':
-            return certificate(request, category, DiplomaIssue(call='EA1TEST', serial=0))
+    action = request.POST.get('action')
+    editor = 'editor' in request.POST
+    layout = Layout(request.POST if editor else None, initial=category.layout)
+    sample = DiplomaIssue(call='EA1TEST', serial=0)
+    if action == 'layers':
+        if not editor or not layout.is_valid():
+            return JsonResponse({'errors': layout.errors}, status=400)
+        name = request.POST.get('name', category.name)[:60] or _('Categoría')
+        return JsonResponse({k: data_uri(img) for k, img in layers(
+            layout.cleaned_data, award.name, name, sample, 'María López')})
+
+    sources = Diploma.objects.exclude(pk=category.pk)
+    if not is_admin(request.user):
+        sources = sources.filter(award__managers=request.user)
+    source = None
+    if action == 'copy' or 'source' in request.POST:
+        key = request.POST.get('source', '')
+        if not key.isascii() or not key.isdigit() or len(key) > 18:
+            raise Http404
+        source = get_object_or_404(sources.select_related('award'), pk=key)
+        category.artwork = source.artwork
+        category.layout = source.layout
+        if not editor:
+            layout = Layout(initial=category.layout)
+    data = request.POST if request.method == 'POST' and action != 'copy' else None
+    if data is not None and not editor:
+        data = data.copy()
+        for key in ('days', 'pairs', *SCORING):
+            data.setdefault(key, getattr(category, key))
+    form = DiplomaForm(data, request.FILES or None, instance=category)
+    if form.is_valid() and (not editor or layout.is_valid()):
+        if editor:
+            category.layout = layout.cleaned_data
+        if action == 'preview':
+            return certificate(request, category, sample, 'María López')
         if request.POST.get('action') != 'save':
             raise Http404
         form.save()
@@ -148,12 +204,19 @@ def manage(request, pk, category_id=None):
         issued=Count('issues'), downloads=Sum('issues__downloads', default=0)
     ).order_by('minimum', 'bands', 'modes', 'name')
     link = request.build_absolute_uri(diploma_path(award)) if award.diplomas.filter(enabled=True).exists() else ''
+    style = layout.cleaned_data if editor and layout.is_valid() else defaults(category)
+    preview = {k: data_uri(img) for k, img in layers(
+        style, award.name, category.name or _('Categoría'), sample, 'María López')}
+    plain = data_uri(background(None), 'JPEG')
+    art = data_uri(background(category.artwork), 'JPEG') if category.artwork else plain
     return render(request, 'coordination/diploma_manage.html', dict(
+        sources=sources.order_by('award__name', 'name').values('pk', 'award__name', 'name'),
+        source=source, layout=layout, layers=preview, art=art, plain=plain,
         award=award, categories=categories, link=link, form=form, tab='manage'))
 
 
 @transaction.atomic
-def download(request, award, category_id, call):
+def download(request, award, category_id, call, person):
     # Serialize numbering per category and recheck the published rules on POST.
     category = get_object_or_404(Diploma.objects.select_for_update(), award=award,
                                  pk=category_id, enabled=True)
@@ -163,7 +226,7 @@ def download(request, award, category_id, call):
     if not issue:
         last = category.issues.aggregate(last=Max('serial'))['last'] or 0
         issue = category.issues.create(call=call, serial=last + 1)
-    response = certificate(request, category, issue)
+    response = certificate(request, category, issue, person)
     category.issues.filter(pk=issue.pk).update(downloads=F('downloads') + 1)
     response['Content-Disposition'] = f'attachment; filename="Diploma-{category.pk}-{issue.serial:05d}.pdf"'
     return response
@@ -176,7 +239,7 @@ def public(request, callsign=None, pk=None):
     categories = list(award.diplomas.filter(enabled=True).defer('artwork'))
     if not categories:
         raise Http404
-    form = Lookup(request.POST if request.method == 'POST' else None)
+    form = PublicLookup(request.POST if request.method == 'POST' else None)
     totals = None
     if request.method == 'POST':
         if not request.session.session_key:
@@ -192,12 +255,12 @@ def public(request, callsign=None, pk=None):
                 selected = next((c for c in categories if str(c.pk) == request.POST['download']), None)
                 if not selected:
                     raise Http404
-                return download(request, award, selected.pk, call)
+                return download(request, award, selected.pk, call, form.cleaned_data['person'])
             totals = progress(award, call)
             for category in categories:
                 category.earned = eligible(category, totals)
-                category.percent = int(100 * min(1, *(totals[k] / getattr(category, k)
-                                                      for k in ('minimum', 'bands', 'modes'))))
+                category.score = score(category, totals)
+                category.percent = int(100 * fraction(category, totals))
     return render(request, 'coordination/diploma_public.html', dict(
         award=award, categories=categories, form=form, totals=totals, searched=form.is_valid()))
 

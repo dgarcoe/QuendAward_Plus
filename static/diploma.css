@@ -1,0 +1,5 @@
+.dp-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:1rem}
+#qa-stage{aspect-ratio:2100/1485;background:#102337}
+#qa-stage.with-panel #qa-art[data-custom="1"] ~ .dp-panel{position:absolute;inset:12.46% 10.95%;background:rgba(9,26,44,.86);border-radius:1.5%}
+#qa-stage.with-divider .dp-divider{position:absolute;top:47.81%;left:30.95%;width:38.1%;height:max(1px,.2%);background:#f6cc82}
+.qa-layer{object-fit:contain}

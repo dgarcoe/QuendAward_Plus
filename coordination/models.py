@@ -344,6 +344,14 @@ class QSLDownloadDay(models.Model):
 
 
 class Diploma(models.Model):
+    days = models.PositiveIntegerField(_("Días UTC distintos"), default=1)
+    pairs = models.PositiveIntegerField(_("Combinaciones banda/modo"), default=1)
+    points = models.PositiveIntegerField(_("Puntos mínimos"), default=0)
+    per_qso = models.PositiveSmallIntegerField(_("Por QSO válido"), default=1)
+    per_day = models.PositiveSmallIntegerField(_("Por día UTC distinto"), default=0)
+    per_pair = models.PositiveSmallIntegerField(_("Por combinación banda/modo"), default=0)
+    ranking = models.BooleanField(_("Publicar clasificación por indicativo"), default=False)
+    layout = models.JSONField(default=dict, blank=True)
     award = models.ForeignKey(Award, on_delete=models.CASCADE, related_name='diplomas')
     name = models.CharField(_("Categoría"), max_length=60)
     minimum = models.PositiveIntegerField(_("QSOs válidos"), default=1)

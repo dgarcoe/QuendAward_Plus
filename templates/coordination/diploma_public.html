@@ -6,6 +6,7 @@
 <p>{% translate "Indica la fecha UTC de uno de tus contactos. Se comprobará toda la actividad." %}</p>
 <form class="account-form outlined" method="post">{% csrf_token %}
 {{ form.as_p }}
+<p class="muted">{% translate "El nombre solo aparece en el PDF. No se guarda ni se publica." %}</p>
 <button type="submit">{% translate "Consultar progreso" %}</button>
 </form>
 {% if totals %}
@@ -18,11 +19,19 @@
 <p>{% translate "QSOs válidos" %} {% if totals %}{{ totals.minimum }} / {% endif %}{{ category.minimum }} ·
 {% translate "Bandas distintas" %} {% if totals %}{{ totals.bands }} / {% endif %}{{ category.bands }} ·
 {% translate "Modos distintos" %} {% if totals %}{{ totals.modes }} / {% endif %}{{ category.modes }}</p>
+<p>{% translate "Días UTC distintos" %} {% if totals %}{{ totals.days }} / {% endif %}{{ category.days }} ·
+{% translate "Combinaciones banda/modo" %} {% if totals %}{{ totals.pairs }} / {% endif %}{{ category.pairs }}</p>
+{% if category.points or category.ranking %}
+<p><strong>{% translate "Puntos" %} {% if totals %}{{ category.score }}{% if category.points %} / {% endif %}{% endif %}{% if category.points %}{{ category.points }}{% endif %}</strong></p>
+{% include "coordination/diploma_points.html" %}
+{% endif %}
+{% if category.ranking %}<p><a href="{% url 'diploma-ranking' category.pk %}">{% translate "Clasificación" %} →</a></p>{% endif %}
 {% if totals %}
 <progress value="{{ category.percent }}" max="100" aria-label="{{ category.name }}" style="width:100%;accent-color:#54c5ed"></progress>
 {% if category.earned %}
 <form method="post">{% csrf_token %}<input type="hidden" name="call" value="{{ form.cleaned_data.call }}">
 <input type="hidden" name="day" value="{{ form.cleaned_data.day|date:'Y-m-d' }}">
+<input type="hidden" name="person" value="{{ form.cleaned_data.person }}">
 <button name="download" value="{{ category.pk }}">{% translate "Descargar diploma" %} · PDF</button></form>
 {% else %}<small>{{ category.percent }} % · {% translate "Requisitos pendientes" %}</small>{% endif %}
 {% endif %}

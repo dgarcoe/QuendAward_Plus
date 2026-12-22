@@ -1,31 +1,75 @@
-{% extends "base.html" %}{% load i18n %}
+{% extends "base.html" %}{% load i18n static %}
 {% block content %}
+<link rel="stylesheet" href="{% static 'qsl.css' %}">
+<link rel="stylesheet" href="{% static 'diploma.css' %}">
+<script defer src="{% static 'qsl.js' %}?v=2"></script>
 <a href="{% url 'manage-award' award.pk %}">← {{ award.name }}</a>
 <h2>🏆 {% translate "Diplomas" %} · {{ award.name }}</h2>
 {% if link %}<div class="notice info">{% translate "Enlace público" %} · <a style="overflow-wrap:anywhere" href="{{ link }}">{{ link }}</a></div>{% endif %}
 {% if categories %}
 <div class="table-scroll"><table class="history-table">
-<thead><tr><th>{% translate "Categoría" %}</th><th>QSOs</th><th>{% translate "Bandas" %}</th><th>{% translate "Modos" %}</th><th>{% translate "Emitidos" %}</th><th>{% translate "Descargas" %}</th><th></th></tr></thead>
+<thead><tr><th>{% translate "Categoría" %}</th><th>QSOs</th><th>{% translate "Bandas" %}</th><th>{% translate "Modos" %}</th><th>{% translate "Puntos" %}</th><th>{% translate "Emitidos" %}</th><th>{% translate "Descargas" %}</th><th></th></tr></thead>
 <tbody>{% for category in categories %}
 <tr><td>{{ category.name }} · {% if category.enabled %}{% translate "Publicada" %}{% else %}{% translate "Privada" %}{% endif %}</td>
 <td>{{ category.minimum }}</td><td>{{ category.bands }}</td><td>{{ category.modes }}</td>
-<td>{{ category.issued }}</td><td>{{ category.downloads }}</td>
+<td>{{ category.points }}</td><td>{{ category.issued }}</td><td>{{ category.downloads }}</td>
 <td><a href="{% url 'diploma-edit' award.pk category.pk %}#category">{% translate "Editar" %}</a></td></tr>
 {% endfor %}</tbody></table></div>
 {% endif %}
 <h3 id="category">{% if form.instance.pk %}{% translate "Editar" %} · {{ form.instance.name }}{% else %}{% translate "Nueva categoría" %}{% endif %}</h3>
 <p>{% translate "Se deben cumplir todos los mínimos. Se aplican las reglas de duplicados del libro completo." %}</p>
 {% if award.duplicate_rule == 'once' %}<p class="notice info">{% translate "La regla actual solo admite un QSO por corresponsal." %}</p>{% endif %}
-<form method="post" class="outlined" enctype="multipart/form-data">
+{% if sources %}
+<details class="outlined">
+<summary>{% translate "Duplicar diseño" %}</summary>
+<form method="post">{% csrf_token %}
+<p>{% translate "Se copiarán el fondo y la composición. Se perderán los cambios sin guardar." %}</p>
+<label>{% translate "Copiar desde" %}<select name="source" required>
+<option value="">—</option>
+{% for item in sources %}<option value="{{ item.pk }}">{{ item.award__name }} · {{ item.name }}</option>{% endfor %}
+</select></label>
+<button name="action" value="copy">{% translate "Cargar diseño" %}</button>
+</form></details>
+{% endif %}
+<form method="post" class="outlined" enctype="multipart/form-data" id="designer">
+<input type="hidden" name="editor" value="1">
+{% if source %}<input type="hidden" name="source" value="{{ source.pk }}">
+<p class="notice info">{{ source.award.name }} · {{ source.name }} → {{ award.name }} · {% translate "Revisa las imágenes y el texto antes de guardar." %} <a href="{{ request.path }}">{% translate "Cancelar" %}</a></p>{% endif %}
 {% csrf_token %}{{ form.non_field_errors }}
 <p>{{ form.name.label_tag }} {{ form.name }}{{ form.name.errors }} <small>{{ form.name.help_text }}</small></p>
 <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:1rem">
-{% for field in form %}{% if field.name == 'minimum' or field.name == 'bands' or field.name == 'modes' %}
-<div>{{ field.label_tag }} {{ field }}{{ field.errors }}</div>{% endif %}{% endfor %}
+{% for field in form.thresholds %}
+<div>{{ field.label_tag }} {{ field }}{{ field.errors }}</div>{% endfor %}
 </div>
+<h3>{% translate "Puntuación" %}</h3>
+<p class="muted">{% translate "Se suman los puntos de los tres criterios. Usa 0 para desactivar un criterio." %}</p>
+<div class="dp-grid">{% for field in form.scoring %}<div>{{ field.label_tag }} {{ field }}{{ field.errors }}</div>{% endfor %}</div>
+<p><label>{{ form.ranking }} {{ form.ranking.label }}</label></p>
+<p class="muted">{% translate "La clasificación muestra todos los indicativos con contactos válidos, aunque no hayan solicitado el diploma." %}</p>
+<h3>{% translate "Diseño del diploma" %}</h3>
 <p>{{ form.image.label_tag }} {{ form.image }}{{ form.image.errors }}</p>
 <p class="muted">JPG, PNG, GIF · 2100 × 1485 px · 5 MB</p>
-{% if form.instance.artwork %}<p><label>{{ form.reset }} {{ form.reset.label }}</label></p>{% endif %}
+<p><label>{{ form.reset }} {{ form.reset.label }}</label></p>
+{{ layout.non_field_errors }}
+<div class="qa-editor">
+<div class="qa-preview">
+<div id="qa-stage" data-width="2100" data-height="1485">
+<img id="qa-art" src="{{ art }}" data-default="{{ plain }}" data-custom="{% if form.instance.artwork %}1{% else %}0{% endif %}" alt="">
+<span class="dp-panel"></span><span class="dp-divider"></span>
+{% for key, src in layers.items %}<img class="qa-layer" data-key="{{ key }}" draggable="false" src="{{ src }}" alt="{{ key }}">{% endfor %}
+</div>
+<p class="muted">{% translate "Ejemplo con datos ficticios" %} · {% translate "Arrastra cada bloque o ajusta sus coordenadas." %}</p>
+<p id="qa-error" role="alert" hidden>{% translate "No se pudo actualizar la vista previa." %}</p>
+</div>
+<div class="outlined qa-controls">
+<label>{{ layout.heading_text.label }} {{ layout.heading_text }}</label>{{ layout.heading_text.errors }}
+<p><label>{{ layout.panel }} {{ layout.panel.label }}</label></p>
+<p><label>{{ layout.divider }} {{ layout.divider.label }}</label></p>
+{% for key, title, fields in layout.groups %}
+<details data-panel="{{ key }}" {% if key == 'recipient' or layout.errors %}open{% endif %}><summary>{{ title }}</summary>
+<div class="qa-fields">{% for field in fields %}<label {% if 'font' in field.name %}class="wide"{% endif %}>{{ field.label }} {{ field }}{{ field.errors }}</label>{% endfor %}</div>
+</details>{% endfor %}
+</div></div>
 <p><label>{{ form.enabled }} {{ form.enabled.label }}</label></p>
 <p class="muted">{% translate "Cambiar los requisitos afecta a la verificación de diplomas ya emitidos." %}</p>
 <div class="action-row">
