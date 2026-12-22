@@ -175,6 +175,12 @@ def callsign_award_id(name):
     return ids[0] if len(ids) == 1 else None
 
 
+def diploma_path(award):
+    if callsign_award_id(award.name) == award.pk:
+        return reverse('diploma-public', args=[award.name.upper()])
+    return reverse('diploma-id', args=[award.pk])
+
+
 def public_path(card):
     name = card.award.name
     if callsign_award_id(name) == card.award_id:
@@ -313,6 +319,7 @@ def public(request, token=None, callsign=None):
 
 
 def public_page(request, card, form, page=None, preview=False):
-    return render(request, 'coordination/qsl_public.html', dict(
+    diplomas_url = diploma_path(card.award) if not preview and card.award.diplomas.filter(enabled=True).exists() else ''
+    return render(request, 'coordination/qsl_public.html', dict(diplomas_url=diplomas_url,
         award=card.award, logo=logo_uri(card), public_title=card.public_title,
         public_description=card.public_description, form=form, preview=preview, page=page, searched=page is not None))

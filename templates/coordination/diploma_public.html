@@ -1,0 +1,31 @@
+{% extends "coordination/public_base.html" %}{% load i18n %}
+{% block title %}{% translate "Diplomas" %} · {{ award.name }}{% endblock %}
+{% block content %}
+<h1>🏆 {{ award.name }}</h1>
+<h2>{% translate "Diplomas" %}</h2>
+<p>{% translate "Indica la fecha UTC de uno de tus contactos. Se comprobará toda la actividad." %}</p>
+<form class="account-form outlined" method="post">{% csrf_token %}
+{{ form.as_p }}
+<button type="submit">{% translate "Consultar progreso" %}</button>
+</form>
+{% if totals %}
+<h2>{{ form.cleaned_data.call|upper }}</h2>
+<p>{{ totals.minimum }} QSOs · {% translate "Bandas" %} {{ totals.bands }} · {% translate "Modos" %} {{ totals.modes }}</p>
+{% elif searched %}<p class="notice info">{% translate "No hay contactos disponibles para esa combinación." %}</p>{% endif %}
+{% for category in categories %}
+<section class="outlined" style="margin:1rem 0;padding:1.2rem">
+<h3 style="margin-top:0">{{ category.name }}</h3>
+<p>{% translate "QSOs válidos" %} {% if totals %}{{ totals.minimum }} / {% endif %}{{ category.minimum }} ·
+{% translate "Bandas distintas" %} {% if totals %}{{ totals.bands }} / {% endif %}{{ category.bands }} ·
+{% translate "Modos distintos" %} {% if totals %}{{ totals.modes }} / {% endif %}{{ category.modes }}</p>
+{% if totals %}
+<progress value="{{ category.percent }}" max="100" aria-label="{{ category.name }}" style="width:100%;accent-color:#54c5ed"></progress>
+{% if category.earned %}
+<form method="post">{% csrf_token %}<input type="hidden" name="call" value="{{ form.cleaned_data.call }}">
+<input type="hidden" name="day" value="{{ form.cleaned_data.day|date:'Y-m-d' }}">
+<button name="download" value="{{ category.pk }}">{% translate "Descargar diploma" %} · PDF</button></form>
+{% else %}<small>{{ category.percent }} % · {% translate "Requisitos pendientes" %}</small>{% endif %}
+{% endif %}
+</section>
+{% endfor %}
+{% endblock %}

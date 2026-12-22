@@ -1,4 +1,4 @@
-from coordination import qsl
+from coordination import qsl, diplomas
 from coordination import scim
 from django.contrib import admin
 from django.urls import path
@@ -6,6 +6,11 @@ from coordination import views, chat, control, announcements, dx_cluster
 from coordination import backups, languages, oidc, telegram
 
 urlpatterns = [
+    path("manage/<int:pk>/diplomas/", diplomas.manage, name="diploma-manage"),
+    path("manage/<int:pk>/diplomas/<int:category_id>/", diplomas.manage, name="diploma-edit"),
+    path("verify/diploma/<uuid:token>/", diplomas.verify, name="diploma-verify"),
+    path("diplomas-id/<int:pk>/", diplomas.public, name="diploma-id"),
+    path("diplomas/<path:callsign>/", diplomas.public, name="diploma-public"),
     path("manage/<int:pk>/qsl/", qsl.design, name="qsl-design"),
     path("qsl/<uuid:token>/", qsl.public, name="qsl-public"),
     path("qsl/<path:callsign>/", qsl.public, name="qsl-callsign"),

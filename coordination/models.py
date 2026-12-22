@@ -341,3 +341,32 @@ class QSLDownloadDay(models.Model):
 
     class Meta:
         constraints = [models.UniqueConstraint(fields=['card', 'day'], name='unique_qsl_download_day')]
+
+
+class Diploma(models.Model):
+    award = models.ForeignKey(Award, on_delete=models.CASCADE, related_name='diplomas')
+    name = models.CharField(_("Categoría"), max_length=60)
+    minimum = models.PositiveIntegerField(_("QSOs válidos"), default=1)
+    bands = models.PositiveSmallIntegerField(_("Bandas distintas"), default=1)
+    modes = models.PositiveSmallIntegerField(_("Modos distintos"), default=1)
+    artwork = models.BinaryField(blank=True, default=bytes)
+    enabled = models.BooleanField(_("Publicar categoría"), default=False)
+
+    class Meta:
+        ordering = ['minimum', 'bands', 'modes', 'name']
+        constraints = [models.UniqueConstraint(fields=['award', 'name'], name='unique_diploma_category')]
+
+
+class DiplomaIssue(models.Model):
+    diploma = models.ForeignKey(Diploma, on_delete=models.PROTECT, related_name='issues')
+    call = models.CharField(max_length=20)
+    serial = models.PositiveIntegerField()
+    token = models.UUIDField(default=uuid.uuid4, unique=True, editable=False)
+    issued_at = models.DateTimeField(default=timezone.now)
+    downloads = models.PositiveIntegerField(default=0)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=['diploma', 'call'], name='unique_diploma_call'),
+            models.UniqueConstraint(fields=['diploma', 'serial'], name='unique_diploma_serial'),
+        ]

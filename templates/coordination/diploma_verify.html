@@ -1,0 +1,9 @@
+{% extends "coordination/public_base.html" %}{% load i18n %}
+{% block title %}{% translate "Verificar diploma" %} · {{ award.name }}{% endblock %}
+{% block content %}
+<h1>{{ award.name }} · {{ issue.diploma.name }}</h1>
+<h2>{{ issue.call }} · Nº {{ issue.serial|stringformat:"05d" }}</h2>
+<p>{{ issue.issued_at|date:"Y-m-d" }} UTC</p>
+{% if valid %}<p class="notice info">✓ {% translate "Diploma verificado" %}</p>
+{% else %}<p class="notice error">{% translate "El diploma ya no cumple los requisitos actuales." %}</p>{% endif %}
+{% endblock %}

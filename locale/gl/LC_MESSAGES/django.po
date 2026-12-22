@@ -1376,3 +1376,87 @@ msgstr "Revisa as imaxes e o texto antes de gardar."
 
 msgid "Personalizar página pública"
 msgstr "Personalizar páxina pública"
+
+msgid "Diplomas"
+msgstr "Diplomas"
+
+msgid "Categoría"
+msgstr "Categoría"
+
+msgid "QSOs válidos"
+msgstr "QSOs válidos"
+
+msgid "Bandas distintas"
+msgstr "Bandas distintas"
+
+msgid "Modos distintos"
+msgstr "Modos distintos"
+
+msgid "Publicar categoría"
+msgstr "Publicar categoría"
+
+msgid "Fondo del diploma"
+msgstr "Fondo do diploma"
+
+msgid "Ya existe esa categoría."
+msgstr "Xa existe esa categoría."
+
+msgid "El mínimo es 1."
+msgstr "O mínimo é 1."
+
+msgid "Categoría guardada."
+msgstr "Categoría gardada."
+
+msgid "Emitidos"
+msgstr "Emitidos"
+
+msgid "Publicada"
+msgstr "Publicada"
+
+msgid "Privada"
+msgstr "Privada"
+
+msgid "Bandas"
+msgstr "Bandas"
+
+msgid "Modos"
+msgstr "Modos"
+
+msgid "Nueva categoría"
+msgstr "Nova categoría"
+
+msgid "Se deben cumplir todos los mínimos. Se aplican las reglas de duplicados del libro completo."
+msgstr "Cómpre cumprir todos os mínimos. Aplícanse as regras de duplicados do libro completo."
+
+msgid "La regla actual solo admite un QSO por corresponsal."
+msgstr "A regra actual só admite un QSO por correspondente."
+
+msgid "Cambiar los requisitos afecta a la verificación de diplomas ya emitidos."
+msgstr "Cambiar os requisitos afecta á verificación dos diplomas xa emitidos."
+
+msgid "Indica la fecha UTC de uno de tus contactos. Se comprobará toda la actividad."
+msgstr "Indica a data UTC dun dos teus contactos. Comprobarase toda a actividade."
+
+msgid "Consultar progreso"
+msgstr "Consultar progreso"
+
+msgid "No hay contactos disponibles para esa combinación."
+msgstr "Non hai contactos dispoñibles para esa combinación."
+
+msgid "Descargar diploma"
+msgstr "Descargar diploma"
+
+msgid "Requisitos pendientes"
+msgstr "Requisitos pendentes"
+
+msgid "Verificar diploma"
+msgstr "Verificar diploma"
+
+msgid "Diploma verificado"
+msgstr "Diploma verificado"
+
+msgid "El diploma ya no cumple los requisitos actuales."
+msgstr "O diploma xa non cumpre os requisitos actuais."
+
+msgid "El nombre se conserva porque ya hay diplomas emitidos."
+msgstr "O nome consérvase porque xa hai diplomas emitidos."

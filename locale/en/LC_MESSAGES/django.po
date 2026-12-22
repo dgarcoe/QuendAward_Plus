@@ -1364,3 +1364,87 @@ msgstr "Review the images and text before saving."
 
 msgid "Personalizar página pública"
 msgstr "Customize public page"
+
+msgid "Diplomas"
+msgstr "Awards"
+
+msgid "Categoría"
+msgstr "Category"
+
+msgid "QSOs válidos"
+msgstr "Valid QSOs"
+
+msgid "Bandas distintas"
+msgstr "Distinct bands"
+
+msgid "Modos distintos"
+msgstr "Distinct modes"
+
+msgid "Publicar categoría"
+msgstr "Publish category"
+
+msgid "Fondo del diploma"
+msgstr "Certificate background"
+
+msgid "Ya existe esa categoría."
+msgstr "This category already exists."
+
+msgid "El mínimo es 1."
+msgstr "The minimum is 1."
+
+msgid "Categoría guardada."
+msgstr "Category saved."
+
+msgid "Emitidos"
+msgstr "Issued"
+
+msgid "Publicada"
+msgstr "Published"
+
+msgid "Privada"
+msgstr "Private"
+
+msgid "Bandas"
+msgstr "Bands"
+
+msgid "Modos"
+msgstr "Modes"
+
+msgid "Nueva categoría"
+msgstr "New category"
+
+msgid "Se deben cumplir todos los mínimos. Se aplican las reglas de duplicados del libro completo."
+msgstr "All minimums must be met. Duplicate rules apply across the entire logbook."
+
+msgid "La regla actual solo admite un QSO por corresponsal."
+msgstr "The current rule only allows one QSO per callsign."
+
+msgid "Cambiar los requisitos afecta a la verificación de diplomas ya emitidos."
+msgstr "Changing the requirements affects verification of previously issued certificates."
+
+msgid "Indica la fecha UTC de uno de tus contactos. Se comprobará toda la actividad."
+msgstr "Enter the UTC date of one of your contacts. All contacts during the event will be checked."
+
+msgid "Consultar progreso"
+msgstr "Check progress"
+
+msgid "No hay contactos disponibles para esa combinación."
+msgstr "No contacts found for this combination."
+
+msgid "Descargar diploma"
+msgstr "Download certificate"
+
+msgid "Requisitos pendientes"
+msgstr "Requirements not yet met"
+
+msgid "Verificar diploma"
+msgstr "Verify certificate"
+
+msgid "Diploma verificado"
+msgstr "Verified certificate"
+
+msgid "El diploma ya no cumple los requisitos actuales."
+msgstr "This certificate no longer meets the current requirements."
+
+msgid "El nombre se conserva porque ya hay diplomas emitidos."
+msgstr "The name is locked because certificates have already been issued."

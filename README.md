@@ -23,6 +23,7 @@ Plus is the Django edition of [QuendAward](https://github.com/dgarcoe/QuendAward
 | 📊 Activity dashboard | See available, occupied and disabled slots on an automatically refreshed grid, including on mobile. |
 | 🔒 Reservations | Confirm a reservation, switch slots or release your position. Each operator can hold one slot per special callsign. |
 | 🏆 Special callsigns | Set event dates, managers, members, artwork, QRZ links and permitted band/mode combinations. |
+| 🏆 [Award certificates](docs/diplomas.md) | Set QSO, band and mode targets per category. Visitors can check progress and download numbered PDFs with QR verification. |
 | ✉️ [Electronic QSL](docs/qsl.md) | Publish a custom card and let contacts download JPG or PDF confirmations by callsign and UTC date. |
 | 📋 QSO logbook | Import ADIF files in the background, track progress, skip duplicates and export contacts. |
 | 📈 Statistics | Compare operating time by operator, band and mode. Explore QSO totals, UTC activity and DXCC entities. |

@@ -1,0 +1,36 @@
+{% extends "base.html" %}{% load i18n %}
+{% block content %}
+<a href="{% url 'manage-award' award.pk %}">← {{ award.name }}</a>
+<h2>🏆 {% translate "Diplomas" %} · {{ award.name }}</h2>
+{% if link %}<div class="notice info">{% translate "Enlace público" %} · <a style="overflow-wrap:anywhere" href="{{ link }}">{{ link }}</a></div>{% endif %}
+{% if categories %}
+<div class="table-scroll"><table class="history-table">
+<thead><tr><th>{% translate "Categoría" %}</th><th>QSOs</th><th>{% translate "Bandas" %}</th><th>{% translate "Modos" %}</th><th>{% translate "Emitidos" %}</th><th>{% translate "Descargas" %}</th><th></th></tr></thead>
+<tbody>{% for category in categories %}
+<tr><td>{{ category.name }} · {% if category.enabled %}{% translate "Publicada" %}{% else %}{% translate "Privada" %}{% endif %}</td>
+<td>{{ category.minimum }}</td><td>{{ category.bands }}</td><td>{{ category.modes }}</td>
+<td>{{ category.issued }}</td><td>{{ category.downloads }}</td>
+<td><a href="{% url 'diploma-edit' award.pk category.pk %}#category">{% translate "Editar" %}</a></td></tr>
+{% endfor %}</tbody></table></div>
+{% endif %}
+<h3 id="category">{% if form.instance.pk %}{% translate "Editar" %} · {{ form.instance.name }}{% else %}{% translate "Nueva categoría" %}{% endif %}</h3>
+<p>{% translate "Se deben cumplir todos los mínimos. Se aplican las reglas de duplicados del libro completo." %}</p>
+{% if award.duplicate_rule == 'once' %}<p class="notice info">{% translate "La regla actual solo admite un QSO por corresponsal." %}</p>{% endif %}
+<form method="post" class="outlined" enctype="multipart/form-data">
+{% csrf_token %}{{ form.non_field_errors }}
+<p>{{ form.name.label_tag }} {{ form.name }}{{ form.name.errors }} <small>{{ form.name.help_text }}</small></p>
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:1rem">
+{% for field in form %}{% if field.name == 'minimum' or field.name == 'bands' or field.name == 'modes' %}
+<div>{{ field.label_tag }} {{ field }}{{ field.errors }}</div>{% endif %}{% endfor %}
+</div>
+<p>{{ form.image.label_tag }} {{ form.image }}{{ form.image.errors }}</p>
+<p class="muted">JPG, PNG, GIF · 2100 × 1485 px · 5 MB</p>
+{% if form.instance.artwork %}<p><label>{{ form.reset }} {{ form.reset.label }}</label></p>{% endif %}
+<p><label>{{ form.enabled }} {{ form.enabled.label }}</label></p>
+<p class="muted">{% translate "Cambiar los requisitos afecta a la verificación de diplomas ya emitidos." %}</p>
+<div class="action-row">
+<button type="submit" class="secondary" name="action" value="preview" formtarget="_blank">{% translate "Vista previa" %} · PDF ↗</button>
+<button type="submit" name="action" value="save">{% translate "Guardar" %}</button>
+{% if form.instance.pk %}<a href="{% url 'diploma-manage' award.pk %}">{% translate "Nueva categoría" %}</a>{% endif %}
+</div></form>
+{% endblock %}
