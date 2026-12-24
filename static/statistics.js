@@ -148,6 +148,11 @@
     });
     host.append(legend);
   }
+  window.renderActivationChart = (host, type, width, tooltip=document.createElement('p')) => {
+    if (type === 'timeline' || type === 'hours') vertical(host, width, tooltip, type === 'timeline');
+    else if (type === 'modes') donut(host, width, tooltip);
+    else horizontal(host, width, tooltip, type === 'operators');
+  };
   document.querySelectorAll('[data-chart]').forEach(host => {
     let previousWidth = 0;
     function draw() {
@@ -155,10 +160,7 @@
       if (!width || width === previousWidth) return;
       previousWidth = width; host.replaceChildren();
       const tooltip = document.createElement('p'); tooltip.className = 'chart-tooltip'; tooltip.hidden = true; tooltip.setAttribute('role', 'status');
-      const type = host.dataset.chart;
-      if (type === 'timeline' || type === 'hours') vertical(host, width, tooltip, type === 'timeline');
-      else if (type === 'modes') donut(host, width, tooltip);
-      else horizontal(host, width, tooltip, type === 'operators');
+      window.renderActivationChart(host, host.dataset.chart, width, tooltip);
       host.append(tooltip);
     }
     new ResizeObserver(draw).observe(host);

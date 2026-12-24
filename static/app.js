@@ -181,6 +181,7 @@ if (qsoTabs) {
   }
   async function render(kind, panel) {
     if (!data.dates.length) { panel.textContent=window.qaTranslate('Todavía no hay QSOs para mostrar.'); return; }
+    if (kind==='map') return window.contactMap.mount(panel,data.map);
     if (kind==='timeline') {
       await draw(element(panel),[
         {type:'bar',x:data.dates.map(r=>r.date),y:data.dates.map(r=>r.count),name:window.qaTranslate('Diarios'),marker:{color:'#4FC3F7'},hovertemplate:'%{x}: %{y} QSOs<extra></extra>'},
@@ -241,8 +242,8 @@ if (qsoTabs) {
     }
   }
   async function select(kind) {
-    if (!window.Plotly) { plot.textContent=window.qaTranslate('No se pudo cargar el motor de gráficas. Recarga la página para reintentar.'); return; }
     selected=kind;
+    document.querySelector('.qso-filters [name=section]').value=kind;
     qsoTabs.querySelectorAll('button').forEach(button=>{
       const active=button.dataset.chart===kind; button.classList.toggle('active',active);
       button.setAttribute('aria-selected',String(active)); button.setAttribute('role','tab');
@@ -250,7 +251,9 @@ if (qsoTabs) {
     Object.values(panels).forEach(panel=>{panel.hidden=true;});
     if (!panels[kind]) {
       const panel=element(plot); panel.setAttribute('role','tabpanel'); panels[kind]=panel;
-      await render(kind,panel);
+      if(kind!=='map' && !window.Plotly){
+        panel.textContent=window.qaTranslate('No se pudo cargar el motor de gráficas. Recarga la página para reintentar.');
+      } else await render(kind,panel);
       panel.hidden=selected!==kind;
     } else {
       panels[kind].hidden=false;
@@ -261,7 +264,8 @@ if (qsoTabs) {
   qsoTabs.addEventListener('click',event=>{
     const button=event.target.closest('button[data-chart]'); if(button) select(button.dataset.chart);
   });
-  select('timeline');
+  window.renderQsoChart=render;
+  select(qsoTabs.dataset.initial || 'timeline');
 }
 
 document.querySelectorAll('[data-import-progress]').forEach(container => {

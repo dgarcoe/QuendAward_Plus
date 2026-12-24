@@ -1601,3 +1601,30 @@ msgstr "Release reservations before postponing the activity."
 
 msgid "Programada"
 msgstr "Scheduled"
+
+msgid "No se pudo generar la imagen. Vuelve a intentarlo."
+msgstr "Could not generate the image. Please try again."
+
+msgid "Locator ADIF"
+msgstr "ADIF locator"
+
+msgid "DXCC aproximado"
+msgstr "Approximate DXCC"
+
+msgid "Sin ubicación"
+msgstr "Unlocated"
+
+msgid "Resumen"
+msgstr "Summary"
+
+msgid "Vista mundial"
+msgstr "World view"
+
+msgid "Gráfica actual"
+msgstr "Current chart"
+
+msgid "Todas las imágenes"
+msgstr "All images"
+
+msgid "Mapa mundial"
+msgstr "World map"

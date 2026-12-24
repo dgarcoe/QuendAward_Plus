@@ -8,6 +8,7 @@
 <a href="?section=hours" {% if section == 'hours' %}class="active" aria-current="page"{% endif %}>{% translate "Activaciones por hora (UTC)" %}</a>
 <a href="?section=recent" {% if section == 'recent' %}class="active" aria-current="page"{% endif %}>{% translate "Activaciones recientes" %}</a>
 </nav>
+{% if count %}{% include 'coordination/report.html' with report_type='activation' %}{% endif %}
 {% if not count %}<div class="notice info">{% translate "Todavía no hay datos de activaciones finalizadas. Las estadísticas aparecerán cuando los operadores liberen sus bandas." %}</div>
 {% elif section == 'timeline' %}
 <div class="stats-chart" data-chart="timeline" role="group" aria-label="Horas y activaciones por fecha UTC"></div>

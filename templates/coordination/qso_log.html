@@ -1,4 +1,4 @@
-{% extends 'base.html' %}{% load i18n %}{% load l10n %}
+{% extends 'base.html' %}{% load i18n %}{% load l10n static %}
 {% block content %}
 {% include 'coordination/selector.html' %}
 <h2 class="section-heading">{% translate "📒 Libro de QSOs" %}</h2>
@@ -25,7 +25,9 @@
 {% endif %}<button>{% translate "Filtrar" %}</button> <a href="?">{% translate "Limpiar filtros" %}</a></form>
 {% if award.duplicate_rule != "none" %}<p>{% translate "Válidos" %} <strong>{{ valid_count }}</strong> · {% translate "Duplicados de actividad" %} <strong>{{ duplicate_count }}</strong></p>{% endif %}
 <div class="qso-summary"><div><span>{% translate "QSOs totales" %}</span><strong>{{ qso_count }}</strong></div><div><span>{% translate "Indicativos únicos" %}</span><strong>{{ unique_count }}</strong></div><div><span>{% translate "Banda principal" %}</span><strong>{{ summary.main_band }}</strong></div><div><span>{% translate "Modo principal" %}</span><strong>{{ summary.main_mode }}</strong></div><div><span>{% translate "Día más activo" %}</span><strong>{% if summary.busiest %}{{ summary.busiest.qso_date|date:'Y-m-d' }}{% else %}—{% endif %}</strong>{% if summary.busiest %}<small>↑ {{ summary.busiest.count }} QSOs</small>{% endif %}</div><div><span>{% translate "Media QSOs/día" %}</span><strong>{{ summary.average }}</strong></div><div><span>{% translate "Hora pico (UTC)" %}</span><strong>{% if summary.peak %}{{ summary.peak.hour|stringformat:'02d' }}:00{% else %}—{% endif %}</strong>{% if summary.peak.count %}<small>↑ {{ summary.peak.count }} QSOs</small>{% endif %}</div><div><span>{% translate "Días activos" %}</span><strong>{{ summary.active_days }}</strong></div></div>
-<nav class="qso-chart-tabs" id="qso-charts" aria-label="Gráficas del libro de QSOs" data-qso-tabs><button type="button" class="active" data-chart="timeline">{% translate "Actividad a lo largo del tiempo" %}</button><button type="button" data-chart="matrix">{% translate "QSOs por Banda / Modo" %}</button><button type="button" data-chart="bands">{% translate "QSOs por Banda" %}</button><button type="button" data-chart="hours">{% translate "Actividad por hora (UTC)" %}</button><button type="button" data-chart="dxcc">DXCC</button></nav>
+<nav class="qso-chart-tabs" id="qso-charts" aria-label="Gráficas del libro de QSOs" data-qso-tabs data-initial="{{ section }}"><button type="button" class="active" data-chart="timeline">{% translate "Actividad a lo largo del tiempo" %}</button><button type="button" data-chart="matrix">{% translate "QSOs por Banda / Modo" %}</button><button type="button" data-chart="bands">{% translate "QSOs por Banda" %}</button><button type="button" data-chart="hours">{% translate "Actividad por hora (UTC)" %}</button><button type="button" data-chart="dxcc">DXCC</button><button type="button" data-chart="map">{% translate "Mapa mundial" %}</button></nav>
+{% if qso_count %}{% include 'coordination/report.html' with report_type='qso' %}{% endif %}
+<script src="{% static 'contact-map.js' %}"></script>
 <section class="qso-chart-panel"><div id="qso-plot" class="qso-plot" aria-live="polite"></div><noscript><p class="notice error">{% translate "Activa JavaScript para ver las gráficas." %}</p></noscript></section>
 {{ qso_chart_data|json_script:'qso-chart-data' }}
 <script src="https://cdn.plot.ly/plotly-3.3.0.min.js"></script>

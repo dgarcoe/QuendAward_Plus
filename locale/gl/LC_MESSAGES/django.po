@@ -1613,3 +1613,30 @@ msgstr "Libera as reservas antes de adiar a actividade."
 
 msgid "Programada"
 msgstr "Programada"
+
+msgid "No se pudo generar la imagen. Vuelve a intentarlo."
+msgstr "Non se puido xerar a imaxe. Téntao de novo."
+
+msgid "Locator ADIF"
+msgstr "Locator ADIF"
+
+msgid "DXCC aproximado"
+msgstr "DXCC aproximado"
+
+msgid "Sin ubicación"
+msgstr "Sen localización"
+
+msgid "Resumen"
+msgstr "Resumo"
+
+msgid "Vista mundial"
+msgstr "Vista mundial"
+
+msgid "Gráfica actual"
+msgstr "Gráfica actual"
+
+msgid "Todas las imágenes"
+msgstr "Todas as imaxes"
+
+msgid "Mapa mundial"
+msgstr "Mapa mundial"

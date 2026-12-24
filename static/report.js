@@ -1,0 +1,146 @@
+/* Render at a fixed width independently of the visible tab and device. */
+(() => {
+  const box=document.getElementById('qa-report');
+  if(!box)return;
+  const cfg=box.dataset, qso=cfg.type==='qso';
+  const data=JSON.parse(document.getElementById(qso?'qso-chart-data':'activation-chart-data').textContent);
+  const tabs=[...document.querySelectorAll(qso?'[data-qso-tabs] button':'.local-tabs a')];
+  const titles={summary:cfg.summary};
+  for(const tab of tabs){
+    const kind=qso?tab.dataset.chart:new URL(tab.href).searchParams.get('section');
+    if(kind!=='recent')titles[kind]=tab.textContent.trim();
+  }
+  const metrics=[...document.querySelectorAll(qso?'.qso-summary > div':'.metrics.four > div')].map(row=>
+    ['span','strong','small'].map(tag=>row.querySelector(tag)?.textContent.trim() || ''));
+  const scope=[cfg.scope];
+  if(qso)scope.push(data.dxcc.filter(row=>row.entity!=='Other / unknown').length+' DXCC');
+  const dates=data.dates.map(r=>qso?r.date:r.name);
+  scope.push([dates[0],dates.at(-1)].filter((v,i,a)=>v && a.indexOf(v)===i).join(' — ')+' UTC');
+  // Use submitted filters, never unsaved selections.
+  if(qso){
+    const params=new URLSearchParams(location.search);
+    for(const field of document.querySelectorAll('.qso-filters [name]')){
+      const value=params.get(field.name);
+      if(!value || ['section','date_from','date_to'].includes(field.name))continue;
+      const option=[...(field.options||[])].find(o=>o.value===value);
+      scope.push(option?option.textContent:value);
+    }
+  }
+  const ink='#f2f6fb',blue='#51c6ee';
+  function sheet(title,height){
+    const canvas=document.createElement('canvas');
+    canvas.width=2048;canvas.height=height;
+    const c=canvas.getContext('2d');
+    c.fillStyle='#0e1117';c.fillRect(0,0,canvas.width,height);
+    c.fillStyle=blue;c.fillRect(64,46,9,90);
+    c.font='bold 46px sans-serif';c.fillStyle=ink;
+    c.fillText(cfg.award+'   /   '+title,100,84,1870);
+    c.font='27px sans-serif';c.fillStyle='#b4c5d8';
+    c.fillText(scope.filter(Boolean).join('    ·    '),100,133,1870);
+    c.font='24px sans-serif';c.fillStyle=blue;
+    c.fillText('QuendAward Plus',64,height-32);
+    c.fillStyle='#abbace';c.textAlign='right';
+    c.fillText(metrics[0][0]+'   '+metrics[0][1],1984,height-32);
+    c.textAlign='left';
+    return c;
+  }
+  function summary(){
+    const c=sheet(cfg.summary+' · '+document.querySelector('.section-heading').textContent.trim(),metrics.length>4?870:590);
+    metrics.forEach(([label,value,note],i)=>{
+      const x=64+(i%4)*488, y=195+Math.floor(i/4)*284;
+      c.fillStyle='#192432';c.fillRect(x,y,456,252);
+      c.fillStyle='#b8cadd';c.font='30px sans-serif';c.fillText(label,x+28,y+58,400);
+      c.fillStyle=ink;c.font='bold 66px sans-serif';c.fillText(value,x+28,y+151,400);
+      c.fillStyle=blue;c.font='28px sans-serif';c.fillText(note,x+28,y+211,400);
+    });
+    return c.canvas;
+  }
+  async function picture(src){
+    const image=new Image();image.src=src;await image.decode();return image;
+  }
+  async function parts(kind,current){
+    if(qso && kind==='map')return [await window.contactMap.image(data.map,current)];
+    const host=document.createElement('div');
+    host.style.cssText='position:fixed;left:-5000px;top:0;width:1200px;pointer-events:none';
+    host.setAttribute('aria-hidden','true');
+    document.body.append(host);
+    const images=[];
+    try {
+      if(qso){
+        await window.renderQsoChart(kind,host);
+        for(const node of host.querySelectorAll('.js-plotly-plot')){
+          const url=await Plotly.toImage(node,{format:'png',width:1200,height:node.layout.height,scale:1.6});
+          images.push({image:await picture(url),notes:[...host.querySelectorAll(':scope > p')].map(p=>p.textContent)});
+        }
+      } else {
+        for(const name of kind==='bands'?['bands','modes']:[kind]){
+          const target=document.createElement('div');
+          window.renderActivationChart(target,name,1200);
+          const svg=target.querySelector('svg');
+          svg.setAttribute('font-family','sans-serif');
+          svg.setAttribute('width',1920);
+          svg.setAttribute('height',Math.ceil(svg.viewBox.baseVal.height*1.6));
+          const xml=new XMLSerializer().serializeToString(svg);
+          const image=await picture('data:image/svg+xml;charset=utf-8,'+encodeURIComponent(xml));
+          images.push({image,notes:[...target.querySelectorAll('li')].map(li=>li.textContent)});
+        }
+      }
+      return images;
+    }finally{
+      host.querySelectorAll('.js-plotly-plot').forEach(node=>Plotly.purge(node));
+      host.remove();
+    }
+  }
+  async function png(kind,current){
+    let canvas;
+    if(kind==='summary')canvas=summary();
+    else{
+      const items=await parts(kind,current);
+      if(!items.length)throw Error(kind);
+      const height=items.reduce((h,p)=>h+p.image.height+Math.ceil(p.notes.length/3)*46+16,248);
+      const c=sheet(titles[kind],height);
+      let y=164;
+      for(const {image,notes} of items){
+        c.drawImage(image,64,y,1920,image.height);y+=image.height;
+        c.font='27px sans-serif';
+        notes.forEach((text,i)=>{
+          c.fillStyle=kind==='map'?['#57d6ff','#ffcb63','#a8b7c8'][i]:ink;
+          c.fillText(text,64+(i%3)*640,y+34+Math.floor(i/3)*46,620);
+        });
+        y+=Math.ceil(notes.length/3)*46+16;
+      }
+      canvas=c.canvas;
+    }
+    const result=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));
+    canvas.width=0;
+    if(!result)throw Error(kind);
+    return result;
+  }
+  function save(blob,name){
+    const link=document.createElement('a');
+    link.href=URL.createObjectURL(blob);link.download=name;
+    link.click();setTimeout(()=>URL.revokeObjectURL(link.href),30000);
+  }
+  const status=box.querySelector('small');
+  const buttons=box.querySelectorAll('button');
+  const prefix=cfg.award.replace(/[^A-Za-z0-9_-]/g,'-')+'-'+cfg.type;
+  for(const button of buttons)button.onclick=async()=>{
+    buttons.forEach(b=>b.disabled=true);
+    try{
+      const mode=button.dataset.save;
+      const kind=mode==='summary'?mode:qso?document.querySelector('[data-qso-tabs] .active').dataset.chart:cfg.section;
+      const kinds=mode==='all'?Object.keys(titles):[kind];
+      const files={};
+      for(const [i,key] of kinds.entries()){
+        status.textContent=(i+1)+' / '+kinds.length+' · '+titles[key];
+        const blob=await png(key,mode!=='all');
+        const name=prefix+'-'+key+'.png';
+        if(mode==='all')files[name]=new Uint8Array(await blob.arrayBuffer());
+        else save(blob,name);
+      }
+      if(mode==='all')save(new Blob([fflate.zipSync(files,{level:0})],{type:'application/zip'}),prefix+'.zip');
+      status.textContent='';
+    }catch(error){console.error(error);status.textContent=cfg.error;}
+    finally{buttons.forEach(b=>b.disabled=false);}
+  };
+})();

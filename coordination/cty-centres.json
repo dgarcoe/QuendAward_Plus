@@ -1,0 +1,1386 @@
+{
+ "Afghanistan": [
+  34.7,
+  65.8
+ ],
+ "African Italy": [
+  35.67,
+  12.67
+ ],
+ "Agalega & St. Brandon": [
+  -10.45,
+  56.67
+ ],
+ "Aland Islands": [
+  60.13,
+  20.37
+ ],
+ "Alaska": [
+  61.4,
+  -148.87
+ ],
+ "Albania": [
+  41,
+  20
+ ],
+ "Algeria": [
+  28,
+  2
+ ],
+ "American Samoa": [
+  -14.32,
+  -170.78
+ ],
+ "Amsterdam & St. Paul Is.": [
+  -37.85,
+  77.53
+ ],
+ "Andaman & Nicobar Is.": [
+  12.37,
+  92.78
+ ],
+ "Andorra": [
+  42.58,
+  1.62
+ ],
+ "Angola": [
+  -12.5,
+  18.5
+ ],
+ "Anguilla": [
+  18.23,
+  -63
+ ],
+ "Annobon Island": [
+  -1.43,
+  5.62
+ ],
+ "Antarctica": [
+  -90,
+  0
+ ],
+ "Antigua & Barbuda": [
+  17.07,
+  -61.8
+ ],
+ "Argentina": [
+  -32.5,
+  -62.13
+ ],
+ "Armenia": [
+  40.4,
+  44.9
+ ],
+ "Aruba": [
+  12.53,
+  -69.98
+ ],
+ "Ascension Island": [
+  -7.93,
+  -14.37
+ ],
+ "Asiatic Russia": [
+  55.88,
+  84.08
+ ],
+ "Asiatic Turkey": [
+  39.18,
+  35.65
+ ],
+ "Austral Islands": [
+  -23.37,
+  -149.48
+ ],
+ "Australia": [
+  -23.7,
+  132.33
+ ],
+ "Austria": [
+  47.33,
+  13.33
+ ],
+ "Aves Island": [
+  15.67,
+  -63.6
+ ],
+ "Azerbaijan": [
+  40.45,
+  47.37
+ ],
+ "Azores": [
+  38.7,
+  -27.23
+ ],
+ "Bahamas": [
+  24.25,
+  -76
+ ],
+ "Bahrain": [
+  26.03,
+  50.53
+ ],
+ "Baker & Howland Islands": [
+  0,
+  -176
+ ],
+ "Balearic Islands": [
+  39.6,
+  2.95
+ ],
+ "Banaba Island": [
+  -0.88,
+  169.53
+ ],
+ "Bangladesh": [
+  24.12,
+  89.65
+ ],
+ "Barbados": [
+  13.18,
+  -59.53
+ ],
+ "Bear Island": [
+  74.43,
+  19.08
+ ],
+ "Belarus": [
+  54,
+  28
+ ],
+ "Belgium": [
+  50.7,
+  4.85
+ ],
+ "Belize": [
+  16.97,
+  -88.67
+ ],
+ "Benin": [
+  9.87,
+  2.25
+ ],
+ "Bermuda": [
+  32.32,
+  -64.73
+ ],
+ "Bhutan": [
+  27.4,
+  90.18
+ ],
+ "Bolivia": [
+  -17,
+  -65
+ ],
+ "Bonaire": [
+  12.2,
+  -68.25
+ ],
+ "Bosnia-Herzegovina": [
+  44.32,
+  17.57
+ ],
+ "Botswana": [
+  -22,
+  24
+ ],
+ "Bouvet": [
+  -54.42,
+  3.38
+ ],
+ "Brazil": [
+  -10,
+  -53
+ ],
+ "British Virgin Islands": [
+  18.33,
+  -64.75
+ ],
+ "Brunei Darussalam": [
+  4.5,
+  114.6
+ ],
+ "Bulgaria": [
+  42.83,
+  25.08
+ ],
+ "Burkina Faso": [
+  12,
+  -2
+ ],
+ "Burundi": [
+  -3.17,
+  29.78
+ ],
+ "Cambodia": [
+  12.93,
+  105.13
+ ],
+ "Cameroon": [
+  5.38,
+  11.87
+ ],
+ "Canada": [
+  44.35,
+  -78.75
+ ],
+ "Canary Islands": [
+  28.32,
+  -15.85
+ ],
+ "Cape Verde": [
+  16,
+  -24
+ ],
+ "Cayman Islands": [
+  19.32,
+  -81.22
+ ],
+ "Central African Republic": [
+  6.75,
+  20.33
+ ],
+ "Central Kiribati": [
+  -2.83,
+  -171.72
+ ],
+ "Ceuta & Melilla": [
+  35.9,
+  -5.27
+ ],
+ "Chad": [
+  15.8,
+  18.17
+ ],
+ "Chagos Islands": [
+  -7.32,
+  72.42
+ ],
+ "Chatham Islands": [
+  -43.85,
+  -176.48
+ ],
+ "Chesterfield Islands": [
+  -19.87,
+  158.32
+ ],
+ "Chile": [
+  -30,
+  -71
+ ],
+ "China": [
+  36,
+  102
+ ],
+ "Christmas Island": [
+  -10.48,
+  105.63
+ ],
+ "Clipperton Island": [
+  10.28,
+  -109.22
+ ],
+ "Cocos (Keeling) Islands": [
+  -12.15,
+  96.82
+ ],
+ "Cocos Island": [
+  5.52,
+  -87.05
+ ],
+ "Colombia": [
+  5,
+  -74
+ ],
+ "Comoros": [
+  -11.63,
+  43.3
+ ],
+ "Conway Reef": [
+  -22,
+  175
+ ],
+ "Corsica": [
+  42,
+  9
+ ],
+ "Costa Rica": [
+  10,
+  -84
+ ],
+ "Cote d'Ivoire": [
+  7.58,
+  -5.8
+ ],
+ "Crete": [
+  35.23,
+  24.78
+ ],
+ "Croatia": [
+  45.18,
+  15.3
+ ],
+ "Crozet Island": [
+  -46.42,
+  51.75
+ ],
+ "Cuba": [
+  21.5,
+  -80
+ ],
+ "Curacao": [
+  12.17,
+  -69
+ ],
+ "Cyprus": [
+  35,
+  33
+ ],
+ "Czech Republic": [
+  50,
+  16
+ ],
+ "DPR of Korea": [
+  39.78,
+  126.3
+ ],
+ "Dem. Rep. of the Congo": [
+  -3.12,
+  23.03
+ ],
+ "Denmark": [
+  56,
+  10
+ ],
+ "Desecheo Island": [
+  18.08,
+  -67.88
+ ],
+ "Djibouti": [
+  11.75,
+  42.35
+ ],
+ "Dodecanese": [
+  36.17,
+  27.93
+ ],
+ "Dominica": [
+  15.43,
+  -61.35
+ ],
+ "Dominican Republic": [
+  19.13,
+  -70.68
+ ],
+ "Ducie Island": [
+  -24.7,
+  -124.8
+ ],
+ "East Malaysia": [
+  2.68,
+  113.32
+ ],
+ "Easter Island": [
+  -27.1,
+  -109.37
+ ],
+ "Eastern Kiribati": [
+  1.8,
+  -157.35
+ ],
+ "Ecuador": [
+  -1.4,
+  -78.4
+ ],
+ "Egypt": [
+  26.28,
+  28.6
+ ],
+ "El Salvador": [
+  14,
+  -89
+ ],
+ "England": [
+  52.77,
+  -1.47
+ ],
+ "Equatorial Guinea": [
+  1.7,
+  10.33
+ ],
+ "Eritrea": [
+  15,
+  39
+ ],
+ "Estonia": [
+  59,
+  25
+ ],
+ "Ethiopia": [
+  9,
+  39
+ ],
+ "European Russia": [
+  53.65,
+  41.37
+ ],
+ "European Turkey": [
+  41.02,
+  28.97
+ ],
+ "Falkland Islands": [
+  -51.63,
+  -58.72
+ ],
+ "Faroe Islands": [
+  62.07,
+  -6.93
+ ],
+ "Fed. Rep. of Germany": [
+  51,
+  10
+ ],
+ "Fernando de Noronha": [
+  -3.85,
+  -32.43
+ ],
+ "Fiji": [
+  -17.78,
+  177.92
+ ],
+ "Finland": [
+  61.38,
+  24.82
+ ],
+ "France": [
+  46,
+  2
+ ],
+ "Franz Josef Land": [
+  80.68,
+  49.92
+ ],
+ "French Guiana": [
+  4,
+  -53
+ ],
+ "French Polynesia": [
+  -17.65,
+  -149.4
+ ],
+ "Gabon": [
+  -0.37,
+  11.73
+ ],
+ "Galapagos Islands": [
+  -0.78,
+  -91.03
+ ],
+ "Georgia": [
+  42,
+  45
+ ],
+ "Ghana": [
+  7.7,
+  -1.57
+ ],
+ "Gibraltar": [
+  36.15,
+  -5.37
+ ],
+ "Glorioso Islands": [
+  -11.55,
+  47.28
+ ],
+ "Greece": [
+  39.78,
+  21.78
+ ],
+ "Greenland": [
+  74,
+  -42.78
+ ],
+ "Grenada": [
+  12.13,
+  -61.68
+ ],
+ "Guadeloupe": [
+  16.13,
+  -61.67
+ ],
+ "Guam": [
+  13.37,
+  144.7
+ ],
+ "Guantanamo Bay": [
+  20,
+  -75
+ ],
+ "Guatemala": [
+  15.5,
+  -90.3
+ ],
+ "Guernsey": [
+  49.45,
+  -2.58
+ ],
+ "Guinea": [
+  11,
+  -10.68
+ ],
+ "Guinea-Bissau": [
+  12.02,
+  -14.8
+ ],
+ "Guyana": [
+  6.02,
+  -59.45
+ ],
+ "Haiti": [
+  19.02,
+  -72.18
+ ],
+ "Hawaii": [
+  21.12,
+  -157.48
+ ],
+ "Heard Island": [
+  -53.08,
+  73.5
+ ],
+ "Honduras": [
+  15,
+  -87
+ ],
+ "Hong Kong": [
+  22.28,
+  114.18
+ ],
+ "Hungary": [
+  47.12,
+  19.28
+ ],
+ "ITU HQ": [
+  46.17,
+  6.05
+ ],
+ "Iceland": [
+  64.8,
+  -18.73
+ ],
+ "India": [
+  22.5,
+  77.58
+ ],
+ "Indonesia": [
+  -7.3,
+  109.88
+ ],
+ "Iran": [
+  32,
+  53
+ ],
+ "Iraq": [
+  33.92,
+  42.78
+ ],
+ "Ireland": [
+  53.13,
+  -8.02
+ ],
+ "Isle of Man": [
+  54.2,
+  -4.53
+ ],
+ "Israel": [
+  31.32,
+  34.82
+ ],
+ "Italy": [
+  42.82,
+  12.58
+ ],
+ "Jamaica": [
+  18.2,
+  -77.47
+ ],
+ "Jan Mayen": [
+  71.05,
+  -8.28
+ ],
+ "Japan": [
+  36.4,
+  138.38
+ ],
+ "Jersey": [
+  49.22,
+  -2.18
+ ],
+ "Johnston Island": [
+  16.72,
+  -169.53
+ ],
+ "Jordan": [
+  31.18,
+  36.42
+ ],
+ "Juan Fernandez Islands": [
+  -33.6,
+  -78.85
+ ],
+ "Juan de Nova & Europa": [
+  -17.05,
+  42.72
+ ],
+ "Kaliningrad": [
+  54.72,
+  20.52
+ ],
+ "Kazakhstan": [
+  48.17,
+  65.18
+ ],
+ "Kenya": [
+  0.32,
+  38.15
+ ],
+ "Kerguelen Islands": [
+  -49,
+  69.27
+ ],
+ "Kermadec Islands": [
+  -29.25,
+  -177.92
+ ],
+ "Kingdom of Eswatini": [
+  -26.65,
+  31.48
+ ],
+ "Kure Island": [
+  29,
+  -178
+ ],
+ "Kuwait": [
+  29.38,
+  47.38
+ ],
+ "Kyrgyzstan": [
+  41.7,
+  74.13
+ ],
+ "Lakshadweep Islands": [
+  11.23,
+  72.78
+ ],
+ "Laos": [
+  18.2,
+  104.55
+ ],
+ "Latvia": [
+  57.03,
+  24.65
+ ],
+ "Lebanon": [
+  33.83,
+  35.83
+ ],
+ "Lesotho": [
+  -29.22,
+  27.88
+ ],
+ "Liberia": [
+  6.5,
+  -9.5
+ ],
+ "Libya": [
+  27.2,
+  16.6
+ ],
+ "Liechtenstein": [
+  47.13,
+  9.57
+ ],
+ "Lithuania": [
+  55.45,
+  23.63
+ ],
+ "Lord Howe Island": [
+  -31.55,
+  159.08
+ ],
+ "Luxembourg": [
+  50,
+  6
+ ],
+ "Macao": [
+  22.1,
+  113.5
+ ],
+ "Macquarie Island": [
+  -54.6,
+  158.88
+ ],
+ "Madagascar": [
+  -19,
+  46.58
+ ],
+ "Madeira Islands": [
+  32.75,
+  -16.95
+ ],
+ "Malawi": [
+  -14,
+  34
+ ],
+ "Maldives": [
+  4.15,
+  73.45
+ ],
+ "Mali": [
+  18,
+  -2.58
+ ],
+ "Malpelo Island": [
+  3.98,
+  -81.58
+ ],
+ "Malta": [
+  35.88,
+  14.42
+ ],
+ "Mariana Islands": [
+  15.18,
+  145.72
+ ],
+ "Market Reef": [
+  60,
+  19
+ ],
+ "Marquesas Islands": [
+  -8.92,
+  -140.07
+ ],
+ "Marshall Islands": [
+  9.08,
+  167.33
+ ],
+ "Martinique": [
+  14.7,
+  -61.03
+ ],
+ "Mauritania": [
+  20.6,
+  -10.5
+ ],
+ "Mauritius": [
+  -20.35,
+  57.5
+ ],
+ "Mayotte": [
+  -12.88,
+  45.15
+ ],
+ "Mellish Reef": [
+  -17.4,
+  155.85
+ ],
+ "Mexico": [
+  21.32,
+  -100.23
+ ],
+ "Micronesia": [
+  6.88,
+  158.2
+ ],
+ "Midway Island": [
+  28.2,
+  -177.37
+ ],
+ "Minami Torishima": [
+  24.28,
+  153.97
+ ],
+ "Moldova": [
+  47,
+  29
+ ],
+ "Monaco": [
+  43.73,
+  7.4
+ ],
+ "Mongolia": [
+  46.77,
+  102.17
+ ],
+ "Montenegro": [
+  42.5,
+  19.28
+ ],
+ "Montserrat": [
+  16.75,
+  -62.18
+ ],
+ "Morocco": [
+  32,
+  -5
+ ],
+ "Mount Athos": [
+  40,
+  24
+ ],
+ "Mozambique": [
+  -18.25,
+  35
+ ],
+ "Myanmar": [
+  20,
+  96.37
+ ],
+ "N.Z. Subantarctic Is.": [
+  -51.62,
+  167.62
+ ],
+ "Namibia": [
+  -22,
+  17
+ ],
+ "Nauru": [
+  -0.52,
+  166.92
+ ],
+ "Navassa Island": [
+  18.4,
+  -75
+ ],
+ "Nepal": [
+  27.7,
+  85.33
+ ],
+ "Netherlands": [
+  52.28,
+  5.47
+ ],
+ "New Caledonia": [
+  -21.5,
+  165.5
+ ],
+ "New Zealand": [
+  -39.03,
+  174.47
+ ],
+ "Nicaragua": [
+  12.88,
+  -85.05
+ ],
+ "Niger": [
+  17.63,
+  9.43
+ ],
+ "Nigeria": [
+  9.87,
+  7.55
+ ],
+ "Niue": [
+  -19.03,
+  -169.85
+ ],
+ "Norfolk Island": [
+  -29.03,
+  167.93
+ ],
+ "North Cook Islands": [
+  -10.02,
+  -161.08
+ ],
+ "North Macedonia": [
+  41.6,
+  21.65
+ ],
+ "Northern Ireland": [
+  54.73,
+  -6.68
+ ],
+ "Norway": [
+  61,
+  9
+ ],
+ "Ogasawara": [
+  27.05,
+  142.2
+ ],
+ "Oman": [
+  23.6,
+  58.55
+ ],
+ "Pakistan": [
+  30,
+  70
+ ],
+ "Palau": [
+  7.45,
+  134.53
+ ],
+ "Palestine": [
+  31.28,
+  34.27
+ ],
+ "Palmyra & Jarvis Islands": [
+  5.87,
+  -162.07
+ ],
+ "Panama": [
+  9,
+  -80
+ ],
+ "Papua New Guinea": [
+  -9.5,
+  147.12
+ ],
+ "Paraguay": [
+  -25.27,
+  -57.67
+ ],
+ "Peru": [
+  -10,
+  -76
+ ],
+ "Peter 1 Island": [
+  -68.77,
+  -90.58
+ ],
+ "Philippines": [
+  13,
+  122
+ ],
+ "Pitcairn Island": [
+  -25.07,
+  -130.1
+ ],
+ "Poland": [
+  52.28,
+  18.67
+ ],
+ "Portugal": [
+  39.5,
+  -8
+ ],
+ "Pr. Edward & Marion Is.": [
+  -46.88,
+  37.72
+ ],
+ "Pratas Island": [
+  20.7,
+  116.7
+ ],
+ "Puerto Rico": [
+  18.18,
+  -66.55
+ ],
+ "Qatar": [
+  25.25,
+  51.13
+ ],
+ "Republic of Korea": [
+  36.23,
+  127.9
+ ],
+ "Republic of Kosovo": [
+  42.67,
+  21.17
+ ],
+ "Republic of South Sudan": [
+  4.85,
+  31.6
+ ],
+ "Republic of the Congo": [
+  -1.02,
+  15.37
+ ],
+ "Reunion Island": [
+  -21.12,
+  55.48
+ ],
+ "Revillagigedo": [
+  18.77,
+  -110.97
+ ],
+ "Rodriguez Island": [
+  -19.7,
+  63.42
+ ],
+ "Romania": [
+  45.78,
+  24.7
+ ],
+ "Rotuma Island": [
+  -12.48,
+  177.08
+ ],
+ "Rwanda": [
+  -1.75,
+  29.82
+ ],
+ "Saba & St. Eustatius": [
+  17.57,
+  -63.1
+ ],
+ "Sable Island": [
+  43.93,
+  -59.9
+ ],
+ "Samoa": [
+  -13.93,
+  -171.7
+ ],
+ "San Andres & Providencia": [
+  12.55,
+  -81.72
+ ],
+ "San Felix & San Ambrosio": [
+  -26.28,
+  -80.07
+ ],
+ "San Marino": [
+  43.95,
+  12.45
+ ],
+ "Sao Tome & Principe": [
+  0.22,
+  6.57
+ ],
+ "Sardinia": [
+  40.15,
+  9.27
+ ],
+ "Saudi Arabia": [
+  24.2,
+  43.83
+ ],
+ "Scarborough Reef": [
+  15.08,
+  117.72
+ ],
+ "Scotland": [
+  56.82,
+  -4.18
+ ],
+ "Senegal": [
+  15.2,
+  -14.63
+ ],
+ "Serbia": [
+  44,
+  21
+ ],
+ "Seychelles": [
+  -4.67,
+  55.47
+ ],
+ "Shetland Islands": [
+  60.5,
+  -1.5
+ ],
+ "Sicily": [
+  37.5,
+  14
+ ],
+ "Sierra Leone": [
+  8.5,
+  -13.25
+ ],
+ "Singapore": [
+  1.37,
+  103.78
+ ],
+ "Sint Maarten": [
+  18.07,
+  -63.07
+ ],
+ "Slovak Republic": [
+  49,
+  20
+ ],
+ "Slovenia": [
+  46,
+  14
+ ],
+ "Solomon Islands": [
+  -9,
+  160
+ ],
+ "Somalia": [
+  2.03,
+  45.35
+ ],
+ "South Africa": [
+  -29.07,
+  22.63
+ ],
+ "South Cook Islands": [
+  -21.9,
+  -157.93
+ ],
+ "South Georgia Island": [
+  -54.48,
+  -37.08
+ ],
+ "South Orkney Islands": [
+  -60.6,
+  -45.55
+ ],
+ "South Sandwich Islands": [
+  -58.43,
+  -26.33
+ ],
+ "South Shetland Islands": [
+  -62.08,
+  -58.67
+ ],
+ "Sov Mil Order of Malta": [
+  41.9,
+  12.43
+ ],
+ "Spain": [
+  40.32,
+  -3.43
+ ],
+ "Spratly Islands": [
+  9.88,
+  114.23
+ ],
+ "Sri Lanka": [
+  7.6,
+  80.7
+ ],
+ "St. Barthelemy": [
+  17.9,
+  -62.83
+ ],
+ "St. Helena": [
+  -15.97,
+  -5.72
+ ],
+ "St. Kitts & Nevis": [
+  17.37,
+  -62.78
+ ],
+ "St. Lucia": [
+  13.87,
+  -61
+ ],
+ "St. Martin": [
+  18.08,
+  -63.03
+ ],
+ "St. Paul Island": [
+  47,
+  -60
+ ],
+ "St. Peter & St. Paul": [
+  0,
+  -29
+ ],
+ "St. Pierre & Miquelon": [
+  46.77,
+  -56.2
+ ],
+ "St. Vincent": [
+  13.23,
+  -61.2
+ ],
+ "Sudan": [
+  14.47,
+  28.62
+ ],
+ "Suriname": [
+  4,
+  -56
+ ],
+ "Svalbard": [
+  78,
+  16
+ ],
+ "Swains Island": [
+  -11.05,
+  -171.25
+ ],
+ "Sweden": [
+  58.9,
+  15.33
+ ],
+ "Switzerland": [
+  46.87,
+  8.12
+ ],
+ "Syria": [
+  35.38,
+  38.2
+ ],
+ "Taiwan": [
+  23.72,
+  120.88
+ ],
+ "Tajikistan": [
+  38.82,
+  71.22
+ ],
+ "Tanzania": [
+  -5.75,
+  33.92
+ ],
+ "Temotu Province": [
+  -10.72,
+  165.8
+ ],
+ "Thailand": [
+  12.6,
+  99.7
+ ],
+ "The Gambia": [
+  13.4,
+  -16.38
+ ],
+ "Timor - Leste": [
+  -8.8,
+  126.05
+ ],
+ "Togo": [
+  8.4,
+  1.28
+ ],
+ "Tokelau Islands": [
+  -9.4,
+  -171.2
+ ],
+ "Tonga": [
+  -21.22,
+  -175.13
+ ],
+ "Trindade & Martim Vaz": [
+  -20.5,
+  -29.32
+ ],
+ "Trinidad & Tobago": [
+  10.38,
+  -61.28
+ ],
+ "Tristan da Cunha & Gough Islands": [
+  -37.13,
+  -12.3
+ ],
+ "Tromelin Island": [
+  -15.88,
+  54.5
+ ],
+ "Tunisia": [
+  35.4,
+  9.32
+ ],
+ "Turkmenistan": [
+  38,
+  58
+ ],
+ "Turks & Caicos Islands": [
+  21.77,
+  -71.75
+ ],
+ "Tuvalu": [
+  -8.5,
+  179.2
+ ],
+ "UK Base Areas on Cyprus": [
+  35.32,
+  33.57
+ ],
+ "US Virgin Islands": [
+  17.73,
+  -64.8
+ ],
+ "Uganda": [
+  1.92,
+  32.6
+ ],
+ "Ukraine": [
+  50,
+  30
+ ],
+ "United Arab Emirates": [
+  24,
+  54
+ ],
+ "United Nations HQ": [
+  40.75,
+  -73.97
+ ],
+ "United States": [
+  37.6,
+  -91.87
+ ],
+ "Uruguay": [
+  -33,
+  -56
+ ],
+ "Uzbekistan": [
+  41.4,
+  63.97
+ ],
+ "Vanuatu": [
+  -17.67,
+  168.38
+ ],
+ "Vatican City": [
+  41.9,
+  12.47
+ ],
+ "Venezuela": [
+  8,
+  -66
+ ],
+ "Vienna Intl Ctr": [
+  48.2,
+  16.3
+ ],
+ "Vietnam": [
+  15.8,
+  107.9
+ ],
+ "Wake Island": [
+  19.28,
+  166.63
+ ],
+ "Wales": [
+  52.28,
+  -3.73
+ ],
+ "Wallis & Futuna Islands": [
+  -13.3,
+  -176.2
+ ],
+ "West Malaysia": [
+  3.95,
+  102.23
+ ],
+ "Western Kiribati": [
+  1.42,
+  173
+ ],
+ "Western Sahara": [
+  24.82,
+  -13.85
+ ],
+ "Willis Island": [
+  -16.22,
+  150.02
+ ],
+ "Yemen": [
+  15.65,
+  48.12
+ ],
+ "Zambia": [
+  -14.22,
+  26.73
+ ],
+ "Zimbabwe": [
+  -18,
+  31
+ ]
+}

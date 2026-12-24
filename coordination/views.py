@@ -213,7 +213,7 @@ def qso_log(request, pk):
             result = batch
         form = upload_form()
     section = request.GET.get('section', 'timeline')
-    if section not in ('timeline', 'matrix', 'bands', 'hours', 'dxcc'):
+    if section not in ('timeline', 'matrix', 'bands', 'hours', 'dxcc', 'map'):
         section = 'timeline'
     from django.core.paginator import Paginator
     qs = scoped_log(request, award).select_related('operator')
@@ -267,9 +267,12 @@ def qso_log(request, pk):
         if any(cell['count'] for cell in cells): matrix.append({'band': band_name, 'cells': cells})
     from collections import defaultdict, Counter
     from .dxcc import resolve
+    from .contact_map import ContactMap
+    locations = ContactMap()
     entities = defaultdict(Counter)
-    for row in all_qsos.order_by().values('call').annotate(total=Count('id')):
+    for row in all_qsos.order_by().values('call', 'gridsquare').annotate(total=Count('id')).iterator():
         entity, prefix = resolve(row['call'])
+        locations.add(row['gridsquare'], entity, row['total'])
         entities[entity][prefix] += row['total']
     dxcc = []
     for entity, prefixes in entities.items():
@@ -284,7 +287,7 @@ def qso_log(request, pk):
         row['percent'] = round(row['total'] * 100 / dxcc_max, 2)
     active_days = len(charts['dates']); busiest = max(charts['dates'], key=lambda x:x['count'], default=None); peak = max(charts['hours'], key=lambda x:x['count'], default=None)
     summary = {'main_band': charts['bands'][0]['band'] if charts['bands'] else '—', 'main_mode': charts['modes'][0]['mode'] if charts['modes'] else '—', 'busiest': busiest, 'average': round(total / active_days, 1) if active_days else 0, 'peak': peak, 'active_days': active_days}
-    chart_data = {'dates': [{'date': item['qso_date'], 'count': item['count'], 'cumulative': item['cumulative']} for item in charts['dates']], 'bands': charts['bands'], 'modes': charts['modes'], 'hours': charts['hours'], 'matrix': matrix, 'dxcc': dxcc}
+    chart_data = {'dates': [{'date': item['qso_date'], 'count': item['count'], 'cumulative': item['cumulative']} for item in charts['dates']], 'bands': charts['bands'], 'modes': charts['modes'], 'hours': charts['hours'], 'matrix': matrix, 'dxcc': dxcc, 'map': locations.data()}
     return render(request, 'coordination/qso_log.html', {'award': award, 'awards': visible_awards(request.user, include_closed=True), 'tab': 'qso', 'section': section, 'form': form, 'qsos': page, 'page': page, 'result': result, 'qso_count': total, "valid_count": total - duplicates, "duplicate_count": duplicates, 'unique_count': all_qsos.values('call').distinct().count(), 'summary': summary, 'dxcc': dxcc, 'qso_chart_data': chart_data, 'bands': BANDS, 'modes': MODES, 'operators': operators, 'selected_band': band, 'selected_mode': mode, 'selected_operator': operator, 'date_from': date_from, 'date_to': date_to, 'call': call, 'charts': charts, 'matrix': matrix, 'matrix_max': matrix_max, 'pending_batches': batches.filter(job__isnull=False).select_related('job').defer('job__payload'), 'batches': batches[:20], 'editable_log': can_change_log(request.user, award), 'can_manage': can_manage(request.user, award)})
 
 
