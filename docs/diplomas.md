@@ -1,6 +1,6 @@
 # Diplomas por indicativo
 
-Haz una copia con `./deploy.sh backup` y actualiza con `./deploy.sh update`. La actualización instala qrcode y aplica las migraciones hasta la 0029. Las actividades existentes empiezan sin categorías públicas.
+Haz una copia con `./deploy.sh backup` y actualiza con `./deploy.sh update`. La actualización instala qrcode y aplica las migraciones hasta la 0030. Las actividades existentes empiezan sin categorías públicas.
 
 ## Crear una categoría
 
@@ -65,8 +65,12 @@ La zona se estima por indicativo con la tabla DXCC local. España incluye Canari
 
 En el editor, arrastra un bloque para alinear sus centros o bordes con el lienzo u otro bloque. Desactiva las guías o mantén Alt para moverlo libremente. Las guías no se imprimen.
 
-## Cierre
+## Apertura y cierre
 
-La fecha de fin incluye todo el día UTC. Sin fecha de fin no hay cierre automático. Desde las 00:00 UTC del día siguiente se bloquean las reservas, el libro, la configuración del indicativo y las categorías. El proceso de importación cierra las reservas pendientes con la hora de corte. El cierre también afecta a actividades anteriores con fecha vencida. Las consultas, verificaciones y descargas siguen disponibles.
+En **Gestionar indicativos especiales**, marca **Activo**, indica las fechas y elige una zona horaria común para el inicio y el fin. UTC es el valor predeterminado para actividades nuevas y anteriores. Europe/Madrid y Atlantic/Canary aplican los cambios estacionales automáticamente. Se usa la zona del indicativo, independientemente de dónde esté cada operador.
+
+La actividad se abre a las 00:00 del primer día. Antes se pueden preparar diseños y reglas, pero quedan bloqueados las reservas, las modificaciones del libro y el acceso público a las QSL y diplomas. Sin fecha inicial se permite empezar de inmediato. Desmarcar **Activo** sigue deshabilitando la operación por radio. Los datos ADIF, las fechas de consulta y las reglas de puntuación por día permanecen en UTC.
+
+La fecha de fin incluye el día completo en la zona elegida. Sin fecha de fin no hay cierre automático. Desde las 00:00 del día siguiente se bloquean las reservas, el libro, la configuración del indicativo y las categorías. El proceso de importación cierra las reservas pendientes con la hora de corte. El cierre también afecta a actividades anteriores con fecha vencida. Las consultas, verificaciones y descargas siguen disponibles.
 
 En **Gestionar indicativos especiales**, un administrador general puede abrir una revisión de 24 horas y cerrarla antes. Los gestores y administradores pueden corregir el libro y las reglas durante la revisión. Los cambios pueden modificar clasificaciones y verificaciones anteriores. Las reservas siguen cerradas. Las importaciones en curso se detienen entre bloques de 500 registros y se reanudan al abrir la revisión. Los bloques ya guardados siguen contando.

@@ -1,9 +1,18 @@
+from functools import lru_cache
+from zoneinfo import ZoneInfo, available_timezones
+from django.utils import timezone
 from django.utils.translation import gettext_lazy as tr
 from django import forms
 from django.contrib.auth.forms import AuthenticationForm
 from .models import BANDS, MODES, BAND_MODES, AwardImage
 from .award_media import MAX_IMAGE_BYTES, validate_image
 from .adif import MAX_ADIF_BYTES
+
+@lru_cache(maxsize=1)
+def activity_zones():
+    top = ['UTC', 'Europe/Madrid', 'Atlantic/Canary']
+    return [(z, z) for z in top + sorted(z for z in available_timezones() if '/' in z and z not in top)]
+
 
 class CallsignAuthenticationForm(AuthenticationForm):
     username = forms.CharField(label=tr("Indicativo"), max_length=150)
@@ -40,7 +49,7 @@ class AwardForm(forms.ModelForm):
     class Meta:
         from .models import Award
         model = Award
-        fields = ['name', 'description', 'start_date', 'end_date', 'qrz_link', 'image', 'remove_image', 'is_active', 'is_restricted', 'duplicate_rule', 'allowed_bands', 'allowed_modes', 'allowed_slots', 'managers', 'members']
+        fields = ['name', 'description', 'start_date', 'end_date', 'time_zone', 'qrz_link', 'image', 'remove_image', 'is_active', 'is_restricted', 'duplicate_rule', 'allowed_bands', 'allowed_modes', 'allowed_slots', 'managers', 'members']
         labels = {'name': tr('Nombre del indicativo especial'), 'description': tr('Descripción'),
                   'start_date': tr('Fecha de inicio'), 'end_date': tr('Fecha de fin'),
                   'is_active': tr('Activo'), 'is_restricted': tr('Acceso restringido'),
@@ -54,6 +63,9 @@ class AwardForm(forms.ModelForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+        self.fields['time_zone'] = forms.ChoiceField(
+            label=tr('Zona horaria de la actividad'), choices=activity_zones(), initial=self.instance.time_zone, required=False,
+            help_text=tr('Apertura a las 00:00 del primer día y cierre al terminar el último. Los QSOs siguen en UTC.'))
         self.fields['duplicate_rule'].required = False
         self.fields['allowed_bands'].choices = [(band, band) for band in BANDS]
         self.fields['allowed_modes'].choices = [(mode, mode) for mode in MODES]
@@ -85,6 +97,9 @@ class AwardForm(forms.ModelForm):
             AwardImage.objects.update_or_create(award=self.instance,
                 defaults={'data': self.image_bytes, 'content_type': self.image_type})
 
+    def clean_time_zone(self):
+        return self.cleaned_data['time_zone'] or self.instance.time_zone
+
     def clean_duplicate_rule(self):
         return self.cleaned_data['duplicate_rule'] or self.instance.duplicate_rule
 
@@ -103,6 +118,10 @@ class AwardForm(forms.ModelForm):
 
     def clean(self):
         data = super().clean()
+        if (self.instance.pk and data.get('start_date') and data.get('time_zone')
+                and data['start_date'] > timezone.now().astimezone(ZoneInfo(data['time_zone'])).date()
+                and self.instance.reservation_set.filter(ended_at=None).exists()):
+            self.add_error('start_date', tr('Libera las reservas antes de aplazar la actividad.'))
         if data.get('start_date') and data.get('end_date') and data['end_date'] < data['start_date']:
             self.add_error('end_date', 'La fecha de fin debe ser posterior o igual a la de inicio.')
         if data.get('image') and data.get('remove_image'):

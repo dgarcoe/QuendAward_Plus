@@ -3,11 +3,10 @@
 {% include 'coordination/selector.html' %}
 <details class="outlined award-info"><summary>{% translate "ℹ️ Información del indicativo especial" %}</summary><div class="award-presentation">
 {% if has_image %}<img class="award-picture" src="{% url 'award-image' award.pk %}" alt="Imagen de {{ award.name }}" loading="lazy">{% endif %}
-<div><h2>{{ award.name }}</h2><p>{{ award.description|default:'Sin descripción.'|linebreaksbr }}</p><p>{% if award.start_date %}{% translate "Desde" %} {{ award.start_date|date:'d/m/Y' }}{% endif %} {% if award.end_date %}{% translate "Hasta" %} {{ award.end_date|date:'d/m/Y' }}{% endif %}</p>
+<div><h2>{{ award.name }}</h2><p>{{ award.description|default:'Sin descripción.'|linebreaksbr }}</p><p>{% if award.start_date %}{% translate "Desde" %} {{ award.start_date|date:'d/m/Y' }}{% endif %} {% if award.end_date %}{% translate "Hasta" %} {{ award.end_date|date:'d/m/Y' }}{% endif %}{% if award.start_date or award.end_date %} · {{ award.time_zone }}{% endif %}</p>
 {% if award.qrz_link %}<a class="secondary" href="{{ award.qrz_link }}" target="_blank" rel="noopener noreferrer">{% translate "Ver en QRZ ↗" %}</a>{% endif %}
 <p class="muted small">{% translate "Bandas:" %} {% if award.allowed_bands %}{{ award.allowed_bands|join:', ' }}{% else %}{% translate "todas" %}{% endif %}<br>{% translate "Modos:" %} {% if award.allowed_modes %}{{ award.allowed_modes|join:', ' }}{% else %}{% translate "todos" %}{% endif %}</p></div>
 </div></details>
-<div class="matrix-toolbar"><span>{% translate "Selecciona una casilla libre para reservar." %}</span><a class="secondary" href="{% url 'award' award.pk %}">{% translate "↻ Actualizar" %}</a></div>
 <div id="live-matrix" data-live-url="{% url 'activity-state' award.pk %}">{% include 'coordination/live_matrix.html' %}</div>
 <p class="muted small"><span id="live-status" role="status" aria-live="polite">{% translate "Conectando la actualización automática…" %}</span></p>
 {% include 'coordination/dx_panel.html' %}

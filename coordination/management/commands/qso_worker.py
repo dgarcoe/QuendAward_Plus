@@ -4,11 +4,18 @@ import time
 from django.core.management.base import BaseCommand
 from django.db import close_old_connections, transaction
 
-from django.db.models import Q
-from django.utils import timezone
 from coordination.services import close_expired
 from coordination.models import Award, Reservation, QSO, QSOImportJob, QSOUploadBatch
 from coordination.qso_import import process_job
+
+
+def next_job():
+    pending = QSOImportJob.objects.filter(failed=False)
+    candidates = Award.objects.filter(pk__in=pending.values('batch__award_id')).only(
+        'start_date', 'end_date', 'time_zone', 'review_until')
+    writable = [a.pk for a in candidates if not a.log_locked]
+    return pending.filter(batch__award_id__in=writable).order_by('pk').values(
+        'pk', 'batch_id', 'batch__award_id').first()
 
 
 class Command(BaseCommand):
@@ -18,16 +25,12 @@ class Command(BaseCommand):
         sweep = 0
         while True:
             close_old_connections()
-            now = timezone.now()
             if time.monotonic() >= sweep:
-                expired = Reservation.objects.filter(ended_at=None, award__end_date__lt=now.date())
+                expired = Reservation.objects.filter(ended_at=None, award__end_date__isnull=False)
                 for award in Award.objects.filter(pk__in=expired.values('award_id')):
                     close_expired(award)
                 sweep = time.monotonic() + 30
-            writable = (Q(batch__award__end_date__isnull=True) | Q(batch__award__end_date__gte=now.date())
-                        | Q(batch__award__review_until__gt=now))
-            job = QSOImportJob.objects.filter(writable, failed=False).order_by('pk').values(
-                'pk', 'batch_id', 'batch__award_id').first()
+            job = next_job()
             if job is None:
                 time.sleep(1)
                 continue
@@ -36,7 +39,7 @@ class Command(BaseCommand):
             except Exception:
                 logging.exception('Error en la importación ADIF %s', job['pk'])
                 with transaction.atomic():
-                    if Award.objects.select_for_update().get(pk=job['batch__award_id']).frozen:
+                    if Award.objects.select_for_update().get(pk=job['batch__award_id']).log_locked:
                         continue
                     batch = QSOUploadBatch.objects.select_for_update().filter(pk=job['batch_id']).first()
                     if batch and QSOImportJob.objects.filter(pk=job['pk']).update(failed=True, payload=b''):

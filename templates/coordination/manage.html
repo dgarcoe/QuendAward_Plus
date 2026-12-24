@@ -6,7 +6,7 @@
 <h2>{% if award %}{% translate "Editar" %} {{ award.name }}{% else %}{% translate "Crear nuevo indicativo especial" %}{% endif %}</h2>
 {% if award %}<p><a class="secondary" href="{% url 'qsl-design' award.pk %}">{% translate "Diseñar y publicar QSL" %}</a> <a class="secondary" href="{% url 'diploma-manage' award.pk %}">🏆 {% translate "Diplomas" %}</a></p>{% endif %}
 {% if award.finished %}
-<p class="notice info">{% translate "Actividad cerrada" %} · {{ award.end_date|date:"Y-m-d" }} UTC
+<p class="notice info">{% translate "Actividad cerrada" %} · {{ award.end_date|date:"Y-m-d" }} · {{ award.time_zone }}
 {% if award.reviewing %} · {% translate "Resultados en revisión" %} → {{ award.review_until|date:"Y-m-d H:i T" }}{% endif %}
 <a href="{% url 'qso-log' award.pk %}">{% translate "📒 Libro de QSOs" %}</a></p>
 {% if global_admin %}<form method="post" action="{% url 'award-review' award.pk %}" data-confirm="{% translate '¿Cambiar el estado de revisión del libro y los diplomas?' %}">{% csrf_token %}
@@ -44,6 +44,6 @@
 {% endif %}
 {% if award and global_admin %}<a class="secondary" href="{% url 'manage-awards' %}?new=1">{% translate "Crear otro indicativo" %}</a>{% endif %}
 <hr><h2>{% translate "Indicativos existentes" %}</h2><div class="award-list">
-{% for item in awards %}<a class="outlined award-card" href="{% url 'manage-award' item.pk %}"><strong>{{ item.name }}</strong><span>{% if item.finished %}{% translate "Actividad cerrada" %}{% elif item.is_active %}{% translate "Activo" %}{% else %}{% translate "Inactivo" %}{% endif %} · {% if item.allowed_bands %}{{ item.allowed_bands|length }} {% translate "bandas" %}{% else %}{% translate "todas las bandas" %}{% endif %} · {% if item.allowed_modes %}{{ item.allowed_modes|length }} {% translate "modos" %}{% else %}{% translate "todos los modos" %}{% endif %} {% translate "· Editar →" %}</span></a>{% empty %}<p>{% translate "No hay indicativos creados." %}</p>{% endfor %}
+{% for item in awards %}<a class="outlined award-card" href="{% url 'manage-award' item.pk %}"><strong>{{ item.name }}</strong><span>{% if item.finished %}{% translate "Actividad cerrada" %}{% elif item.scheduled and item.is_active %}{% translate "Programada" %} · {{ item.start_date|date:"d/m/Y" }} · {{ item.time_zone }}{% elif item.is_active %}{% translate "Activo" %}{% else %}{% translate "Inactivo" %}{% endif %} · {% if item.allowed_bands %}{{ item.allowed_bands|length }} {% translate "bandas" %}{% else %}{% translate "todas las bandas" %}{% endif %} · {% if item.allowed_modes %}{{ item.allowed_modes|length }} {% translate "modos" %}{% else %}{% translate "todos los modos" %}{% endif %} {% translate "· Editar →" %}</span></a>{% empty %}<p>{% translate "No hay indicativos creados." %}</p>{% endfor %}
 </div>
 {% endblock %}

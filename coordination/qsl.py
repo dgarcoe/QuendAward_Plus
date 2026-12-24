@@ -289,6 +289,8 @@ def public(request, token=None, callsign=None):
         lookup = {'token': token}
     card = get_object_or_404(QSLCard.objects.select_related('award').defer('artwork', 'front_artwork'),
                              enabled=True, **lookup)
+    if card.award.scheduled:
+        raise Http404
     form = Lookup(request.POST if request.method == 'POST' else None)
     page = None
     if request.method == 'POST':

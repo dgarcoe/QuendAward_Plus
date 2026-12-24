@@ -32,7 +32,7 @@ def room(request, pk):
     if not str(pk).isascii() or not str(pk).isdigit() or len(str(pk)) > 18:
         raise Http404
     award = get_object_or_404(Award, pk=pk, is_active=True)
-    if award.finished:
+    if not award.operating:
         raise Http404
     require_access(request.user, award)
     return {'award_id': award.pk}

@@ -34,7 +34,7 @@ def process_job(job_id):
     payload = bytes(job.payload)
     while True:
         with transaction.atomic():
-            if Award.objects.select_for_update().get(pk=award_id).frozen:
+            if Award.objects.select_for_update().get(pk=award_id).log_locked:
                 return
             batch = QSOUploadBatch.objects.select_for_update().filter(pk=job.batch_id).first()
             current = QSOImportJob.objects.defer('payload').filter(pk=job_id, failed=False).first()

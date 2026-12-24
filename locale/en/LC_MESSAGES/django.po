@@ -1589,3 +1589,15 @@ msgstr "Alignment guides"
 
 msgid "Alt para mover libremente"
 msgstr "Hold Alt to move freely"
+
+msgid "Zona horaria de la actividad"
+msgstr "Activity time zone"
+
+msgid "Apertura a las 00:00 del primer día y cierre al terminar el último. Los QSOs siguen en UTC."
+msgstr "Opens at 00:00 on the first day and closes at the end of the last day. QSOs remain in UTC."
+
+msgid "Libera las reservas antes de aplazar la actividad."
+msgstr "Release reservations before postponing the activity."
+
+msgid "Programada"
+msgstr "Scheduled"

@@ -3,7 +3,6 @@ from .services import close_active
 from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin
 from django.contrib.auth.forms import UserChangeForm, AdminUserCreationForm
-from django.utils import timezone
 from .models import Operator, Award, Reservation, ExternalIdentity
 from .forms import AwardForm
 
@@ -57,8 +56,7 @@ class AwardAdmin(admin.ModelAdmin):
 
     def delete_queryset(self, request, queryset):
         from django.core.exceptions import PermissionDenied
-        from django.utils import timezone
-        if queryset.filter(end_date__lt=timezone.now().date()).exists():
+        if any(a.finished for a in queryset.only('end_date', 'time_zone')):
             raise PermissionDenied
         super().delete_queryset(request, queryset)
 

@@ -45,12 +45,12 @@ class OperatorLoginView(LoginView):
     redirect_authenticated_user = True
 
 def visible_awards(user, include_closed=False):
-    from django.utils import timezone
     awards = Award.objects.filter(is_active=True)
-    if not include_closed:
-        awards = awards.exclude(end_date__lt=timezone.now().date())
     if not (user.is_superuser or user.is_coordinator):
         awards = awards.filter(Q(is_restricted=False) | Q(members=user) | Q(managers=user)).distinct()
+    if not include_closed:
+        candidates = awards.only('start_date', 'end_date', 'time_zone', 'is_active')
+        awards = awards.filter(pk__in=[a.pk for a in candidates if a.operating])
     return awards.order_by('name')
 
 
@@ -82,7 +82,8 @@ def activity_context(request, award):
     close_expired(award)
     rows = list(Reservation.objects.filter(award=award, ended_at__isnull=True).select_related('operator'))
     slots = {(row.band, row.mode): row for row in rows}
-    matrix = [{'band': band, 'cells': [{'band': band, 'mode': mode, 'enabled': not award.finished and award.allows(band, mode) and mode in BAND_MODES[band],
+    operating = award.operating
+    matrix = [{'band': band, 'cells': [{'band': band, 'mode': mode, 'enabled': operating and award.allows(band, mode) and mode in BAND_MODES[band],
                 'reservation': slots.get((band, mode))} for mode in MODES]} for band in reversed(BANDS)]
     return {'award': award, 'awards': visible_awards(request.user, include_closed=True),
         'reservations': rows, 'matrix': matrix, 'modes': MODES, 'tab': 'activity',
@@ -102,7 +103,7 @@ def activity_state(request, pk):
     require_access(request.user, award)
     context = activity_context(request, award)
     rows = context['reservations']
-    signature = [request.LANGUAGE_CODE, award.name, award.is_active, award.finished, award.allowed_bands, award.allowed_modes, context['can_release_others'],
+    signature = [request.LANGUAGE_CODE, award.name, award.is_active, award.finished, award.scheduled, str(award.start_date), str(award.end_date), award.time_zone, award.allowed_bands, award.allowed_modes, context['can_release_others'],
                  [(row.pk, row.band, row.mode, row.operator_id, row.operator.username) for row in rows]]
     revision = hashlib.sha256(json.dumps(signature).encode()).hexdigest()
     if request.GET.get('revision') == revision:
@@ -363,7 +364,7 @@ def manage_awards(request, pk=None):
         raise PermissionDenied
     form = AwardForm(request.POST if request.method == 'POST' else None, request.FILES or None, instance=award)
     if award and award.finished:
-        for key in ('name', 'start_date', 'end_date'):
+        for key in ('name', 'start_date', 'end_date', 'time_zone'):
             form.fields[key].disabled = True
     if not global_admin:
         # Only global coordinators can appoint managers, including themselves.

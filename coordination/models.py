@@ -1,4 +1,6 @@
 import uuid
+from datetime import datetime, timedelta, timezone as tz
+from zoneinfo import ZoneInfo
 from django.utils.translation import gettext_lazy as _
 from django.contrib.auth.models import AbstractUser
 from django.db import models
@@ -56,11 +58,32 @@ class ExternalIdentity(models.Model):
         constraints = [models.UniqueConstraint(fields=["issuer", "subject"], name="unique_external_identity")]
 
 class Award(models.Model):
+    time_zone = models.CharField(_("Zona horaria de la actividad"), max_length=64, default="UTC")
     review_until = models.DateTimeField(null=True, editable=False)
 
     @property
+    def scheduled(self):
+        return bool(self.start_date and timezone.now().astimezone(ZoneInfo(self.time_zone)).date() < self.start_date)
+
+    @property
     def finished(self):
-        return bool(self.end_date and self.end_date < timezone.now().date())
+        return bool(self.end_date and timezone.now().astimezone(ZoneInfo(self.time_zone)).date() > self.end_date)
+
+    @property
+    def operating(self):
+        return self.is_active and not self.scheduled and not self.finished
+
+    @property
+    def log_locked(self):
+        return self.scheduled or self.frozen
+
+    @property
+    def closing_time(self):
+        # Construct midnight in civil time before converting to UTC (23/25-hour days).
+        if not self.end_date:
+            return None
+        return datetime.combine(self.end_date + timedelta(days=1), datetime.min.time(),
+                                ZoneInfo(self.time_zone)).astimezone(tz.utc)
 
     @property
     def reviewing(self):

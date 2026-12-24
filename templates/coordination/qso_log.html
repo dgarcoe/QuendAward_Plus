@@ -11,7 +11,7 @@
   <a hidden href="{% url 'qso-log' award.pk %}">{% translate "Ver libro actualizado" %}</a>
 </div>
 {% endfor %}
-{% else %}<p class="notice info">{% translate "Actividad cerrada" %}{% if pending_batches and award.frozen %} · {% translate "Importaciones en pausa" %}{% endif %}</p>{% endif %}
+{% else %}<p class="notice info">{% if award.scheduled %}{% translate "Programada" %} · {{ award.start_date|date:"d/m/Y" }} 00:00 · {{ award.time_zone }}{% else %}{% translate "Actividad cerrada" %}{% endif %}{% if pending_batches and award.log_locked %} · {% translate "Importaciones en pausa" %}{% endif %}</p>{% endif %}
 {% if result %}<div class="notice success">{{ result.inserted }} {% translate "QSOs importados;" %} {{ result.duplicates }} {% translate "duplicados y" %} {{ result.invalid }} {% translate "registros inválidos ignorados." %}</div>{% endif %}<div class="action-row"><a class="secondary" href="{% url 'qso-export' award.pk %}{% querystring page=None %}">{% translate "Descargar ADIF (selección)" %}</a></div><hr>
 {% if award.duplicate_rule != 'none' %}
 <p class="muted">{{ award.get_duplicate_rule_display }} · {% translate "El primer QSO en UTC cuenta entre todos los operadores. El filtro afecta a las gráficas y al ADIF." %}</p>

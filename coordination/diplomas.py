@@ -110,6 +110,8 @@ def ranking(request, category_id):
     category = get_object_or_404(Diploma.objects.select_related('award').defer('artwork', 'layout'),
                                  pk=category_id, enabled=True, ranking=True)
     describe(category)
+    if category.award.scheduled:
+        raise Http404
     rows = ranked_rows(category)
     return render(request, 'coordination/diploma_ranking.html', dict(
         category=category, award=category.award, link=diploma_path(category.award),
@@ -206,6 +208,8 @@ def manage(request, pk, category_id=None):
 @transaction.atomic
 def download(request, award, category_id, call, person):
     award = Award.objects.select_for_update().get(pk=award.pk)
+    if award.scheduled:
+        raise Http404
     # Serialize numbering per category and recheck the published rules on POST.
     category = get_object_or_404(Diploma.objects.select_for_update(), award=award,
                                  pk=category_id, enabled=True)
@@ -226,7 +230,7 @@ def download(request, award, category_id, call, person):
 def public(request, callsign=None, pk=None):
     award = get_object_or_404(Award, pk=callsign_award_id(callsign) if callsign else pk)
     categories = list(award.diplomas.filter(enabled=True).defer('artwork'))
-    if not categories:
+    if award.scheduled or not categories:
         raise Http404
     form = PublicLookup(request.POST if request.method == 'POST' else None)
     for category in categories:
@@ -266,6 +270,8 @@ def public(request, callsign=None, pk=None):
 def verify(request, token):
     issue = get_object_or_404(DiplomaIssue.objects.select_related('diploma__award').defer('diploma__artwork'),
                               token=token, diploma__enabled=True)
+    if issue.diploma.award.scheduled:
+        raise Http404
     valid = evaluate(issue.diploma, issue.call, contacts(issue.diploma.award, issue.call))['earned']
     return render(request, 'coordination/diploma_verify.html', dict(
         issue=issue, award=issue.diploma.award, valid=valid))

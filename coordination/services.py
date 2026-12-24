@@ -58,7 +58,7 @@ def reserve(user, award_id, band, mode):
     user = Operator.objects.select_for_update().get(pk=user.pk)
     award = Award.objects.select_for_update().get(pk=award_id)
     require_access(user, award)
-    if award.finished or not award.is_active:
+    if not award.operating:
         raise ValidationError("El diploma está inactivo.")
     if not award.allows(band, mode) or mode not in BAND_MODES.get(band, []):
         raise ValidationError("Combinación de banda y modo no habilitada.")
@@ -95,16 +95,15 @@ def release_own(user):
 
 def close_expired(award):
     """The logical end is UTC midnight even if the worker woke up later."""
-    from datetime import datetime, timedelta, timezone as tz
     from django.db.models.functions import Greatest
     if award.finished:
-        cutoff = datetime.combine(award.end_date + timedelta(days=1), datetime.min.time(), tz.utc)
+        cutoff = award.closing_time
         Reservation.objects.filter(award=award, ended_at__isnull=True).update(
             ended_at=Greatest('started_at', cutoff))
 
 
 def can_change_log(user, award):
-    return not award.finished or (award.reviewing and can_manage(user, award))
+    return (not award.scheduled and not award.finished) or (award.reviewing and can_manage(user, award))
 
 
 def require_log_change(user, award):
