@@ -5,14 +5,17 @@ from django.contrib.auth import logout
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.views import LoginView
 from django.core.exceptions import PermissionDenied, ValidationError
-from .award_access import eligible_operators, visible_awards
+from .award_access import visible_awards
+from .qso_filters import scoped_log
+from .qso_statistics import log_statistics
+from .qso_upload import submit_upload, upload_form
 from django.db import transaction
 from django.http import HttpResponse
 from django.urls import reverse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_POST
-from .forms import CallsignAuthenticationForm, ReservationForm, AwardForm, ADIFUploadForm
+from .forms import CallsignAuthenticationForm, ReservationForm, AwardForm
 from .models import Award, AwardImage, Operator, Reservation, QSO, QSOUploadBatch, BANDS, MODES, BAND_MODES
 from .services import can_change_log, require_log_change, close_expired, can_manage, can_release, is_admin, release, release_own, require_access, reserve
 
@@ -121,46 +124,11 @@ def statistics(request, pk):
     return render(request, 'coordination/statistics.html', context)
 
 
-def scoped_log(request, award):
-    from django import forms
-
-    class Filters(forms.Form):
-        operator = forms.IntegerField(required=False, min_value=1, max_value=2**63-1)
-        date_from = forms.DateField(required=False)
-        date_to = forms.DateField(required=False)
-        call = forms.CharField(required=False)
-        band = forms.CharField(required=False)
-        mode = forms.CharField(required=False)
-
-    rows = QSO.objects.filter(award=award)
-    if not can_manage(request.user, award):
-        rows = rows.filter(operator=request.user)
-    filters = Filters(request.GET)
-    if not filters.is_valid():
-        rows = rows.none()
-    for field, lookup in [('operator', 'operator_id'), ('call', 'call__icontains'),
-                          ('date_from', 'qso_date__gte'), ('date_to', 'qso_date__lte'),
-                          ('band', 'band'), ('mode', 'mode')]:
-        value = filters.cleaned_data.get(field)
-        if value:
-            rows = rows.filter(**{lookup: value})
-    if award.duplicate_rule != 'none':
-        from django.db.models import F, Subquery
-        from django.db.models.lookups import In
-        rows = rows.annotate(is_duplicate=In(F('pk'), Subquery(
-            QSO.activity_duplicates(award).values('pk'))))
-        status = request.GET.get('qso_status')
-        if status in ('valid', 'duplicate'):
-            rows = rows.filter(is_duplicate=status == 'duplicate')
-    return rows
-
-
 @login_required
 @never_cache
 def qso_log(request, pk):
     award = get_object_or_404(Award, pk=pk)
     require_access(request.user, award)
-    from django import forms
     manager = can_manage(request.user, award)
     batches = award.qso_batches.select_related('operator')
     operators = Operator.objects.filter(qsos__award=award).distinct().order_by('username')
@@ -170,113 +138,32 @@ def qso_log(request, pk):
         if request.POST.get('upload_for'):
             raise PermissionDenied
 
-    def upload_form(bound=False):
-        form = ADIFUploadForm(request.POST if bound else None, request.FILES if bound else None)
-        if manager:
-            targets = eligible_operators(award)
-            form.fields['upload_for'] = forms.ModelChoiceField(
-                queryset=targets.order_by('username'), required=False, initial=request.user.pk,
-                label=tr('Subir en nombre de'), empty_label=tr('Mi cuenta'))
-            form.order_fields(['upload_for', 'file'])
-        return form
-
-    form = upload_form(request.method == 'POST')
+    form = upload_form(request, award, manager, bound=request.method == 'POST')
     result = None
     if request.method == 'POST' and form.is_valid():
-        import uuid
-        from .models import QSOImportJob
-        from .qso_import import ASYNC_THRESHOLD, END, insert_records
-        upload = form.cleaned_data['file']
-        raw = upload.read()
-        owner = form.cleaned_data.get('upload_for') or request.user
-        with transaction.atomic():
-            locked = Award.objects.select_for_update().get(pk=award.pk)
-            require_log_change(request.user, locked)
-            batch = QSOUploadBatch.objects.create(token=uuid.uuid4(), award=award, operator=owner,
-                                                  filename=upload.name[:255])
-            if len(raw) >= ASYNC_THRESHOLD:
-                QSOImportJob.objects.create(batch=batch, payload=raw, size=len(raw))
-                return redirect('qso-log', pk=pk)
-            insert_records(batch, raw, sum(1 for _ in END.finditer(raw)))
-            result = batch
-        form = upload_form()
+        result = submit_upload(request, award, form)
+        if result is None:
+            return redirect('qso-log', pk=pk)
+        form = upload_form(request, award, manager)
     section = request.GET.get('section', 'timeline')
     if section not in ('timeline', 'matrix', 'bands', 'hours', 'dxcc', 'map'):
         section = 'timeline'
     from django.core.paginator import Paginator
-    qs = scoped_log(request, award).select_related('operator')
+    qs = scoped_log(request.user, award, request.GET).select_related('operator')
     band, mode, operator = request.GET.get('band',''), request.GET.get('mode',''), request.GET.get('operator','')
     date_from, date_to, call = request.GET.get('date_from',''), request.GET.get('date_to',''), request.GET.get('call','')
     page = Paginator(qs, 50).get_page(request.GET.get('page'))
-    all_qsos = qs.order_by()
-    from django.db.models import Count
-    charts = {'bands': list(all_qsos.values('band').annotate(count=Count('id')).order_by('-count')), 'modes': list(all_qsos.values('mode').annotate(count=Count('id')).order_by('-count')), 'operators': list(all_qsos.values('operator__username').annotate(count=Count('id')).order_by('-count')), 'dates': list(all_qsos.values('qso_date').annotate(count=Count('id')).order_by('qso_date'))}
-    hour_counts = {hour: count for hour, count in all_qsos.values_list('time_on__hour').annotate(count=Count('id'))}
-    max_hour = max(hour_counts.values(), default=1)
-    charts['hours'] = [{'hour': hour, 'count': hour_counts.get(hour, 0), 'percent': round(hour_counts.get(hour, 0) * 100 / max_hour, 2)} for hour in range(24)]
-    max_band = max((x['count'] for x in charts['bands']), default=1)
-    for item in charts['bands']:
-        item['percent'] = round(item['count'] * 100 / max_band, 2)
-    total = all_qsos.count()
-    duplicates = all_qsos.filter(is_duplicate=True).count() if award.duplicate_rule != "none" else 0
-    mode_offset = 0
-    for item in charts['modes']:
-        item['percent'] = round(item['count'] * 100 / total, 2) if total else 0
-        item['offset'] = -mode_offset
-        mode_offset += item['percent']
-    max_date = max((x['count'] for x in charts['dates']), default=1)
-    cumulative = 0; timeline_points = []
-    for index, item in enumerate(charts['dates']):
-        cumulative += item['count']; item['cumulative'] = cumulative
-        item['percent'] = round(item['count'] * 100 / max_date, 2)
-        x = 50 if len(charts['dates']) == 1 else index * 100 / (len(charts['dates']) - 1)
-        y = 100 - (cumulative * 100 / total if total else 0)
-        timeline_points.append(f'{x:.2f},{y:.2f}')
-    charts['timeline_points'] = ' '.join(timeline_points)
-    pair_counts = {(x['band'],x['mode']):x['count'] for x in all_qsos.values('band','mode').annotate(count=Count('id'))}
-    matrix_max = max(pair_counts.values(), default=0)
-    heat_stops = [(0.0, (49,54,149)), (.25, (69,117,180)), (.5, (116,173,209)), (.7, (254,224,144)), (.85, (253,174,97)), (1.0, (244,109,67))]
-    def heat_style(count):
-        if not count or not matrix_max: return '', '#fff'
-        ratio = count / matrix_max; left, right = heat_stops[0], heat_stops[-1]
-        for index in range(1, len(heat_stops)):
-            if ratio <= heat_stops[index][0]: left, right = heat_stops[index - 1], heat_stops[index]; break
-        position = (ratio - left[0]) / (right[0] - left[0] or 1)
-        rgb = tuple(round(left[1][channel] + (right[1][channel] - left[1][channel]) * position) for channel in range(3))
-        return '#%02x%02x%02x' % rgb, ('#10131a' if ratio >= .58 else '#fff')
-    matrix = []
-    log_bands = list(BANDS) + sorted({b for b, _ in pair_counts} - set(BANDS))
-    log_modes = list(MODES) + sorted({m for _, m in pair_counts} - set(MODES))
-    for band_name in log_bands:
-        cells = []
-        for mode_name in log_modes:
-            count = pair_counts.get((band_name, mode_name), 0); color, text_color = heat_style(count)
-            cells.append({'mode': mode_name, 'count': count, 'color': color, 'text_color': text_color})
-        if any(cell['count'] for cell in cells): matrix.append({'band': band_name, 'cells': cells})
-    from collections import defaultdict, Counter
-    from .dxcc import resolve
-    from .contact_map import ContactMap
-    locations = ContactMap()
-    entities = defaultdict(Counter)
-    for row in all_qsos.order_by().values('call', 'gridsquare').annotate(total=Count('id')).iterator():
-        entity, prefix = resolve(row['call'])
-        locations.add(row['gridsquare'], entity, row['total'])
-        entities[entity][prefix] += row['total']
-    dxcc = []
-    for entity, prefixes in entities.items():
-        entity_total = sum(prefixes.values())
-        dxcc.append({'entity': entity, 'total': entity_total, 'prefixes': [
-            {'prefix': prefix, 'count': count, 'percent': round(count * 100 / max(entity_total, 1), 2)}
-            for prefix, count in prefixes.most_common()
-        ]})
-    dxcc.sort(key=lambda row: (-row['total'], row['entity']))
-    dxcc_max = max((row['total'] for row in dxcc), default=1)
-    for row in dxcc:
-        row['percent'] = round(row['total'] * 100 / dxcc_max, 2)
-    active_days = len(charts['dates']); busiest = max(charts['dates'], key=lambda x:x['count'], default=None); peak = max(charts['hours'], key=lambda x:x['count'], default=None)
-    summary = {'main_band': charts['bands'][0]['band'] if charts['bands'] else '—', 'main_mode': charts['modes'][0]['mode'] if charts['modes'] else '—', 'busiest': busiest, 'average': round(total / active_days, 1) if active_days else 0, 'peak': peak, 'active_days': active_days}
-    chart_data = {'dates': [{'date': item['qso_date'], 'count': item['count'], 'cumulative': item['cumulative']} for item in charts['dates']], 'bands': charts['bands'], 'modes': charts['modes'], 'hours': charts['hours'], 'matrix': matrix, 'dxcc': dxcc, 'map': locations.data()}
-    return render(request, 'coordination/qso_log.html', {'award': award, 'awards': visible_awards(request.user, include_closed=True), 'tab': 'qso', 'section': section, 'form': form, 'qsos': page, 'page': page, 'result': result, 'qso_count': total, "valid_count": total - duplicates, "duplicate_count": duplicates, 'unique_count': all_qsos.values('call').distinct().count(), 'summary': summary, 'dxcc': dxcc, 'qso_chart_data': chart_data, 'bands': BANDS, 'modes': MODES, 'operators': operators, 'selected_band': band, 'selected_mode': mode, 'selected_operator': operator, 'date_from': date_from, 'date_to': date_to, 'call': call, 'charts': charts, 'matrix': matrix, 'matrix_max': matrix_max, 'pending_batches': batches.filter(job__isnull=False).select_related('job').defer('job__payload'), 'batches': batches[:20], 'editable_log': can_change_log(request.user, award), 'can_manage': can_manage(request.user, award)})
+    return render(request, 'coordination/qso_log.html', {
+        **log_statistics(qs),
+        'award': award, 'awards': visible_awards(request.user, include_closed=True),
+        'tab': 'qso', 'section': section, 'form': form, 'qsos': page, 'page': page,
+        'result': result, 'bands': BANDS, 'modes': MODES, 'operators': operators,
+        'selected_band': band, 'selected_mode': mode, 'selected_operator': operator,
+        'date_from': date_from, 'date_to': date_to, 'call': call,
+        'pending_batches': batches.filter(job__isnull=False).select_related('job').defer('job__payload'),
+        'batches': batches[:20], 'editable_log': can_change_log(request.user, award),
+        'can_manage': manager,
+    })
 
 
 @login_required
@@ -284,7 +171,7 @@ def qso_export(request, pk):
     award = get_object_or_404(Award, pk=pk); require_access(request.user, award)
     from django.http import HttpResponse
     from .adif import export
-    response = HttpResponse(export(scoped_log(request, award).select_related('operator', 'award')), content_type='application/adif')
+    response = HttpResponse(export(scoped_log(request.user, award, request.GET).select_related('operator', 'award')), content_type='application/adif')
     response['Content-Disposition'] = f'attachment; filename="{award.name}-qsos.adif"'
     return response
 

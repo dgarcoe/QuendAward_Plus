@@ -142,3 +142,34 @@ class ActivityDuplicates(TestCase):
             form = AwardForm(dict(name=award.name, duplicate_rule='once'), instance=award)
             self.assertIn('duplicate_rule', form.errors)
             item.delete()
+
+    def test_log_query_budget(self):
+        from django.db import connection
+        from django.test.utils import CaptureQueriesContext
+
+        self.award.duplicate_rule = 'daily_band_mode'
+        self.award.save()
+        self.add(self.a, 10)
+        self.add(self.b, 11)
+        for status, total, duplicates in [('', 2, 1), ('valid', 1, 0), ('duplicate', 1, 1)]:
+            with CaptureQueriesContext(connection) as queries:
+                page = self.client.get(self.url, {'qso_status': status})
+            self.assertEqual(page.context['qso_count'], total)
+            self.assertEqual(page.context['duplicate_count'], duplicates)
+            self.assertEqual(page.context['charts']['bands'][0]['count'], total)
+            windows = sum(q['sql'].upper().count('ROW_NUMBER(') for q in queries)
+            self.assertLessEqual(windows, 3)
+
+    def test_summary_covers_all_pages_but_respects_operator_scope(self):
+        for index in range(52):
+            self.add(self.a, 10, call=f'EA2X{index}')
+        self.add(self.b, 11, call='EA2X0')
+        page = self.client.get(self.url, {'page': 2})
+        self.assertEqual(len(page.context['page']), 3)
+        self.assertEqual(page.context['qso_count'], 53)
+        self.assertEqual(page.context['unique_count'], 52)
+        self.assertEqual(page.context['qso_chart_data']['dates'][0]['cumulative'], 53)
+        self.client.force_login(self.b)
+        page = self.client.get(self.url)
+        self.assertEqual(page.context['qso_count'], 1)
+        self.assertEqual(page.context['charts']['hours'][10]['count'], 0)
