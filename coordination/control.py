@@ -10,7 +10,6 @@ from django.contrib.auth.forms import SetPasswordForm, UserCreationForm
 from django.core.exceptions import PermissionDenied
 from django.db import transaction
 from django.shortcuts import get_object_or_404, redirect, render
-from django.utils import timezone
 from django.views.decorators.cache import never_cache
 from .models import Award, Operator, Reservation
 

@@ -6,7 +6,7 @@ from django.urls import reverse
 from django.utils import timezone
 
 from .diploma_settings import DEFAULT_RATES, rate
-from .models import Award, Diploma, Operator, QSO
+from .models import Award, Operator, QSO
 
 
 class SharedScoringTests(TestCase):

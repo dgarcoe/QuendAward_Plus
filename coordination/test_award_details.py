@@ -4,7 +4,7 @@ from django.core.exceptions import ValidationError
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import TestCase
 from django.urls import reverse
-from .models import Award, AwardImage, Operator, Reservation
+from .models import Award, AwardImage, Operator
 from .forms import AwardForm
 from .services import reserve, release
 from .award_media import MAX_IMAGE_BYTES, validate_image

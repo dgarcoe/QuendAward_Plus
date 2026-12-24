@@ -80,7 +80,7 @@ def reserve(user, award_id, band, mode):
 def release(user, reservation_id):
     user = Operator.objects.select_for_update().get(pk=user.pk)
     row = Reservation.objects.get(pk=reservation_id)
-    award = Award.objects.select_for_update().get(pk=row.award_id)
+    Award.objects.select_for_update().get(pk=row.award_id)
     if not can_release(user, row):
         raise PermissionDenied("No puedes liberar esta reserva.")
     # Conditional update is idempotent and keeps the original audit information.

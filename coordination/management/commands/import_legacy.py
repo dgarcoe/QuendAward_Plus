@@ -1,6 +1,6 @@
 """One-shot, atomic import into an empty destination. Source is strictly read-only."""
 import sqlite3
-from datetime import datetime, timezone
+from datetime import timezone
 from pathlib import Path
 from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction

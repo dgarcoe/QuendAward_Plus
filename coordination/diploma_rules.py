@@ -146,7 +146,7 @@ def evaluate(category, call, rows):
     points = (totals['minimum'] * category.per_qso + totals['days'] * category.per_day
               + totals['pairs'] * category.per_pair
               + totals['bands'] * rules.get('per_band', 0) + totals['modes'] * rules.get('per_mode', 0))
-    for _, day, band, mode in selected:
+    for _call, day, band, mode in selected:
         points += rules.get('plus_'+band, 0) + rules.get('plus_'+mode, 0)
         if day.isoformat() == rules.get('special_day'):
             points += rules['extra']
