@@ -158,11 +158,18 @@ def certificate(request, category, issue, person=''):
 @login_required
 @never_cache
 @require_http_methods(['GET', 'POST'])
-@transaction.atomic
 def manage(request, pk, category_id=None):
-    writing = request.method == 'POST'
-    award = get_object_or_404(Award.objects.select_for_update() if writing else Award.objects.all(), pk=pk)
-    if writing and award.frozen:
+    # Only the two actions that persist changes need the activity lock.
+    if request.POST.get('action') in ('settings', 'save'):
+        with transaction.atomic():
+            award = get_object_or_404(Award.objects.select_for_update(), pk=pk)
+            return edit_category(request, award, category_id)
+    return edit_category(request, get_object_or_404(Award, pk=pk), category_id)
+
+
+def edit_category(request, award, category_id):
+    pk = award.pk
+    if request.method == 'POST' and award.frozen:
         raise PermissionDenied
     if not can_manage(request.user, award):
         raise PermissionDenied
@@ -180,16 +187,17 @@ def manage(request, pk, category_id=None):
         return JsonResponse({k: data_uri(img) for k, img in layers(
             layout.cleaned_data, award.name, name, sample, 'María López')})
 
-    categories = list(award.diplomas.defer('artwork').annotate(
+    # Keep the aggregate lazy: successful previews and saves do not display the list.
+    categories = award.diplomas.defer('artwork', 'layout').annotate(
         issued=Count('issues'), downloads=Sum('issues__downloads', default=0)
-    ).order_by('minimum', 'points', 'name'))
-    for item in categories:
-        describe(item)
-    settings_form = SettingsForm(request.POST if action == 'settings' else None, award, categories)
-    if action == 'settings' and settings_form.is_valid():
-        settings_form.save()
-        messages.success(request, _('Reglas guardadas.'))
-        return redirect('diploma-manage', pk=pk)
+    ).order_by('minimum', 'points', 'name')
+    settings_form = None
+    if action == 'settings':
+        settings_form = SettingsForm(request.POST, award, categories)
+        if settings_form.is_valid():
+            settings_form.save()
+            messages.success(request, _('Reglas guardadas.'))
+            return redirect('diploma-manage', pk=pk)
     use_shared = not category.pk or shared(category)
     method = system(award)
     sources = Diploma.objects.exclude(pk=category.pk)
@@ -253,7 +261,11 @@ def manage(request, pk, category_id=None):
     target = data.get('target', '') if simple else getattr(category, target_field(method))
     if not category.pk and not simple:
         target = ''
-    link = request.build_absolute_uri(diploma_path(award)) if award.diplomas.filter(enabled=True).exists() else ''
+    for item in categories:
+        describe(item)
+    if settings_form is None:
+        settings_form = SettingsForm(None, award, categories)
+    link = request.build_absolute_uri(diploma_path(award)) if any(c.enabled for c in categories) else ''
     style = layout.cleaned_data if editor and layout.is_valid() else defaults(category)
     preview = {k: data_uri(img) for k, img in layers(
         style, award.name, category.name or _('Categoría'), sample, 'María López')}
@@ -267,19 +279,27 @@ def manage(request, pk, category_id=None):
 
 
 @transaction.atomic
-def download(request, award, category_id, call, person):
-    award = Award.objects.select_for_update().get(pk=award.pk)
+def reserve_issue(award_id, category_id, call):
+    """Allocate one stable number per callsign, including retries after PDF failures."""
+    award = Award.objects.select_for_update().get(pk=award_id)
     if award.scheduled:
         raise Http404
     # Serialize numbering per category and recheck the published rules on POST.
     category = get_object_or_404(Diploma.objects.select_for_update(), award=award,
                                  pk=category_id, enabled=True)
+    category.award = award
     if not evaluate(category, call, contacts(award, call))['earned']:
         raise PermissionDenied
     issue = category.issues.filter(call=call).first()
     if not issue:
         last = category.issues.aggregate(last=Max('serial'))['last'] or 0
         issue = category.issues.create(call=call, serial=last + 1)
+    return category, issue
+
+
+def download(request, award, category_id, call, person):
+    category, issue = reserve_issue(award.pk, category_id, call)
+    # Rendering may take seconds. Never hold the activity lock while encoding a PDF.
     response = certificate(request, category, issue, person)
     category.issues.filter(pk=issue.pk).update(downloads=F('downloads') + 1)
     response['Content-Disposition'] = f'attachment; filename="Diploma-{category.pk}-{issue.serial:05d}.pdf"'
@@ -290,7 +310,7 @@ def download(request, award, category_id, call, person):
 @require_http_methods(['GET', 'POST'])
 def public(request, callsign=None, pk=None):
     award = get_object_or_404(Award, pk=callsign_award_id(callsign) if callsign else pk)
-    categories = list(award.diplomas.filter(enabled=True).defer('artwork'))
+    categories = list(award.diplomas.filter(enabled=True).defer('artwork', 'layout'))
     if award.scheduled or not categories:
         raise Http404
     form = PublicLookup(request.POST if request.method == 'POST' else None)
