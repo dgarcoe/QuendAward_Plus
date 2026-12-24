@@ -101,7 +101,12 @@ class AwardForm(forms.ModelForm):
         return self.cleaned_data['time_zone'] or self.instance.time_zone
 
     def clean_duplicate_rule(self):
-        return self.cleaned_data['duplicate_rule'] or self.instance.duplicate_rule
+        from .diploma_validation import validate_existing
+
+        rule = self.cleaned_data['duplicate_rule'] or self.instance.duplicate_rule
+        if self.instance.pk and rule != self.instance.duplicate_rule:
+            validate_existing(rule, self.instance.diplomas.defer('artwork'), self.instance.diploma_rates)
+        return rule
 
     def clean_allowed_bands(self):
         return self.cleaned_data.get('allowed_bands') or []

@@ -19,17 +19,14 @@ from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods, require_GET
 
 from .award_media import MAX_IMAGE_BYTES, validate_image
-from .models import Award, Diploma, DiplomaIssue, QSO
+from .models import Award, Diploma, DiplomaIssue
 from .qsl import Lookup, diploma_path, callsign_award_id
 from .qsl_layout import data_uri
 from .diploma_layout import SIZE, Layout, defaults, background, layers
 from .diploma_settings import SettingsForm, rate, shared, system, target_field
-from .diploma_rules import Advanced, contacts, counts, describe, evaluate, leaderboard, matrix, required, system_for
-from .models import BANDS, MODES
+from .diploma_rules import Advanced, contacts, counts, describe, evaluate, leaderboard, matrix, system_for
+from .diploma_validation import MINIMA, SCORING, single_contact_points, validate_repetitions
 from .services import can_manage, is_admin
-
-MINIMA = ('minimum', 'bands', 'modes', 'days', 'pairs')
-SCORING = ('points', 'per_qso', 'per_day', 'per_pair')
 
 
 def system_data(data):
@@ -88,19 +85,12 @@ class DiplomaForm(forms.ModelForm):
                 self.add_error(key, _('El mínimo es 1.'))
         if data.get('system') == 'points' and data.get('points') == 0:
             self.add_error('points', _('El mínimo es 1.'))
-        weights = sum(data.get(k, 0) for k in SCORING[1:])
         rules = self.instance.rules
-        for labels in (BANDS, MODES):
-            choices = required(rules, labels) or labels
-            weights += max(rules.get('plus_'+k, 0) for k in choices)
-        weights += sum(rules.get(k, 0) for k in ('extra', 'per_band', 'per_mode'))
-        if rules.get('system') == 'shared':
-            weights = max(self.instance.award.diploma_rates.values(), default=0)
+        rates = self.instance.award.diploma_rates
+        weights = single_contact_points(data, rules, rates)
         if not weights and (data.get('points') or data.get('ranking')):
             self.add_error('per_qso', _('Asigna puntos al menos a un criterio.'))
-        if self.instance.award.duplicate_rule == 'once' and (
-                any(data.get(k, 1) > 1 for k in MINIMA) or data.get('points', 0) > weights):
-            raise forms.ValidationError(_('La regla actual solo admite un QSO por corresponsal.'))
+        validate_repetitions(self.instance.award.duplicate_rule, data, rules, rates)
         if data.get('reset') and data.get('image'):
             self.add_error('image', _('Elige una imagen o recupera el fondo predeterminado.'))
         elif data.get('reset'):

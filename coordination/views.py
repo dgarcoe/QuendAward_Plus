@@ -13,7 +13,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_POST
 from .forms import CallsignAuthenticationForm, ReservationForm, AwardForm, ADIFUploadForm
-from .models import Award, AwardImage, Operator, Reservation, QSO, QSOUploadBatch, ChatMessage, BANDS, MODES, BAND_MODES
+from .models import Award, AwardImage, Operator, Reservation, QSO, QSOUploadBatch, BANDS, MODES, BAND_MODES
 from .services import can_change_log, require_log_change, close_expired, can_manage, can_release, is_admin, release, release_own, require_access, reserve
 
 class OperatorLoginView(LoginView):
@@ -146,11 +146,11 @@ def scoped_log(request, award):
         rows = rows.filter(operator=request.user)
     filters = Filters(request.GET)
     if not filters.is_valid():
-        return rows.none()
+        rows = rows.none()
     for field, lookup in [('operator', 'operator_id'), ('call', 'call__icontains'),
                           ('date_from', 'qso_date__gte'), ('date_to', 'qso_date__lte'),
                           ('band', 'band'), ('mode', 'mode')]:
-        value = filters.cleaned_data[field]
+        value = filters.cleaned_data.get(field)
         if value:
             rows = rows.filter(**{lookup: value})
     if award.duplicate_rule != 'none':

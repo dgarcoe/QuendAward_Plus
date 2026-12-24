@@ -58,6 +58,7 @@ class ExternalIdentity(models.Model):
         constraints = [models.UniqueConstraint(fields=["issuer", "subject"], name="unique_external_identity")]
 
 class Award(models.Model):
+    group_scoring_modes = models.BooleanField(default=True, editable=False)
     diploma_rates = models.JSONField(default=dict, blank=True, editable=False)
     time_zone = models.CharField(_("Zona horaria de la actividad"), max_length=64, default="UTC")
     review_until = models.DateTimeField(null=True, editable=False)
@@ -225,8 +226,13 @@ class QSO(models.Model):
         }
         if award.duplicate_rule == 'none':
             return cls.objects.none()
+        partition = ['call', *keys[award.duplicate_rule]]
+        if award.group_scoring_modes and award.diploma_rates and 'mode' in partition:
+            from .scoring_modes import scoring_mode_expression
+
+            partition[partition.index('mode')] = scoring_mode_expression()
         return cls.objects.filter(award=award).order_by().annotate(
-            position=Window(RowNumber(), partition_by=['call', *keys[award.duplicate_rule]],
+            position=Window(RowNumber(), partition_by=partition,
                             order_by=['qso_date', 'time_on', 'pk'])
         ).filter(position__gt=1)
 

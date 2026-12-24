@@ -17,9 +17,16 @@ class ActivityDuplicates(TestCase):
         self.client.force_login(self.a)
 
     def add(self, user, hour, day=1, band='20m', mode='SSB', call='EA2Z'):
-        return QSO.objects.create(operator=user, award=self.award, call=call,
-            qso_date=date(2026, 12, day), time_on=time(hour), band=band, mode=mode,
-            batch_id=uuid4())
+        return QSO.objects.create(
+            operator=user,
+            award=self.award,
+            call=call,
+            qso_date=date(2026, 12, day),
+            time_on=time(hour),
+            band=band,
+            mode=mode,
+            batch_id=uuid4(),
+        )
 
     def test_rules(self):
         self.add(self.b, 12)
@@ -28,8 +35,14 @@ class ActivityDuplicates(TestCase):
         self.add(self.b, 14, band='40m')
         self.add(self.b, 0, day=2)
         self.add(self.b, 15, call='EA3Z')
-        for rule, count in [('none', 0), ('band_mode', 2), ('daily_band_mode', 1),
-                            ('daily_band', 2), ('daily', 3), ('once', 4)]:
+        for rule, count in [
+            ('none', 0),
+            ('band_mode', 2),
+            ('daily_band_mode', 1),
+            ('daily_band', 2),
+            ('daily', 3),
+            ('once', 4),
+        ]:
             self.award.duplicate_rule = rule
             self.award.save()
             self.assertEqual(QSO.activity_duplicates(self.award).count(), count, rule)
@@ -44,13 +57,15 @@ class ActivityDuplicates(TestCase):
         page = self.client.get(self.url, {'date_from': '2026-12-02'})
         self.assertEqual(page.context['qso_count'], 1)
         self.assertTrue(page.context['qsos'][0].is_duplicate)
-        self.assertEqual(self.client.get(self.url, {'qso_status':'valid'}).context['qso_count'], 0)
-        self.assertEqual(self.client.get(self.url, {'qso_status':'duplicate'}).context['qso_count'], 1)
+        self.assertEqual(self.client.get(self.url, {'qso_status': 'valid'}).context['qso_count'], 0)
+        self.assertEqual(
+            self.client.get(self.url, {'qso_status': 'duplicate'}).context['qso_count'], 1
+        )
         export = reverse('qso-export', args=[self.award.pk])
-        self.assertNotIn(b'EA2Z', self.client.get(export, {'qso_status':'valid'}).content)
+        self.assertNotIn(b'EA2Z', self.client.get(export, {'qso_status': 'valid'}).content)
         self.assertIn(b'EA2Z', self.client.get(export).content)
         first.delete()
-        self.assertEqual(self.client.get(self.url, {'qso_status':'valid'}).context['qso_count'], 1)
+        self.assertEqual(self.client.get(self.url, {'qso_status': 'valid'}).context['qso_count'], 1)
 
     def test_tie(self):
         self.award.duplicate_rule = 'daily'
@@ -71,3 +86,59 @@ class ActivityDuplicates(TestCase):
         self.assertEqual(page.context['duplicate_count'], 1)
         self.client.force_login(self.b)
         self.assertEqual(self.client.post(url, data).status_code, 403)
+
+    def test_bad_filters_return_empty_log(self):
+        self.award.duplicate_rule = 'daily_band_mode'
+        self.award.save()
+        self.add(self.a, 10)
+        for key in ('operator', 'date_from', 'date_to'):
+            response = self.client.get(self.url, {key: 'invalid'})
+            self.assertEqual(response.status_code, 200)
+            self.assertEqual(response.context['qso_count'], 0)
+
+    def test_points_group_submodes_without_rewriting_log(self):
+        from .diploma_settings import DEFAULT_RATES
+
+        modes = ['SSB', 'USB', 'LSB', 'CW', 'CWR', 'PSK31', 'BPSK63', 'FT4', 'FT8']
+        for hour, mode in enumerate(modes):
+            self.add(self.a, hour, mode=mode)
+        self.add(self.b, 10, day=2, mode='USB')
+        self.award.duplicate_rule = 'daily_band_mode'
+        self.assertEqual(QSO.activity_duplicates(self.award).count(), 0)
+        self.award.diploma_rates = DEFAULT_RATES
+        self.assertCountEqual(
+            QSO.activity_duplicates(self.award).values_list('mode', flat=True),
+            ['USB', 'LSB', 'CWR', 'BPSK63'],
+        )
+        self.award.duplicate_rule = 'band_mode'
+        self.assertEqual(QSO.activity_duplicates(self.award).count(), 5)
+        self.award.group_scoring_modes = False
+        self.assertEqual(QSO.activity_duplicates(self.award).count(), 1)
+
+    def test_once_cannot_make_diploma_impossible(self):
+        from .forms import AwardForm
+        from .diploma_settings import SettingsForm
+
+        for fields in [
+            dict(minimum=3),
+            dict(rules={'need_CW': True, 'need_FM': True}),
+            dict(points=11, rules={'system': 'shared'}),
+        ]:
+            award = Award.objects.get(pk=self.award.pk)
+            award.diploma_rates = {'CW': 10} if 'points' in fields else {}
+            item = award.diplomas.create(name='Bronce', **fields)
+            settings = SettingsForm(dict(method='qso', duplicate_rule='once'), award, [item])
+            if award.diploma_rates:
+                settings = SettingsForm(
+                    dict(
+                        method='points',
+                        duplicate_rule='once',
+                        **{'rate_' + field.label: 10 for field in settings.rates},
+                    ),
+                    award,
+                    [item],
+                )
+            self.assertIn('solo admite', str(settings.errors))
+            form = AwardForm(dict(name=award.name, duplicate_rule='once'), instance=award)
+            self.assertIn('duplicate_rule', form.errors)
+            item.delete()
