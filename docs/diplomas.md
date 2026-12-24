@@ -5,19 +5,20 @@ Haz una copia con `./deploy.sh backup` y actualiza con `./deploy.sh update`. La 
 ## Crear una categoría
 
 1. En **Gestionar indicativos especiales**, abre una actividad guardada y pulsa **Diplomas**. Pueden hacerlo los gestores del indicativo y los administradores generales.
-2. Escribe el nombre y los mínimos de QSOs, bandas y modos. Deben cumplirse los tres. Deja en 1 el mínimo que no quieras ampliar.
+2. Escribe el nombre, elige el sistema de concesión y revisa el resumen de las bases.
 3. Usa el diseño predeterminado o sube un fondo horizontal de 2100 × 1485 px, en JPG, PNG o GIF de hasta 5 MB. Se centra la imagen completa y se puede superponer un panel de datos. Comprueba el PDF de ejemplo antes de guardar. La vista previa no emite ni consume números.
 4. Activa **Publicar categoría** y guarda. Comparte el enlace que aparece en el editor. Repite el proceso para cada categoría.
 5. Para retirar una categoría, edítala y desactiva la publicación. También se desactiva la verificación pública de esa categoría mientras esté oculta.
 
-Ejemplos de mínimos, sin categorías preconfiguradas.
+### Sistema de concesión
 
-| Categoría | QSOs | Bandas | Modos |
-| --- | ---: | ---: | ---: |
-| Bronce | 3 | 1 | 1 |
-| Plata | 5 | 5 | 1 |
-| Oro | 10 | 1 | 3 |
-| Platino | 20 | 1 | 1 |
+- **Por número de QSOs**. Solo se pide el total válido. Para Bronze, Silver, Gold y Platinum crea cuatro categorías con 3, 5, 7 y 15 QSOs respectivamente.
+- **Por puntos**. Indica un objetivo positivo y cuánto suma cada QSO, banda, modo, día UTC o pareja banda/modo. Cada banda y cada modo suman una vez, aunque se repitan. Los puntos extra por QSO se añaden cada vez que el contacto válido usa la banda o modo elegido.
+- **Requisitos personalizados**. Combina mínimos, puntuación opcional, zonas, fechas y elementos obligatorios. Los mínimos de 1 se cumplen con el primer contacto válido.
+
+El criterio de repetición se comparte entre todas las categorías del indicativo. Para admitir la misma pareja en días UTC distintos elige **Uno por banda y modo al día** en la configuración del indicativo. Guarda los cambios del diploma antes de seguir el enlace para cambiar ese criterio.
+
+Al editar se conservan las condiciones anteriores. Si cambias de sistema y guardas, se eliminan los requisitos incompatibles con el nuevo sistema.
 
 Las categorías son independientes. No se exige obtener las anteriores. Si quieres niveles acumulativos, mantén o aumenta cada mínimo en el nivel siguiente. Comprueba que el plan de bandas y la regla de duplicados permitan alcanzar los objetivos.
 

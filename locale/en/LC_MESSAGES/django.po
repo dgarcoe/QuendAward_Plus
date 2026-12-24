@@ -1628,3 +1628,45 @@ msgstr "All images"
 
 msgid "Mapa mundial"
 msgstr "World map"
+
+msgid "Sistema de concesión"
+msgstr "Award criteria"
+
+msgid "Por número de QSOs"
+msgstr "By QSO count"
+
+msgid "Por puntos"
+msgstr "By points"
+
+msgid "Requisitos personalizados"
+msgstr "Custom requirements"
+
+msgid "Por banda distinta"
+msgstr "Per distinct band"
+
+msgid "Por modo distinto"
+msgstr "Per distinct mode"
+
+msgid "Resumen de las bases"
+msgstr "Rules summary"
+
+msgid "Repeticiones"
+msgstr "Repeat contacts"
+
+msgid "Cambiar para todo el indicativo"
+msgstr "Change for the entire callsign"
+
+msgid "Al guardar se eliminarán las condiciones que el nuevo sistema oculta."
+msgstr "Saving will remove conditions hidden by the new system."
+
+msgid "Todos los mínimos se deben cumplir. Deja en 1 los que no quieras exigir."
+msgstr "All minimums must be met. Leave any unused minimum at 1."
+
+msgid "Cada banda, modo, día o combinación suma una sola vez. Usa 0 para desactivar un criterio."
+msgstr "Each band, mode, day or pair counts once. Use 0 to disable a criterion."
+
+msgid "Se necesitan al menos {n} QSOs válidos."
+msgstr "At least {n} valid QSOs are required."
+
+msgid "Se necesita un QSO válido."
+msgstr "One valid QSO is required."

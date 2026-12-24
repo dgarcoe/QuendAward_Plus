@@ -45,6 +45,9 @@ class Advanced(forms.Form):
     special_day = date_field(_('Día especial (UTC)'))
     extra = bonus(_('Puntos extra por QSO ese día'))
 
+    per_band = bonus(_('Por banda distinta'))
+    per_mode = bonus(_('Por modo distinto'))
+
     def __init__(self, data, award, rules):
         super().__init__(data, initial={'area': 'all', **rules})
         self.award = award
@@ -78,7 +81,22 @@ def required(rules, labels):
     return [k for k in labels if rules.get('need_'+k)]
 
 
+def system_for(category):
+    """Infer a safe editing mode for categories created before the selector."""
+    if (category.rules.get('system') == 'custom'
+            or any(getattr(category, key) > 1 for key in ('days', 'bands', 'modes', 'pairs'))
+            or any(k.startswith('need_') or k in ('area', 'valid_from', 'valid_to', 'special_day', 'extra')
+                   for k in category.rules)):
+        return 'custom'
+    if category.points:
+        return 'points' if category.minimum == 1 else 'custom'
+    if category.ranking or category.rules or (category.per_qso, category.per_day, category.per_pair) != (1, 0, 0):
+        return 'custom'
+    return 'qso'
+
+
 def describe(category):
+    category.system = system_for(category)
     r = category.rules
     category.area = AREAS.get(r.get('area'))
     category.required = required(r, BANDS + MODES)
@@ -124,7 +142,8 @@ def evaluate(category, call, rows):
                 rules.get('valid_from', '') <= r[1].isoformat() <= rules.get('valid_to', '9999-12-31')]
     totals = counts(selected)
     points = (totals['minimum'] * category.per_qso + totals['days'] * category.per_day
-              + totals['pairs'] * category.per_pair)
+              + totals['pairs'] * category.per_pair
+              + totals['bands'] * rules.get('per_band', 0) + totals['modes'] * rules.get('per_mode', 0))
     for _, day, band, mode in selected:
         points += rules.get('plus_'+band, 0) + rules.get('plus_'+mode, 0)
         if day.isoformat() == rules.get('special_day'):

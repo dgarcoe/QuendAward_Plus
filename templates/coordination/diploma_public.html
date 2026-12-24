@@ -17,14 +17,15 @@
 <div class="table-scroll"><table class="history-table"><thead><tr><th>{% translate "Banda" %}</th>{% for mode in modes %}<th>{{ mode }}</th>{% endfor %}</tr></thead>
 <tbody>{% for band, cells in grid %}<tr><th scope="row">{{ band }}</th>{% for n in cells %}<td {% if n %}style="color:#54c5ed;font-weight:bold"{% endif %}>{{ n|default:"—" }}</td>{% endfor %}</tr>{% endfor %}</tbody></table></div></details>
 {% elif searched %}<p class="notice info">{% translate "No hay contactos disponibles para esa combinación." %}</p>{% endif %}
+<p class="muted">{% translate "Repeticiones" %} · {{ award.get_duplicate_rule_display }} (UTC)</p>
 {% for category in categories %}
 <section class="outlined" style="margin:1rem 0;padding:1.2rem">
 <h3 style="margin-top:0">{{ category.name }}</h3>
-<p>{% translate "QSOs válidos" %} {% if totals %}{{ category.result.minimum }} / {% endif %}{{ category.minimum }} ·
+{% if category.system != 'points' %}<p>{% translate "QSOs válidos" %} {% if totals %}{{ category.result.minimum }} / {% endif %}{{ category.minimum }}{% if category.system == 'custom' %} ·
 {% translate "Bandas distintas" %} {% if totals %}{{ category.result.bands }} / {% endif %}{{ category.bands }} ·
 {% translate "Modos distintos" %} {% if totals %}{{ category.result.modes }} / {% endif %}{{ category.modes }}</p>
 <p>{% translate "Días UTC distintos" %} {% if totals %}{{ category.result.days }} / {% endif %}{{ category.days }} ·
-{% translate "Combinaciones banda/modo" %} {% if totals %}{{ category.result.pairs }} / {% endif %}{{ category.pairs }}</p>
+{% translate "Combinaciones banda/modo" %} {% if totals %}{{ category.result.pairs }} / {% endif %}{{ category.pairs }}{% endif %}</p>{% endif %}
 {% if category.points or category.ranking %}
 <p><strong>{% translate "Puntos" %} {% if totals %}{{ category.score }}{% if category.points %} / {% endif %}{% endif %}{% if category.points %}{{ category.points }}{% endif %}</strong></p>
 {% endif %}

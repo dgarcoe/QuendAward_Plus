@@ -23,7 +23,7 @@ from .models import Award, Diploma, DiplomaIssue, QSO
 from .qsl import Lookup, diploma_path, callsign_award_id
 from .qsl_layout import data_uri
 from .diploma_layout import SIZE, Layout, defaults, background, layers
-from .diploma_rules import Advanced, contacts, counts, describe, evaluate, leaderboard, matrix, required
+from .diploma_rules import Advanced, contacts, counts, describe, evaluate, leaderboard, matrix, required, system_for
 from .models import BANDS, MODES
 from .services import can_manage, is_admin
 
@@ -31,7 +31,32 @@ MINIMA = ('minimum', 'bands', 'modes', 'days', 'pairs')
 SCORING = ('points', 'per_qso', 'per_day', 'per_pair')
 
 
+def system_data(data):
+    """Ignore stale or forged hidden controls, including when JavaScript is off."""
+    mode = data.get('system')
+    if mode not in ('qso', 'points'):
+        return data
+    data = data.copy()
+    for key in MINIMA:
+        if mode == 'points' or key != 'minimum':
+            data[key] = '1'
+    for key in list(data):
+        if key.startswith('need_') or key in ('area', 'valid_from', 'valid_to', 'special_day', 'extra'):
+            del data[key]
+        elif mode == 'qso' and (key.startswith('plus_') or key in ('per_band', 'per_mode', 'ranking')):
+            del data[key]
+    if mode == 'qso':
+        for key in SCORING:
+            data[key] = '1' if key == 'per_qso' else '0'
+    return data
+
+
 class DiplomaForm(forms.ModelForm):
+    system = forms.ChoiceField(label=gettext_lazy('Sistema de concesión'), choices=[
+        ('qso', gettext_lazy('Por número de QSOs')),
+        ('points', gettext_lazy('Por puntos')),
+        ('custom', gettext_lazy('Requisitos personalizados')),
+    ])
     image = forms.FileField(required=False, label=gettext_lazy('Fondo del diploma'))
     reset = forms.BooleanField(required=False, label=gettext_lazy('Recuperar el fondo predeterminado'))
 
@@ -42,7 +67,8 @@ class DiplomaForm(forms.ModelForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self.thresholds = [self[key] for key in MINIMA]
+        self.initial['system'] = system_for(self.instance)
+        self.thresholds = [self[key] for key in MINIMA[1:]]
         self.scoring = [self[key] for key in SCORING]
         if self.instance.pk and self.instance.issues.exists():
             self.fields['name'].disabled = True
@@ -59,12 +85,14 @@ class DiplomaForm(forms.ModelForm):
         for key in MINIMA:
             if data.get(key) == 0:
                 self.add_error(key, _('El mínimo es 1.'))
+        if data.get('system') == 'points' and data.get('points') == 0:
+            self.add_error('points', _('El mínimo es 1.'))
         weights = sum(data.get(k, 0) for k in SCORING[1:])
         rules = self.instance.rules
         for labels in (BANDS, MODES):
             choices = required(rules, labels) or labels
             weights += max(rules.get('plus_'+k, 0) for k in choices)
-        weights += rules.get('extra', 0)
+        weights += sum(rules.get(k, 0) for k in ('extra', 'per_band', 'per_mode'))
         if not weights and (data.get('points') or data.get('ranking')):
             self.add_error('per_qso', _('Asigna puntos al menos a un criterio.'))
         if self.instance.award.duplicate_rule == 'once' and (
@@ -94,7 +122,7 @@ class PublicLookup(Lookup):
 
 
 def ranked_rows(category):
-    if category.rules:
+    if set(category.rules) - {'system'}:
         return leaderboard(category)
     rows = contacts(category.award).order_by().values('call').annotate(
         minimum=Count('pk'), days=Count('qso_date', distinct=True),
@@ -147,6 +175,7 @@ def manage(request, pk, category_id=None):
         raise PermissionDenied
     category = (get_object_or_404(award.diplomas, pk=category_id)
                 if category_id else Diploma(award=award))
+    original_system = system_for(category)
     action = request.POST.get('action')
     editor = 'editor' in request.POST
     layout = Layout(request.POST if editor else None, initial=category.layout)
@@ -176,9 +205,16 @@ def manage(request, pk, category_id=None):
         data = data.copy()
         for key in ('days', 'pairs', *SCORING):
             data.setdefault(key, getattr(category, key))
+    if data is not None:
+        data = data.copy()
+        # Older clients submit the full form without a system selector.
+        data.setdefault('system', 'custom')
+        data = system_data(data)
     advanced = Advanced(data, award, category.rules)
     if advanced.is_valid():
         category.rules = advanced.rules()
+        if data.get('system') == 'custom':
+            category.rules['system'] = 'custom'
     form = DiplomaForm(data, request.FILES or None, instance=category)
     if form.is_valid() and advanced.is_valid() and (not editor or layout.is_valid()):
         if editor:
@@ -193,6 +229,8 @@ def manage(request, pk, category_id=None):
     categories = award.diplomas.defer('artwork').annotate(
         issued=Count('issues'), downloads=Sum('issues__downloads', default=0)
     ).order_by('minimum', 'bands', 'modes', 'name')
+    for item in categories:
+        item.system = system_for(item)
     link = request.build_absolute_uri(diploma_path(award)) if award.diplomas.filter(enabled=True).exists() else ''
     style = layout.cleaned_data if editor and layout.is_valid() else defaults(category)
     preview = {k: data_uri(img) for k, img in layers(
@@ -202,7 +240,7 @@ def manage(request, pk, category_id=None):
     return render(request, 'coordination/diploma_manage.html', dict(
         sources=sources.order_by('award__name', 'name').values('pk', 'award__name', 'name'),
         source=source, layout=layout, layers=preview, art=art, plain=plain,
-        award=award, categories=categories, link=link, advanced=advanced, form=form, tab='manage'))
+        award=award, categories=categories, link=link, advanced=advanced, original_system=original_system, form=form, tab='manage'))
 
 
 @transaction.atomic

@@ -1640,3 +1640,45 @@ msgstr "Todas as imaxes"
 
 msgid "Mapa mundial"
 msgstr "Mapa mundial"
+
+msgid "Sistema de concesión"
+msgstr "Sistema de concesión"
+
+msgid "Por número de QSOs"
+msgstr "Por número de QSOs"
+
+msgid "Por puntos"
+msgstr "Por puntos"
+
+msgid "Requisitos personalizados"
+msgstr "Requisitos personalizados"
+
+msgid "Por banda distinta"
+msgstr "Por banda distinta"
+
+msgid "Por modo distinto"
+msgstr "Por modo distinto"
+
+msgid "Resumen de las bases"
+msgstr "Resumo das bases"
+
+msgid "Repeticiones"
+msgstr "Repeticións"
+
+msgid "Cambiar para todo el indicativo"
+msgstr "Cambiar para todo o indicativo"
+
+msgid "Al guardar se eliminarán las condiciones que el nuevo sistema oculta."
+msgstr "Ao gardar eliminaranse as condicións que o novo sistema oculta."
+
+msgid "Todos los mínimos se deben cumplir. Deja en 1 los que no quieras exigir."
+msgstr "Deben cumprirse todos os mínimos. Deixa en 1 os que non queiras esixir."
+
+msgid "Cada banda, modo, día o combinación suma una sola vez. Usa 0 para desactivar un criterio."
+msgstr "Cada banda, modo, día ou combinación suma unha soa vez. Usa 0 para desactivar un criterio."
+
+msgid "Se necesitan al menos {n} QSOs válidos."
+msgstr "Precísanse polo menos {n} QSOs válidos."
+
+msgid "Se necesita un QSO válido."
+msgstr "Precísase un QSO válido."

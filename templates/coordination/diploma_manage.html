@@ -8,17 +8,16 @@
 {% if link %}<div class="notice info">{% translate "Enlace público" %} · <a style="overflow-wrap:anywhere" href="{{ link }}">{{ link }}</a></div>{% endif %}
 {% if categories %}
 <div class="table-scroll"><table class="history-table">
-<thead><tr><th>{% translate "Categoría" %}</th><th>QSOs</th><th>{% translate "Bandas" %}</th><th>{% translate "Modos" %}</th><th>{% translate "Puntos" %}</th><th>{% translate "Emitidos" %}</th><th>{% translate "Descargas" %}</th><th></th></tr></thead>
+<thead><tr><th>{% translate "Categoría" %}</th><th>{% translate "Sistema de concesión" %}</th><th>{% translate "Emitidos" %}</th><th>{% translate "Descargas" %}</th><th></th></tr></thead>
 <tbody>{% for category in categories %}
 <tr><td>{{ category.name }} · {% if category.enabled %}{% translate "Publicada" %}{% else %}{% translate "Privada" %}{% endif %}</td>
-<td>{{ category.minimum }}</td><td>{{ category.bands }}</td><td>{{ category.modes }}</td>
-<td>{{ category.points }}</td><td>{{ category.issued }}</td><td>{{ category.downloads }}</td>
+<td>{% if category.system == 'qso' %}{{ category.minimum }} QSOs{% elif category.system == 'points' %}{{ category.points }} {% translate "Puntos" %}{% else %}{% translate "Requisitos personalizados" %}{% endif %}</td><td>{{ category.issued }}</td><td>{{ category.downloads }}</td>
 <td>{% if not award.frozen %}<a href="{% url 'diploma-edit' award.pk category.pk %}#category">{% translate "Editar" %}</a>{% endif %}</td></tr>
 {% endfor %}</tbody></table></div>
 {% endif %}
 {% if award.frozen %}<p class="notice info">{% translate "Actividad cerrada" %}</p>{% else %}
 <h3 id="category">{% if form.instance.pk %}{% translate "Editar" %} · {{ form.instance.name }}{% else %}{% translate "Nueva categoría" %}{% endif %}</h3>
-<p>{% translate "Se deben cumplir todos los mínimos. Se aplican las reglas de duplicados del libro completo." %}</p>
+<script defer src="{% static 'diploma-system.js' %}"></script>
 {% if award.duplicate_rule == 'once' %}<p class="notice info">{% translate "La regla actual solo admite un QSO por corresponsal." %}</p>{% endif %}
 {% if sources %}
 <details class="outlined">
@@ -38,24 +37,43 @@
 <p class="notice info">{{ source.award.name }} · {{ source.name }} → {{ award.name }} · {% translate "Revisa las imágenes y el texto antes de guardar." %} <a href="{{ request.path }}">{% translate "Cancelar" %}</a></p>{% endif %}
 {% csrf_token %}{{ form.non_field_errors }}
 <p>{{ form.name.label_tag }} {{ form.name }}{{ form.name.errors }} <small>{{ form.name.help_text }}</small></p>
-<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:1rem">
-{% for field in form.thresholds %}
-<div>{{ field.label_tag }} {{ field }}{{ field.errors }}</div>{% endfor %}
+<section id="dp-rules" data-at-least="{% translate 'Se necesitan al menos {n} QSOs válidos.' %}" data-single="{% translate 'Se necesita un QSO válido.' %}" data-original="{% if form.instance.pk %}{{ original_system }}{% endif %}" data-required="{% translate 'Obligatorio' %}" data-extra="{% translate 'Puntos extra por QSO' %}">
+<div class="dp-grid">
+<div>{{ form.system.label_tag }} {{ form.system }}{{ form.system.errors }}</div>
+<div data-systems="qso custom">{{ form.minimum.label_tag }} {{ form.minimum }}{{ form.minimum.errors }}</div>
+<div data-systems="points custom">{{ form.points.label_tag }} {{ form.points }}{{ form.points.errors }}</div>
 </div>
+<aside class="notice info" style="display:block;margin:1rem 0">
+<strong>{% translate "Resumen de las bases" %}</strong>
+<div id="dp-summary" aria-live="polite"></div>
+<div>{% translate "Repeticiones" %} · {{ award.get_duplicate_rule_display }} (UTC)
+<a href="{% url 'manage-award' award.pk %}#id_duplicate_rule">{% translate "Cambiar para todo el indicativo" %}</a></div>
+</aside>
+<p class="muted" id="dp-change" hidden>{% translate "Al guardar se eliminarán las condiciones que el nuevo sistema oculta." %}</p>
+<div data-systems="custom">
+<p>{% translate "Todos los mínimos se deben cumplir. Deja en 1 los que no quieras exigir." %}</p>
+<div class="dp-grid">{% for field in form.thresholds %}<div>{{ field.label_tag }} {{ field }}{{ field.errors }}</div>{% endfor %}</div>
+</div>
+<div data-systems="points custom">
 <h3>{% translate "Puntuación" %}</h3>
-<p class="muted">{% translate "Se suman los puntos de los tres criterios. Usa 0 para desactivar un criterio." %}</p>
-<div class="dp-grid">{% for field in form.scoring %}<div>{{ field.label_tag }} {{ field }}{{ field.errors }}</div>{% endfor %}</div>
-<details class="outlined" {% if advanced.errors or form.instance.rules %}open{% endif %}>
-<summary>{% translate "Reglas avanzadas" %}</summary>
+<p class="muted">{% translate "Cada banda, modo, día o combinación suma una sola vez. Usa 0 para desactivar un criterio." %}</p>
+<div class="dp-grid">
+{% for field in form.scoring|slice:"1:" %}<div>{{ field.label_tag }} {{ field }}{{ field.errors }}</div>{% endfor %}
+{% for field in advanced.visible_fields|slice:"5:7" %}<div>{{ field.label_tag }} {{ field }}{{ field.errors }}</div>{% endfor %}
+</div>
+<details class="outlined" {% if advanced.errors %}open{% endif %}>
+<summary>{% translate "Puntos extra por QSO" %}<span data-systems="custom"> · {% translate "Reglas avanzadas" %}</span></summary>
 {{ advanced.non_field_errors }}
-<div class="dp-grid">{% for field in advanced.visible_fields|slice:":5" %}<div>{{ field.label_tag }}{{ field }}{{ field.errors }}</div>{% endfor %}</div>
+<div data-systems="custom"><div class="dp-grid">{% for field in advanced.visible_fields|slice:":5" %}<div>{{ field.label_tag }}{{ field }}{{ field.errors }}</div>{% endfor %}</div></div>
 <p class="muted">{% translate "Las bonificaciones se suman por cada QSO válido. Las fechas son inclusivas." %}</p>
-<table class="history-table"><thead><tr><th>{% translate "Banda / Modo" %}</th><th>{% translate "Obligatorio" %}</th><th>{% translate "Puntos extra por QSO" %}</th></tr></thead>
+<table class="history-table"><thead><tr><th>{% translate "Banda / Modo" %}</th><th data-systems="custom">{% translate "Obligatorio" %}</th><th>{% translate "Puntos extra por QSO" %}</th></tr></thead>
 <tbody>{% for label, need, plus in advanced.rows %}<tr><th scope="row">{{ label }}</th>
-<td>{{ need }}{{ need.errors }}</td><td>{{ plus }}{{ plus.errors }}</td></tr>{% endfor %}</tbody></table>
+<td data-systems="custom">{{ need }}{{ need.errors }}</td><td>{{ plus }}{{ plus.errors }}</td></tr>{% endfor %}</tbody></table>
 </details>
 <p><label>{{ form.ranking }} {{ form.ranking.label }}</label></p>
 <p class="muted">{% translate "La clasificación muestra todos los indicativos con contactos válidos, aunque no hayan solicitado el diploma." %}</p>
+</div>
+</section>
 <h3>{% translate "Diseño del diploma" %}</h3>
 <p>{{ form.image.label_tag }} {{ form.image }}{{ form.image.errors }}</p>
 <p class="muted">JPG, PNG, GIF · 2100 × 1485 px · 5 MB</p>
