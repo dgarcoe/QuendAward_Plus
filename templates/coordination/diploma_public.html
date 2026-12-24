@@ -3,6 +3,7 @@
 {% block content %}
 <h1>🏆 {{ award.name }}</h1>
 <h2>{% translate "Diplomas" %}</h2>
+{% if award.finished %}<p class="notice info">{% if award.reviewing %}{% translate "Resultados en revisión" %}{% else %}{% translate "Actividad cerrada" %}{% endif %}</p>{% endif %}
 <p>{% translate "Indica la fecha UTC de uno de tus contactos. Se comprobará toda la actividad." %}</p>
 <form class="account-form outlined" method="post">{% csrf_token %}
 {{ form.as_p }}
@@ -12,28 +13,34 @@
 {% if totals %}
 <h2>{{ form.cleaned_data.call|upper }}</h2>
 <p>{{ totals.minimum }} QSOs · {% translate "Bandas" %} {{ totals.bands }} · {% translate "Modos" %} {{ totals.modes }}</p>
+<details open><summary>{% translate "QSOs válidos" %} · {% translate "Banda / Modo" %}</summary>
+<div class="table-scroll"><table class="history-table"><thead><tr><th>{% translate "Banda" %}</th>{% for mode in modes %}<th>{{ mode }}</th>{% endfor %}</tr></thead>
+<tbody>{% for band, cells in grid %}<tr><th scope="row">{{ band }}</th>{% for n in cells %}<td {% if n %}style="color:#54c5ed;font-weight:bold"{% endif %}>{{ n|default:"—" }}</td>{% endfor %}</tr>{% endfor %}</tbody></table></div></details>
 {% elif searched %}<p class="notice info">{% translate "No hay contactos disponibles para esa combinación." %}</p>{% endif %}
 {% for category in categories %}
 <section class="outlined" style="margin:1rem 0;padding:1.2rem">
 <h3 style="margin-top:0">{{ category.name }}</h3>
-<p>{% translate "QSOs válidos" %} {% if totals %}{{ totals.minimum }} / {% endif %}{{ category.minimum }} ·
-{% translate "Bandas distintas" %} {% if totals %}{{ totals.bands }} / {% endif %}{{ category.bands }} ·
-{% translate "Modos distintos" %} {% if totals %}{{ totals.modes }} / {% endif %}{{ category.modes }}</p>
-<p>{% translate "Días UTC distintos" %} {% if totals %}{{ totals.days }} / {% endif %}{{ category.days }} ·
-{% translate "Combinaciones banda/modo" %} {% if totals %}{{ totals.pairs }} / {% endif %}{{ category.pairs }}</p>
+<p>{% translate "QSOs válidos" %} {% if totals %}{{ category.result.minimum }} / {% endif %}{{ category.minimum }} ·
+{% translate "Bandas distintas" %} {% if totals %}{{ category.result.bands }} / {% endif %}{{ category.bands }} ·
+{% translate "Modos distintos" %} {% if totals %}{{ category.result.modes }} / {% endif %}{{ category.modes }}</p>
+<p>{% translate "Días UTC distintos" %} {% if totals %}{{ category.result.days }} / {% endif %}{{ category.days }} ·
+{% translate "Combinaciones banda/modo" %} {% if totals %}{{ category.result.pairs }} / {% endif %}{{ category.pairs }}</p>
 {% if category.points or category.ranking %}
 <p><strong>{% translate "Puntos" %} {% if totals %}{{ category.score }}{% if category.points %} / {% endif %}{% endif %}{% if category.points %}{{ category.points }}{% endif %}</strong></p>
-{% include "coordination/diploma_points.html" %}
 {% endif %}
+{% include "coordination/diploma_points.html" %}
 {% if category.ranking %}<p><a href="{% url 'diploma-ranking' category.pk %}">{% translate "Clasificación" %} →</a></p>{% endif %}
-{% if totals %}
+{% if totals and not category.result.applicable %}<p>{% translate "El indicativo no corresponde a esta zona o no se ha podido identificar." %}</p>
+{% elif totals %}
 <progress value="{{ category.percent }}" max="100" aria-label="{{ category.name }}" style="width:100%;accent-color:#54c5ed"></progress>
 {% if category.earned %}
 <form method="post">{% csrf_token %}<input type="hidden" name="call" value="{{ form.cleaned_data.call }}">
 <input type="hidden" name="day" value="{{ form.cleaned_data.day|date:'Y-m-d' }}">
 <input type="hidden" name="person" value="{{ form.cleaned_data.person }}">
 <button name="download" value="{{ category.pk }}">{% translate "Descargar diploma" %} · PDF</button></form>
-{% else %}<small>{{ category.percent }} % · {% translate "Requisitos pendientes" %}</small>{% endif %}
+{% else %}<small>{{ category.percent }} % · {% translate "Requisitos pendientes" %}</small>
+<ul>{% for label, number in category.result.missing %}<li>{{ label }} · +{{ number }}</li>{% endfor %}
+{% for item in category.result.pending %}<li>{{ item }} · {% translate "Obligatorio" %}</li>{% endfor %}</ul>{% endif %}
 {% endif %}
 </section>
 {% endfor %}

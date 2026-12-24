@@ -4,7 +4,7 @@ from itertools import islice
 from django.db import transaction
 
 from .adif import parse
-from .models import QSO, QSOImportJob, QSOUploadBatch
+from .models import Award, QSO, QSOImportJob, QSOUploadBatch
 
 ASYNC_THRESHOLD = 256 * 1024
 END = re.compile(rb'<eor\s*/?>', re.I)
@@ -30,9 +30,12 @@ def process_job(job_id):
     job = QSOImportJob.objects.filter(pk=job_id, failed=False).first()
     if job is None:
         return
+    award_id = job.batch.award_id
     payload = bytes(job.payload)
     while True:
         with transaction.atomic():
+            if Award.objects.select_for_update().get(pk=award_id).frozen:
+                return
             batch = QSOUploadBatch.objects.select_for_update().filter(pk=job.batch_id).first()
             current = QSOImportJob.objects.defer('payload').filter(pk=job_id, failed=False).first()
             if batch is None or current is None:

@@ -16,3 +16,8 @@
 .qa-fields input[type=color]{height:38px;padding:3px;cursor:pointer}
 .qa-fields input[type=range]{padding:0;accent-color:#ff5757}
 @media(max-width:850px){.qa-editor{grid-template-columns:1fr;gap:8px}.qa-preview{position:static}}
+
+.qa-guide{position:absolute;pointer-events:none;z-index:5;background:#ff68ca;box-shadow:0 0 2px #111}
+.qa-x{top:0;bottom:0;width:1px}
+.qa-y{left:0;right:0;height:1px}
+#qa-snap{margin-bottom:12px}

@@ -1532,3 +1532,72 @@ msgstr "Clasificación"
 
 msgid "Sin contactos"
 msgstr "Sen contactos"
+
+msgid "España"
+msgstr "España"
+
+msgid "Resto de Europa"
+msgstr "Resto de Europa"
+
+msgid "Fuera de Europa"
+msgstr "Fóra de Europa"
+
+msgid "Zona del corresponsal"
+msgstr "Zona do correspondente"
+
+msgid "Desde (UTC)"
+msgstr "Desde (UTC)"
+
+msgid "Hasta (UTC)"
+msgstr "Ata (UTC)"
+
+msgid "Día especial (UTC)"
+msgstr "Día especial (UTC)"
+
+msgid "Puntos extra por QSO ese día"
+msgstr "Puntos extra por QSO ese día"
+
+msgid "Intervalo no válido."
+msgstr "Intervalo non válido."
+
+msgid "Indica un día válido y su bonificación."
+msgstr "Indica un día válido e a súa bonificación."
+
+msgid "Reglas avanzadas"
+msgstr "Regras avanzadas"
+
+msgid "Las bonificaciones se suman por cada QSO válido. Las fechas son inclusivas."
+msgstr "As bonificacións súmanse por cada QSO válido. As datas son inclusivas."
+
+msgid "Obligatorio"
+msgstr "Obrigatorio"
+
+msgid "Puntos extra por QSO"
+msgstr "Puntos extra por QSO"
+
+msgid "Actividad cerrada"
+msgstr "Actividade pechada"
+
+msgid "Resultados en revisión"
+msgstr "Resultados en revisión"
+
+msgid "¿Cambiar el estado de revisión del libro y los diplomas?"
+msgstr "Cambiar o estado de revisión do libro e dos diplomas?"
+
+msgid "Cerrar revisión"
+msgstr "Pechar revisión"
+
+msgid "Abrir revisión durante 24 horas"
+msgstr "Abrir revisión durante 24 horas"
+
+msgid "Importaciones en pausa"
+msgstr "Importacións en pausa"
+
+msgid "El indicativo no corresponde a esta zona o no se ha podido identificar."
+msgstr "O indicativo non corresponde a esta zona ou non se puido identificar."
+
+msgid "Guías de alineación"
+msgstr "Guías de aliñamento"
+
+msgid "Alt para mover libremente"
+msgstr "Alt para mover libremente"

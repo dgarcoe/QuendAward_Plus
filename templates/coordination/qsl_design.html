@@ -1,7 +1,7 @@
 {% extends "base.html" %}{% load i18n static %}
 {% block content %}
-<link rel="stylesheet" href="{% static 'qsl.css' %}">
-<script defer src="{% static 'qsl.js' %}"></script>
+<link rel="stylesheet" href="{% static 'qsl.css' %}?v=3">
+<script defer src="{% static 'qsl.js' %}?v=3"></script>
 <a href="{% url 'manage-award' award.pk %}">← {{ award.name }}</a>
 <h2>{% translate "Diseñar y publicar QSL" %} · {{ card.downloads }} {% translate "Descargas" %}</h2>
 {% if link %}<div class="notice info">{% translate "Enlace público" %} · <a href="{{ link }}" style="overflow-wrap:anywhere">{{ link }}</a></div>{% endif %}
@@ -55,6 +55,7 @@
 <h3>{% translate "Reverso" %} · QSOs</h3>
 <div class="qa-editor">
 <div class="qa-preview">
+<label><input type="checkbox" checked id="qa-snap"> {% translate "Guías de alineación" %} · {% translate "Alt para mover libremente" %}</label>
 <div id="qa-stage">
 <img id="qa-art" src="{{ background }}" data-default="{{ plain }}" alt="">
 {% for key, src in layers.items %}<img class="qa-layer" data-key="{{ key }}" draggable="false" src="{{ src }}" alt="{{ key }}">{% endfor %}

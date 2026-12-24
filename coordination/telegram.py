@@ -106,7 +106,7 @@ def _command(chat_id, text):
         account.award = award
         account.save(update_fields=['award'])
         return tr('Indicativo seleccionado: %(award)s.') % {'award': award.name}
-    allowed = account.award and account.award.is_active and can_access(account.operator, account.award)
+    allowed = account.award and not account.award.finished and account.award.is_active and can_access(account.operator, account.award)
     if word == '/notifications' and arg in ('on', 'off'):
         if arg == 'on' and not allowed:
             return tr('Selecciona primero un indicativo con /setaward.')

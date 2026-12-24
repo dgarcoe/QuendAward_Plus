@@ -1,6 +1,16 @@
 (() => {
   const form = document.querySelector('#designer');
   const stage = document.querySelector('#qa-stage');
+  if (!stage || !form) return;
+  const snap = document.querySelector('#qa-snap');
+  const guides = {};
+  for (const axis of ['x','y']) {
+    const line = document.createElement('span');
+    line.className = 'qa-guide qa-' + axis;
+    line.hidden = true;
+    stage.append(line);
+    guides[axis] = line;
+  }
   const width = Number(stage.dataset.width || 1650);
   const height = Number(stage.dataset.height || 1050);
   const art = document.querySelector('#qa-art');
@@ -14,6 +24,34 @@
     layer.style.left = 100 * fields[key + '_x'].value / width + '%';
     layer.style.top = 100 * fields[key + '_y'].value / height + '%';
     layer.hidden = key === 'note' && !fields.note_text.value.trim();
+  }
+
+  function align(layer, axis, size, pixels, raw, bypass) {
+    const line = guides[axis];
+    line.hidden = true;
+    const field = fields[layer.dataset.key + '_' + axis];
+    const extent = axis === 'x' ? 'naturalWidth' : 'naturalHeight';
+    const value = Math.max(0, Math.min(+field.max, raw));
+    if (bypass || !snap?.checked) return Math.round(value);
+    const targets = [0, size / 2, size];
+    for (const other of layers) {
+      if (other === layer || other.hidden) continue;
+      const pos = +fields[other.dataset.key + '_' + axis].value;
+      targets.push(pos, pos + other[extent] / 2, pos + other[extent]);
+    }
+    let distance = 5 * size / pixels, result = value;
+    for (const target of targets) {
+      for (const offset of [0, layer[extent] / 2, layer[extent]]) {
+        const candidate = target - offset;
+        const delta = Math.abs(candidate - value);
+        if (candidate < 0 || candidate > +field.max || delta >= distance) continue;
+        result = candidate;
+        distance = delta;
+        line.style[axis === 'x' ? 'left' : 'top'] = 100 * target / size + '%';
+        line.hidden = false;
+      }
+    }
+    return Math.round(result);
   }
 
   for (const layer of layers) {
@@ -33,11 +71,11 @@
     layer.addEventListener('pointermove', e => {
       if (!start || e.pointerId !== start.id) return;
       const rect = stage.getBoundingClientRect();
-      x.value = Math.max(0, Math.min(+x.max, Math.round(start.left + (e.clientX-start.x)*width/rect.width)));
-      y.value = Math.max(0, Math.min(+y.max, Math.round(start.top + (e.clientY-start.y)*height/rect.height)));
+      x.value = align(layer, 'x', width, rect.width, start.left + (e.clientX-start.x)*width/rect.width, e.altKey);
+      y.value = align(layer, 'y', height, rect.height, start.top + (e.clientY-start.y)*height/rect.height, e.altKey);
       place(layer);
     });
-    layer.addEventListener('lostpointercapture', () => { start = null; });
+    layer.addEventListener('lostpointercapture', () => { start = null; guides.x.hidden = guides.y.hidden = true; });
   }
 
   async function refresh() {

@@ -44,7 +44,7 @@ def _reservation_command(chat_id, word, arg):
         return tr('Vincula tu cuenta desde Configuración.')
     user = Operator.objects.select_for_update().get(pk=account.operator_id)
     award = Award.objects.select_for_update().filter(pk=account.award_id, is_active=True).first()
-    if not award or not can_access(user, award):
+    if not award or award.finished or not can_access(user, award):
         return tr('Selecciona un indicativo activo y accesible con /setaward.')
     rows = Reservation.objects.filter(award=award, ended_at__isnull=True)
     mine = rows.filter(operator=user).first()

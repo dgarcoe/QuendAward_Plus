@@ -14,7 +14,7 @@ from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_POST
 from .forms import CallsignAuthenticationForm, ReservationForm, AwardForm, ADIFUploadForm
 from .models import Award, AwardImage, Operator, Reservation, QSO, QSOUploadBatch, ChatMessage, BANDS, MODES, BAND_MODES
-from .services import can_manage, can_release, is_admin, release, release_own, require_access, reserve
+from .services import can_change_log, require_log_change, close_expired, can_manage, can_release, is_admin, release, release_own, require_access, reserve
 
 class OperatorLoginView(LoginView):
     def get(self, request, *args, **kwargs):
@@ -44,8 +44,11 @@ class OperatorLoginView(LoginView):
     authentication_form = CallsignAuthenticationForm
     redirect_authenticated_user = True
 
-def visible_awards(user):
+def visible_awards(user, include_closed=False):
+    from django.utils import timezone
     awards = Award.objects.filter(is_active=True)
+    if not include_closed:
+        awards = awards.exclude(end_date__lt=timezone.now().date())
     if not (user.is_superuser or user.is_coordinator):
         awards = awards.filter(Q(is_restricted=False) | Q(members=user) | Q(managers=user)).distinct()
     return awards.order_by('name')
@@ -56,6 +59,8 @@ def visible_awards(user):
 def dashboard(request):
     awards = visible_awards(request.user)
     first_award = awards.filter(pk=request.session.get('current_award_id')).first() or awards.first()
+    if not first_award:
+        first_award = visible_awards(request.user, include_closed=True).order_by('-end_date').first()
     if first_award:
         return award_detail(request, first_award.pk)
     return render(request, 'coordination/dashboard.html', {'awards': awards, 'tab': 'activity'})
@@ -74,11 +79,12 @@ def award_detail(request, pk):
 
 
 def activity_context(request, award):
+    close_expired(award)
     rows = list(Reservation.objects.filter(award=award, ended_at__isnull=True).select_related('operator'))
     slots = {(row.band, row.mode): row for row in rows}
-    matrix = [{'band': band, 'cells': [{'band': band, 'mode': mode, 'enabled': award.allows(band, mode) and mode in BAND_MODES[band],
+    matrix = [{'band': band, 'cells': [{'band': band, 'mode': mode, 'enabled': not award.finished and award.allows(band, mode) and mode in BAND_MODES[band],
                 'reservation': slots.get((band, mode))} for mode in MODES]} for band in reversed(BANDS)]
-    return {'award': award, 'awards': visible_awards(request.user),
+    return {'award': award, 'awards': visible_awards(request.user, include_closed=True),
         'reservations': rows, 'matrix': matrix, 'modes': MODES, 'tab': 'activity',
         'operator_count': len({row.operator_id for row in rows}), 'band_count': len({row.band for row in rows}),
         'has_image': AwardImage.objects.filter(award=award).exists(),
@@ -96,7 +102,7 @@ def activity_state(request, pk):
     require_access(request.user, award)
     context = activity_context(request, award)
     rows = context['reservations']
-    signature = [request.LANGUAGE_CODE, award.name, award.is_active, award.allowed_bands, award.allowed_modes, context['can_release_others'],
+    signature = [request.LANGUAGE_CODE, award.name, award.is_active, award.finished, award.allowed_bands, award.allowed_modes, context['can_release_others'],
                  [(row.pk, row.band, row.mode, row.operator_id, row.operator.username) for row in rows]]
     revision = hashlib.sha256(json.dumps(signature).encode()).hexdigest()
     if request.GET.get('revision') == revision:
@@ -111,13 +117,14 @@ def statistics(request, pk):
     from .statistics import summarize
     award = get_object_or_404(Award, pk=pk)
     require_access(request.user, award)
+    close_expired(award)
     rows = list(Reservation.objects.filter(award=award, ended_at__isnull=False).select_related('operator'))
     section = request.GET.get('section', 'timeline')
     if section not in ('timeline', 'operators', 'bands', 'hours', 'recent'):
         section = 'timeline'
     request.session['current_award_id'] = award.pk
     context = summarize(rows)
-    context.update({'award': award, 'awards': visible_awards(request.user), 'tab': 'stats',
+    context.update({'award': award, 'awards': visible_awards(request.user, include_closed=True), 'tab': 'stats',
                     'section': section, 'history': rows[:20], 'can_manage': can_manage(request.user, award)})
     return render(request, 'coordination/statistics.html', context)
 
@@ -194,7 +201,8 @@ def qso_log(request, pk):
         raw = upload.read()
         owner = form.cleaned_data.get('upload_for') or request.user
         with transaction.atomic():
-            Award.objects.select_for_update().get(pk=award.pk)
+            locked = Award.objects.select_for_update().get(pk=award.pk)
+            require_log_change(request.user, locked)
             batch = QSOUploadBatch.objects.create(token=uuid.uuid4(), award=award, operator=owner,
                                                   filename=upload.name[:255])
             if len(raw) >= ASYNC_THRESHOLD:
@@ -276,7 +284,7 @@ def qso_log(request, pk):
     active_days = len(charts['dates']); busiest = max(charts['dates'], key=lambda x:x['count'], default=None); peak = max(charts['hours'], key=lambda x:x['count'], default=None)
     summary = {'main_band': charts['bands'][0]['band'] if charts['bands'] else '—', 'main_mode': charts['modes'][0]['mode'] if charts['modes'] else '—', 'busiest': busiest, 'average': round(total / active_days, 1) if active_days else 0, 'peak': peak, 'active_days': active_days}
     chart_data = {'dates': [{'date': item['qso_date'], 'count': item['count'], 'cumulative': item['cumulative']} for item in charts['dates']], 'bands': charts['bands'], 'modes': charts['modes'], 'hours': charts['hours'], 'matrix': matrix, 'dxcc': dxcc}
-    return render(request, 'coordination/qso_log.html', {'award': award, 'awards': visible_awards(request.user), 'tab': 'qso', 'section': section, 'form': form, 'qsos': page, 'page': page, 'result': result, 'qso_count': total, "valid_count": total - duplicates, "duplicate_count": duplicates, 'unique_count': all_qsos.values('call').distinct().count(), 'summary': summary, 'dxcc': dxcc, 'qso_chart_data': chart_data, 'bands': BANDS, 'modes': MODES, 'operators': operators, 'selected_band': band, 'selected_mode': mode, 'selected_operator': operator, 'date_from': date_from, 'date_to': date_to, 'call': call, 'charts': charts, 'matrix': matrix, 'matrix_max': matrix_max, 'pending_batches': batches.filter(job__isnull=False).select_related('job').defer('job__payload'), 'batches': batches[:20], 'can_manage': can_manage(request.user, award)})
+    return render(request, 'coordination/qso_log.html', {'award': award, 'awards': visible_awards(request.user, include_closed=True), 'tab': 'qso', 'section': section, 'form': form, 'qsos': page, 'page': page, 'result': result, 'qso_count': total, "valid_count": total - duplicates, "duplicate_count": duplicates, 'unique_count': all_qsos.values('call').distinct().count(), 'summary': summary, 'dxcc': dxcc, 'qso_chart_data': chart_data, 'bands': BANDS, 'modes': MODES, 'operators': operators, 'selected_band': band, 'selected_mode': mode, 'selected_operator': operator, 'date_from': date_from, 'date_to': date_to, 'call': call, 'charts': charts, 'matrix': matrix, 'matrix_max': matrix_max, 'pending_batches': batches.filter(job__isnull=False).select_related('job').defer('job__payload'), 'batches': batches[:20], 'editable_log': can_change_log(request.user, award), 'can_manage': can_manage(request.user, award)})
 
 
 @login_required
@@ -292,7 +300,9 @@ def qso_export(request, pk):
 @require_POST
 @transaction.atomic
 def qso_batch_delete(request, pk, token):
-    award = get_object_or_404(Award, pk=pk); require_access(request.user, award)
+    award = get_object_or_404(Award.objects.select_for_update(), pk=pk)
+    require_access(request.user, award)
+    require_log_change(request.user, award)
     batch = get_object_or_404(QSOUploadBatch.objects.select_for_update(), award=award, token=token)
     if batch.operator_id != request.user.pk and not can_manage(request.user, award): raise PermissionDenied
     removed = QSO.objects.filter(award=award, batch_id=token).delete()[0]; batch.delete()
@@ -323,6 +333,7 @@ def qso_clear(request, pk):
     require_access(request.user, award)
     if not can_manage(request.user, award):
         raise PermissionDenied
+    require_log_change(request.user, award)
     if request.POST.get('confirm', '').strip().upper() != award.name.upper():
         messages.error(request, 'Escribe el indicativo especial para confirmar el borrado.')
         return redirect('qso-log', pk=pk)
@@ -344,11 +355,16 @@ def manage_awards(request, pk=None):
     if pk:
         award = get_object_or_404(awards_query, pk=pk)
     else:
-        selected = request.session.get('current_award_id')
+        selected = None if request.GET.get('new') == '1' else request.session.get('current_award_id')
         award = get_object_or_404(awards_query, pk=selected) if selected else None
     if not global_admin and (pk is None or award is None or not can_manage(request.user, award)):
         raise PermissionDenied
+    if award and award.frozen and request.method == 'POST':
+        raise PermissionDenied
     form = AwardForm(request.POST if request.method == 'POST' else None, request.FILES or None, instance=award)
+    if award and award.finished:
+        for key in ('name', 'start_date', 'end_date'):
+            form.fields[key].disabled = True
     if not global_admin:
         # Only global coordinators can appoint managers, including themselves.
         form.fields.pop('managers')
@@ -457,3 +473,18 @@ def settings_view(request):
         'telegram': TelegramAccount.objects.filter(operator=request.user).first(),
         'telegram_awards': visible_awards(request.user),
     })
+
+
+@login_required
+@require_POST
+@transaction.atomic
+def award_review(request, pk):
+    from datetime import timedelta
+    from django.utils import timezone
+    award = get_object_or_404(Award.objects.select_for_update(), pk=pk)
+    action = request.POST.get('review')
+    if not is_admin(request.user) or not award.finished or action not in ('open', 'close'):
+        raise PermissionDenied
+    award.review_until = timezone.now() + timedelta(hours=24) if action == 'open' else None
+    award.save(update_fields=['review_until'])
+    return redirect('manage-award', pk=pk)

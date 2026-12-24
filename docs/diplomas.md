@@ -1,6 +1,6 @@
 # Diplomas por indicativo
 
-Haz una copia con `./deploy.sh backup` y actualiza con `./deploy.sh update`. La actualización instala qrcode y aplica la migración 0027. Las actividades existentes empiezan sin categorías públicas.
+Haz una copia con `./deploy.sh backup` y actualiza con `./deploy.sh update`. La actualización instala qrcode y aplica las migraciones hasta la 0029. Las actividades existentes empiezan sin categorías públicas.
 
 ## Crear una categoría
 
@@ -54,3 +54,19 @@ Ejemplo con 2 puntos por QSO, 3 por día y 5 por pareja. Con 6 QSOs válidos en 
 Al marcar **Publicar clasificación por indicativo** en una categoría pública, cualquier visitante puede consultar todos los indicativos con QSOs válidos, incluso los que no hayan pedido diploma. La clasificación incluye puntos, QSOs, días y parejas. Se ordena por puntos, con el mismo puesto para los empates. Desmarca la opción para retirar también el acceso directo.
 
 El nombre que el corresponsal introduce al consultar se usa únicamente para personalizar el PDF. No se almacena en la emisión y no figura en la verificación ni en la clasificación. El QR permite comprobar el indicativo, no el nombre.
+
+## Reglas avanzadas y consulta pública
+
+Desde la migración 0029, cada categoría puede exigir bandas y modos concretos y sumar puntos por banda, modo y día especial. Los requisitos son independientes. Exigir 20 m y CW admite 20 m en SSB y 40 m en CW. Con 1 punto base, +2 en 20 m, +3 en CW y +4 el día especial, un QSO en 20 m CW ese día vale 10 puntos.
+
+El libro completo determina primero los duplicados. Después se aplican las fechas UTC inclusivas de la categoría, si se han definido. La matriz pública resume el libro válido del corresponsal y cada categoría muestra sus propios contadores, requisitos pendientes y puntos. El porcentaje indica el requisito menos avanzado.
+
+La zona se estima por indicativo con la tabla DXCC local. España incluye Canarias, Baleares, Ceuta y Melilla. Las otras opciones son el resto de Europa y las entidades restantes identificadas. Los indicativos sin resolver solo participan en categorías sin filtro geográfico.
+
+En el editor, arrastra un bloque para alinear sus centros o bordes con el lienzo u otro bloque. Desactiva las guías o mantén Alt para moverlo libremente. Las guías no se imprimen.
+
+## Cierre
+
+La fecha de fin incluye todo el día UTC. Sin fecha de fin no hay cierre automático. Desde las 00:00 UTC del día siguiente se bloquean las reservas, el libro, la configuración del indicativo y las categorías. El proceso de importación cierra las reservas pendientes con la hora de corte. El cierre también afecta a actividades anteriores con fecha vencida. Las consultas, verificaciones y descargas siguen disponibles.
+
+En **Gestionar indicativos especiales**, un administrador general puede abrir una revisión de 24 horas y cerrarla antes. Los gestores y administradores pueden corregir el libro y las reglas durante la revisión. Los cambios pueden modificar clasificaciones y verificaciones anteriores. Las reservas siguen cerradas. Las importaciones en curso se detienen entre bloques de 500 registros y se reanudan al abrir la revisión. Los bloques ya guardados siguen contando.

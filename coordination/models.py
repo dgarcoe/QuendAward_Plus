@@ -56,6 +56,20 @@ class ExternalIdentity(models.Model):
         constraints = [models.UniqueConstraint(fields=["issuer", "subject"], name="unique_external_identity")]
 
 class Award(models.Model):
+    review_until = models.DateTimeField(null=True, editable=False)
+
+    @property
+    def finished(self):
+        return bool(self.end_date and self.end_date < timezone.now().date())
+
+    @property
+    def reviewing(self):
+        return bool(self.finished and self.review_until and self.review_until > timezone.now())
+
+    @property
+    def frozen(self):
+        return self.finished and not self.reviewing
+
 
     duplicate_rule = models.CharField(
         _("Criterio de duplicados del libro de QSOs"), max_length=20, default="none",
@@ -344,6 +358,7 @@ class QSLDownloadDay(models.Model):
 
 
 class Diploma(models.Model):
+    rules = models.JSONField(default=dict, blank=True)
     days = models.PositiveIntegerField(_("Días UTC distintos"), default=1)
     pairs = models.PositiveIntegerField(_("Combinaciones banda/modo"), default=1)
     points = models.PositiveIntegerField(_("Puntos mínimos"), default=0)

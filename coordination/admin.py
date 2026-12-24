@@ -48,6 +48,20 @@ class OperatorAdmin(UserAdmin):
 @admin.register(Award)
 class AwardAdmin(admin.ModelAdmin):
     form = AwardForm
+
+    def has_change_permission(self, request, obj=None):
+        return not (obj and obj.finished) and super().has_change_permission(request, obj)
+
+    def has_delete_permission(self, request, obj=None):
+        return not (obj and obj.finished) and super().has_delete_permission(request, obj)
+
+    def delete_queryset(self, request, queryset):
+        from django.core.exceptions import PermissionDenied
+        from django.utils import timezone
+        if queryset.filter(end_date__lt=timezone.now().date()).exists():
+            raise PermissionDenied
+        super().delete_queryset(request, queryset)
+
     list_display = ("name", "is_active", "is_restricted")
     filter_horizontal = ("members", "managers")
 

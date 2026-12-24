@@ -23,6 +23,8 @@ from .models import Award, Diploma, DiplomaIssue, QSO
 from .qsl import Lookup, diploma_path, callsign_award_id
 from .qsl_layout import data_uri
 from .diploma_layout import SIZE, Layout, defaults, background, layers
+from .diploma_rules import Advanced, contacts, counts, describe, evaluate, leaderboard, matrix, required
+from .models import BANDS, MODES
 from .services import can_manage, is_admin
 
 MINIMA = ('minimum', 'bands', 'modes', 'days', 'pairs')
@@ -58,6 +60,11 @@ class DiplomaForm(forms.ModelForm):
             if data.get(key) == 0:
                 self.add_error(key, _('El mínimo es 1.'))
         weights = sum(data.get(k, 0) for k in SCORING[1:])
+        rules = self.instance.rules
+        for labels in (BANDS, MODES):
+            choices = required(rules, labels) or labels
+            weights += max(rules.get('plus_'+k, 0) for k in choices)
+        weights += rules.get('extra', 0)
         if not weights and (data.get('points') or data.get('ranking')):
             self.add_error('per_qso', _('Asigna puntos al menos a un criterio.'))
         if self.instance.award.duplicate_rule == 'once' and (
@@ -86,40 +93,15 @@ class PublicLookup(Lookup):
         return ' '.join(self.cleaned_data['person'].split())
 
 
-def standings(award, call=None):
-    rows = QSO.objects.filter(award=award)
-    if call:
-        rows = rows.filter(call=call)
-    if award.duplicate_rule != 'none':
-        duplicates = QSO.activity_duplicates(award)
-        if call:
-            duplicates = duplicates.filter(call=call)
-        rows = rows.exclude(pk__in=duplicates.values('pk'))
-    return rows.order_by().values('call').annotate(
-        minimum=Count('pk'), bands=Count('band', distinct=True), modes=Count('mode', distinct=True),
-        days=Count('qso_date', distinct=True),
+def ranked_rows(category):
+    if category.rules:
+        return leaderboard(category)
+    rows = contacts(category.award).order_by().values('call').annotate(
+        minimum=Count('pk'), days=Count('qso_date', distinct=True),
         pairs=Count(Concat('band', Value(':'), 'mode'), distinct=True))
-
-
-def progress(award, call):
-    row = standings(award, call).order_by('call').first()
-    return {key: row[key] if row else 0 for key in MINIMA}
-
-
-def score(category, totals):
-    return (totals['minimum'] * category.per_qso + totals['days'] * category.per_day
-            + totals['pairs'] * category.per_pair)
-
-
-def fraction(category, totals):
-    ratios = [totals[key] / getattr(category, key) for key in MINIMA]
-    if category.points:
-        ratios.append(score(category, totals) / category.points)
-    return min(1, *ratios)
-
-
-def eligible(category, totals):
-    return fraction(category, totals) == 1
+    points = F('minimum') * category.per_qso + F('days') * category.per_day + F('pairs') * category.per_pair
+    return rows.annotate(points=points).annotate(
+        position=Window(expression=Rank(), order_by=F('points').desc())).order_by('-points', 'call')
 
 
 @never_cache
@@ -127,9 +109,8 @@ def eligible(category, totals):
 def ranking(request, category_id):
     category = get_object_or_404(Diploma.objects.select_related('award').defer('artwork', 'layout'),
                                  pk=category_id, enabled=True, ranking=True)
-    points = score(category, {k: F(k) for k in MINIMA})
-    rows = standings(category.award).annotate(points=points).annotate(
-        position=Window(expression=Rank(), order_by=F('points').desc())).order_by('-points', 'call')
+    describe(category)
+    rows = ranked_rows(category)
     return render(request, 'coordination/diploma_ranking.html', dict(
         category=category, award=category.award, link=diploma_path(category.award),
         page=Paginator(rows, 50).get_page(request.GET.get('page'))))
@@ -154,8 +135,12 @@ def certificate(request, category, issue, person=''):
 @login_required
 @never_cache
 @require_http_methods(['GET', 'POST'])
+@transaction.atomic
 def manage(request, pk, category_id=None):
-    award = get_object_or_404(Award, pk=pk)
+    writing = request.method == 'POST'
+    award = get_object_or_404(Award.objects.select_for_update() if writing else Award.objects.all(), pk=pk)
+    if writing and award.frozen:
+        raise PermissionDenied
     if not can_manage(request.user, award):
         raise PermissionDenied
     category = (get_object_or_404(award.diplomas, pk=category_id)
@@ -189,8 +174,11 @@ def manage(request, pk, category_id=None):
         data = data.copy()
         for key in ('days', 'pairs', *SCORING):
             data.setdefault(key, getattr(category, key))
+    advanced = Advanced(data, award, category.rules)
+    if advanced.is_valid():
+        category.rules = advanced.rules()
     form = DiplomaForm(data, request.FILES or None, instance=category)
-    if form.is_valid() and (not editor or layout.is_valid()):
+    if form.is_valid() and advanced.is_valid() and (not editor or layout.is_valid()):
         if editor:
             category.layout = layout.cleaned_data
         if action == 'preview':
@@ -212,15 +200,16 @@ def manage(request, pk, category_id=None):
     return render(request, 'coordination/diploma_manage.html', dict(
         sources=sources.order_by('award__name', 'name').values('pk', 'award__name', 'name'),
         source=source, layout=layout, layers=preview, art=art, plain=plain,
-        award=award, categories=categories, link=link, form=form, tab='manage'))
+        award=award, categories=categories, link=link, advanced=advanced, form=form, tab='manage'))
 
 
 @transaction.atomic
 def download(request, award, category_id, call, person):
+    award = Award.objects.select_for_update().get(pk=award.pk)
     # Serialize numbering per category and recheck the published rules on POST.
     category = get_object_or_404(Diploma.objects.select_for_update(), award=award,
                                  pk=category_id, enabled=True)
-    if not eligible(category, progress(award, call)):
+    if not evaluate(category, call, contacts(award, call))['earned']:
         raise PermissionDenied
     issue = category.issues.filter(call=call).first()
     if not issue:
@@ -240,7 +229,10 @@ def public(request, callsign=None, pk=None):
     if not categories:
         raise Http404
     form = PublicLookup(request.POST if request.method == 'POST' else None)
+    for category in categories:
+        describe(category)
     totals = None
+    modes, grid = [], []
     if request.method == 'POST':
         if not request.session.session_key:
             request.session.create()
@@ -256,13 +248,17 @@ def public(request, callsign=None, pk=None):
                 if not selected:
                     raise Http404
                 return download(request, award, selected.pk, call, form.cleaned_data['person'])
-            totals = progress(award, call)
+            rows = list(contacts(award, call))
+            totals = counts(rows)
+            modes, grid = matrix(rows)
             for category in categories:
-                category.earned = eligible(category, totals)
-                category.score = score(category, totals)
-                category.percent = int(100 * fraction(category, totals))
+                result = evaluate(category, call, rows)
+                category.result = result
+                category.earned = result['earned']
+                category.score = result['points']
+                category.percent = result['percent']
     return render(request, 'coordination/diploma_public.html', dict(
-        award=award, categories=categories, form=form, totals=totals, searched=form.is_valid()))
+        award=award, categories=categories, form=form, totals=totals, modes=modes, grid=grid, searched=form.is_valid()))
 
 
 @never_cache
@@ -270,6 +266,6 @@ def public(request, callsign=None, pk=None):
 def verify(request, token):
     issue = get_object_or_404(DiplomaIssue.objects.select_related('diploma__award').defer('diploma__artwork'),
                               token=token, diploma__enabled=True)
-    valid = eligible(issue.diploma, progress(issue.diploma.award, issue.call))
+    valid = evaluate(issue.diploma, issue.call, contacts(issue.diploma.award, issue.call))['earned']
     return render(request, 'coordination/diploma_verify.html', dict(
         issue=issue, award=issue.diploma.award, valid=valid))

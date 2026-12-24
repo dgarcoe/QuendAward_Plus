@@ -92,7 +92,7 @@ def eligible(user, award):
     if not config or not config.host:
         raise ValidationError('El envío al DX Cluster no está configurado o está desactivado.')
     reservation = Reservation.objects.filter(operator=user, award=award, ended_at__isnull=True).first()
-    if not award.is_active or not reservation or not award.allows(reservation.band, reservation.mode):
+    if award.finished or not award.is_active or not reservation or not award.allows(reservation.band, reservation.mode):
         raise ValidationError('Necesitas una reserva activa en una banda y modo permitidos para enviar un spot.')
     return config, reservation
 

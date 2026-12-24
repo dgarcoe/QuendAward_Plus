@@ -1,8 +1,8 @@
 {% extends "base.html" %}{% load i18n static %}
 {% block content %}
-<link rel="stylesheet" href="{% static 'qsl.css' %}">
+<link rel="stylesheet" href="{% static 'qsl.css' %}?v=3">
 <link rel="stylesheet" href="{% static 'diploma.css' %}">
-<script defer src="{% static 'qsl.js' %}?v=2"></script>
+<script defer src="{% static 'qsl.js' %}?v=3"></script>
 <a href="{% url 'manage-award' award.pk %}">← {{ award.name }}</a>
 <h2>🏆 {% translate "Diplomas" %} · {{ award.name }}</h2>
 {% if link %}<div class="notice info">{% translate "Enlace público" %} · <a style="overflow-wrap:anywhere" href="{{ link }}">{{ link }}</a></div>{% endif %}
@@ -13,9 +13,10 @@
 <tr><td>{{ category.name }} · {% if category.enabled %}{% translate "Publicada" %}{% else %}{% translate "Privada" %}{% endif %}</td>
 <td>{{ category.minimum }}</td><td>{{ category.bands }}</td><td>{{ category.modes }}</td>
 <td>{{ category.points }}</td><td>{{ category.issued }}</td><td>{{ category.downloads }}</td>
-<td><a href="{% url 'diploma-edit' award.pk category.pk %}#category">{% translate "Editar" %}</a></td></tr>
+<td>{% if not award.frozen %}<a href="{% url 'diploma-edit' award.pk category.pk %}#category">{% translate "Editar" %}</a>{% endif %}</td></tr>
 {% endfor %}</tbody></table></div>
 {% endif %}
+{% if award.frozen %}<p class="notice info">{% translate "Actividad cerrada" %}</p>{% else %}
 <h3 id="category">{% if form.instance.pk %}{% translate "Editar" %} · {{ form.instance.name }}{% else %}{% translate "Nueva categoría" %}{% endif %}</h3>
 <p>{% translate "Se deben cumplir todos los mínimos. Se aplican las reglas de duplicados del libro completo." %}</p>
 {% if award.duplicate_rule == 'once' %}<p class="notice info">{% translate "La regla actual solo admite un QSO por corresponsal." %}</p>{% endif %}
@@ -44,6 +45,15 @@
 <h3>{% translate "Puntuación" %}</h3>
 <p class="muted">{% translate "Se suman los puntos de los tres criterios. Usa 0 para desactivar un criterio." %}</p>
 <div class="dp-grid">{% for field in form.scoring %}<div>{{ field.label_tag }} {{ field }}{{ field.errors }}</div>{% endfor %}</div>
+<details class="outlined" {% if advanced.errors or form.instance.rules %}open{% endif %}>
+<summary>{% translate "Reglas avanzadas" %}</summary>
+{{ advanced.non_field_errors }}
+<div class="dp-grid">{% for field in advanced.visible_fields|slice:":5" %}<div>{{ field.label_tag }}{{ field }}{{ field.errors }}</div>{% endfor %}</div>
+<p class="muted">{% translate "Las bonificaciones se suman por cada QSO válido. Las fechas son inclusivas." %}</p>
+<table class="history-table"><thead><tr><th>{% translate "Banda / Modo" %}</th><th>{% translate "Obligatorio" %}</th><th>{% translate "Puntos extra por QSO" %}</th></tr></thead>
+<tbody>{% for label, need, plus in advanced.rows %}<tr><th scope="row">{{ label }}</th>
+<td>{{ need }}{{ need.errors }}</td><td>{{ plus }}{{ plus.errors }}</td></tr>{% endfor %}</tbody></table>
+</details>
 <p><label>{{ form.ranking }} {{ form.ranking.label }}</label></p>
 <p class="muted">{% translate "La clasificación muestra todos los indicativos con contactos válidos, aunque no hayan solicitado el diploma." %}</p>
 <h3>{% translate "Diseño del diploma" %}</h3>
@@ -53,6 +63,7 @@
 {{ layout.non_field_errors }}
 <div class="qa-editor">
 <div class="qa-preview">
+<label><input type="checkbox" checked id="qa-snap"> {% translate "Guías de alineación" %} · {% translate "Alt para mover libremente" %}</label>
 <div id="qa-stage" data-width="2100" data-height="1485">
 <img id="qa-art" src="{{ art }}" data-default="{{ plain }}" data-custom="{% if form.instance.artwork %}1{% else %}0{% endif %}" alt="">
 <span class="dp-panel"></span><span class="dp-divider"></span>
@@ -77,4 +88,4 @@
 <button type="submit" name="action" value="save">{% translate "Guardar" %}</button>
 {% if form.instance.pk %}<a href="{% url 'diploma-manage' award.pk %}">{% translate "Nueva categoría" %}</a>{% endif %}
 </div></form>
-{% endblock %}
+{% endif %}{% endblock %}

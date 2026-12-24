@@ -5,6 +5,15 @@
 <div class="notice info">{% translate "Configura la información, las bandas y modos y el acceso de los operadores al indicativo." %}</div>
 <h2>{% if award %}{% translate "Editar" %} {{ award.name }}{% else %}{% translate "Crear nuevo indicativo especial" %}{% endif %}</h2>
 {% if award %}<p><a class="secondary" href="{% url 'qsl-design' award.pk %}">{% translate "Diseñar y publicar QSL" %}</a> <a class="secondary" href="{% url 'diploma-manage' award.pk %}">🏆 {% translate "Diplomas" %}</a></p>{% endif %}
+{% if award.finished %}
+<p class="notice info">{% translate "Actividad cerrada" %} · {{ award.end_date|date:"Y-m-d" }} UTC
+{% if award.reviewing %} · {% translate "Resultados en revisión" %} → {{ award.review_until|date:"Y-m-d H:i T" }}{% endif %}
+<a href="{% url 'qso-log' award.pk %}">{% translate "📒 Libro de QSOs" %}</a></p>
+{% if global_admin %}<form method="post" action="{% url 'award-review' award.pk %}" data-confirm="{% translate '¿Cambiar el estado de revisión del libro y los diplomas?' %}">{% csrf_token %}
+{% if award.reviewing %}<input type="hidden" name="review" value="close"><button>{% translate "Cerrar revisión" %}</button>
+{% else %}<input type="hidden" name="review" value="open"><button>{% translate "Abrir revisión durante 24 horas" %}</button>{% endif %}</form>{% endif %}
+{% endif %}
+{% if not award.frozen %}
 {% if has_image %}<figure class="award-image-preview"><img src="{% url 'award-image' award.pk %}" alt="Imagen actual de {{ award.name }}"><figcaption class="muted small">{% translate "Imagen actual" %}</figcaption></figure>{% endif %}
 <form class="management-form" method="post" enctype="multipart/form-data">
 {% csrf_token %}{{ form.non_field_errors }}
@@ -30,9 +39,11 @@
 </fieldset>
 <button>{% if award %}{% translate "Guardar cambios" %}{% else %}{% translate "Crear indicativo especial" %}{% endif %}</button>
 {% if award %}<a class="secondary" href="{% url 'award' award.pk %}">{% translate "Ver panel de actividad" %}</a>{% endif %}
-{% if award and global_admin %}<a class="secondary" href="{% url 'manage-awards' %}">{% translate "Crear otro indicativo" %}</a>{% endif %}
+
 </form>
+{% endif %}
+{% if award and global_admin %}<a class="secondary" href="{% url 'manage-awards' %}?new=1">{% translate "Crear otro indicativo" %}</a>{% endif %}
 <hr><h2>{% translate "Indicativos existentes" %}</h2><div class="award-list">
-{% for item in awards %}<a class="outlined award-card" href="{% url 'manage-award' item.pk %}"><strong>{{ item.name }}</strong><span>{% if item.is_active %}{% translate "Activo" %}{% else %}{% translate "Inactivo" %}{% endif %} · {% if item.allowed_bands %}{{ item.allowed_bands|length }} {% translate "bandas" %}{% else %}{% translate "todas las bandas" %}{% endif %} · {% if item.allowed_modes %}{{ item.allowed_modes|length }} {% translate "modos" %}{% else %}{% translate "todos los modos" %}{% endif %} {% translate "· Editar →" %}</span></a>{% empty %}<p>{% translate "No hay indicativos creados." %}</p>{% endfor %}
+{% for item in awards %}<a class="outlined award-card" href="{% url 'manage-award' item.pk %}"><strong>{{ item.name }}</strong><span>{% if item.finished %}{% translate "Actividad cerrada" %}{% elif item.is_active %}{% translate "Activo" %}{% else %}{% translate "Inactivo" %}{% endif %} · {% if item.allowed_bands %}{{ item.allowed_bands|length }} {% translate "bandas" %}{% else %}{% translate "todas las bandas" %}{% endif %} · {% if item.allowed_modes %}{{ item.allowed_modes|length }} {% translate "modos" %}{% else %}{% translate "todos los modos" %}{% endif %} {% translate "· Editar →" %}</span></a>{% empty %}<p>{% translate "No hay indicativos creados." %}</p>{% endfor %}
 </div>
 {% endblock %}

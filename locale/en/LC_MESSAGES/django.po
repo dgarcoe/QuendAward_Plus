@@ -1520,3 +1520,72 @@ msgstr "Standings"
 
 msgid "Sin contactos"
 msgstr "No contacts"
+
+msgid "España"
+msgstr "Spain"
+
+msgid "Resto de Europa"
+msgstr "Rest of Europe"
+
+msgid "Fuera de Europa"
+msgstr "Outside Europe"
+
+msgid "Zona del corresponsal"
+msgstr "Contact region"
+
+msgid "Desde (UTC)"
+msgstr "From (UTC)"
+
+msgid "Hasta (UTC)"
+msgstr "Until (UTC)"
+
+msgid "Día especial (UTC)"
+msgstr "Special day (UTC)"
+
+msgid "Puntos extra por QSO ese día"
+msgstr "Extra points per QSO on that day"
+
+msgid "Intervalo no válido."
+msgstr "Invalid date range."
+
+msgid "Indica un día válido y su bonificación."
+msgstr "Enter a valid day and its bonus."
+
+msgid "Reglas avanzadas"
+msgstr "Advanced rules"
+
+msgid "Las bonificaciones se suman por cada QSO válido. Las fechas son inclusivas."
+msgstr "Bonuses add up for each valid QSO. Dates are inclusive."
+
+msgid "Obligatorio"
+msgstr "Required"
+
+msgid "Puntos extra por QSO"
+msgstr "Extra points per QSO"
+
+msgid "Actividad cerrada"
+msgstr "Activity closed"
+
+msgid "Resultados en revisión"
+msgstr "Results under review"
+
+msgid "¿Cambiar el estado de revisión del libro y los diplomas?"
+msgstr "Change the review status of the log and awards?"
+
+msgid "Cerrar revisión"
+msgstr "Close review"
+
+msgid "Abrir revisión durante 24 horas"
+msgstr "Open review for 24 hours"
+
+msgid "Importaciones en pausa"
+msgstr "Imports paused"
+
+msgid "El indicativo no corresponde a esta zona o no se ha podido identificar."
+msgstr "The callsign is outside this region or could not be identified."
+
+msgid "Guías de alineación"
+msgstr "Alignment guides"
+
+msgid "Alt para mover libremente"
+msgstr "Hold Alt to move freely"
