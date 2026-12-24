@@ -23,6 +23,7 @@ from .models import Award, Diploma, DiplomaIssue, QSO
 from .qsl import Lookup, diploma_path, callsign_award_id
 from .qsl_layout import data_uri
 from .diploma_layout import SIZE, Layout, defaults, background, layers
+from .diploma_settings import SettingsForm, rate, shared, system, target_field
 from .diploma_rules import Advanced, contacts, counts, describe, evaluate, leaderboard, matrix, required, system_for
 from .models import BANDS, MODES
 from .services import can_manage, is_admin
@@ -93,6 +94,8 @@ class DiplomaForm(forms.ModelForm):
             choices = required(rules, labels) or labels
             weights += max(rules.get('plus_'+k, 0) for k in choices)
         weights += sum(rules.get(k, 0) for k in ('extra', 'per_band', 'per_mode'))
+        if rules.get('system') == 'shared':
+            weights = max(self.instance.award.diploma_rates.values(), default=0)
         if not weights and (data.get('points') or data.get('ranking')):
             self.add_error('per_qso', _('Asigna puntos al menos a un criterio.'))
         if self.instance.award.duplicate_rule == 'once' and (
@@ -187,6 +190,18 @@ def manage(request, pk, category_id=None):
         return JsonResponse({k: data_uri(img) for k, img in layers(
             layout.cleaned_data, award.name, name, sample, 'María López')})
 
+    categories = list(award.diplomas.defer('artwork').annotate(
+        issued=Count('issues'), downloads=Sum('issues__downloads', default=0)
+    ).order_by('minimum', 'points', 'name'))
+    for item in categories:
+        describe(item)
+    settings_form = SettingsForm(request.POST if action == 'settings' else None, award, categories)
+    if action == 'settings' and settings_form.is_valid():
+        settings_form.save()
+        messages.success(request, _('Reglas guardadas.'))
+        return redirect('diploma-manage', pk=pk)
+    use_shared = not category.pk or shared(category)
+    method = system(award)
     sources = Diploma.objects.exclude(pk=category.pk)
     if not is_admin(request.user):
         sources = sources.filter(award__managers=request.user)
@@ -200,7 +215,20 @@ def manage(request, pk, category_id=None):
         category.layout = source.layout
         if not editor:
             layout = Layout(initial=category.layout)
-    data = request.POST if request.method == 'POST' and action != 'copy' else None
+    data = request.POST if request.method == 'POST' and action not in ('copy', 'settings') else None
+    simple = data is not None and 'shared_method' in data
+    if data is not None and not simple and use_shared and method == 'points':
+        return HttpResponse(_('Las reglas han cambiado. Recarga la página.'), status=409)
+    if simple:
+        if not use_shared or data['shared_method'] != method:
+            return HttpResponse(_('Las reglas han cambiado. Recarga la página.'), status=409)
+        # Discard all per-category scoring inputs, even if a stale client sends them.
+        data = data.copy()
+        for key in list(data):
+            if key not in ('name', 'reset', 'enabled', 'target'):
+                del data[key]
+        data['system'] = 'qso'
+        data['minimum'] = data.get('target', '')
     if data is not None and not editor:
         data = data.copy()
         for key in ('days', 'pairs', *SCORING):
@@ -210,10 +238,16 @@ def manage(request, pk, category_id=None):
         # Older clients submit the full form without a system selector.
         data.setdefault('system', 'custom')
         data = system_data(data)
+    if simple and method == 'points':
+        data['system'] = 'points'
+        data['points'] = data['minimum']
+        data['minimum'] = '1'
     advanced = Advanced(data, award, category.rules)
     if advanced.is_valid():
         category.rules = advanced.rules()
-        if data.get('system') == 'custom':
+        if simple and method == 'points':
+            category.rules = {'system': 'shared'}
+        elif data.get('system') == 'custom':
             category.rules['system'] = 'custom'
     form = DiplomaForm(data, request.FILES or None, instance=category)
     if form.is_valid() and advanced.is_valid() and (not editor or layout.is_valid()):
@@ -226,11 +260,9 @@ def manage(request, pk, category_id=None):
         form.save()
         messages.success(request, _('Categoría guardada.'))
         return redirect('diploma-manage', pk=pk)
-    categories = award.diplomas.defer('artwork').annotate(
-        issued=Count('issues'), downloads=Sum('issues__downloads', default=0)
-    ).order_by('minimum', 'bands', 'modes', 'name')
-    for item in categories:
-        item.system = system_for(item)
+    target = data.get('target', '') if simple else getattr(category, target_field(method))
+    if not category.pk and not simple:
+        target = ''
     link = request.build_absolute_uri(diploma_path(award)) if award.diplomas.filter(enabled=True).exists() else ''
     style = layout.cleaned_data if editor and layout.is_valid() else defaults(category)
     preview = {k: data_uri(img) for k, img in layers(
@@ -239,7 +271,8 @@ def manage(request, pk, category_id=None):
     art = data_uri(background(category.artwork), 'JPEG') if category.artwork else plain
     return render(request, 'coordination/diploma_manage.html', dict(
         sources=sources.order_by('award__name', 'name').values('pk', 'award__name', 'name'),
-        source=source, layout=layout, layers=preview, art=art, plain=plain,
+        settings_form=settings_form, method=method, use_shared=use_shared, target=target,
+        target_errors=form.errors.get(target_field(method)), source=source, layout=layout, layers=preview, art=art, plain=plain,
         award=award, categories=categories, link=link, advanced=advanced, original_system=original_system, form=form, tab='manage'))
 
 
@@ -273,6 +306,8 @@ def public(request, callsign=None, pk=None):
     form = PublicLookup(request.POST if request.method == 'POST' else None)
     for category in categories:
         describe(category)
+    rates = award.diploma_rates if any(c.shared for c in categories) else {}
+    breakdown, total_points = [], 0
     totals = None
     modes, grid = [], []
     if request.method == 'POST':
@@ -293,6 +328,15 @@ def public(request, callsign=None, pk=None):
             rows = list(contacts(award, call))
             totals = counts(rows)
             modes, grid = matrix(rows)
+            if rates:
+                from collections import Counter
+                counts_by_mode = Counter(row[3] for row in rows)
+                for mode in modes:
+                    n, value = counts_by_mode[mode], rate(rates, mode)
+                    breakdown.append((mode, n, value, n * value))
+                    total_points += n * value
+                grid = [(band, [(n, n * rate(rates, mode)) for mode, n in zip(modes, cells)])
+                        for band, cells in grid]
             for category in categories:
                 result = evaluate(category, call, rows)
                 category.result = result
@@ -300,7 +344,7 @@ def public(request, callsign=None, pk=None):
                 category.score = result['points']
                 category.percent = result['percent']
     return render(request, 'coordination/diploma_public.html', dict(
-        award=award, categories=categories, form=form, totals=totals, modes=modes, grid=grid, searched=form.is_valid()))
+        award=award, categories=categories, form=form, rates=rates, breakdown=breakdown, total_points=total_points, totals=totals, modes=modes, grid=grid, searched=form.is_valid()))
 
 
 @never_cache

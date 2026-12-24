@@ -5,6 +5,7 @@ from itertools import groupby
 from django import forms
 from django.utils.translation import gettext_lazy as _
 
+from .diploma_settings import rate, shared
 from .dxcc import UNKNOWN, resolve
 from .models import BANDS, MODES, QSO
 
@@ -97,6 +98,7 @@ def system_for(category):
 
 def describe(category):
     category.system = system_for(category)
+    category.shared = shared(category)
     r = category.rules
     category.area = AREAS.get(r.get('area'))
     category.required = required(r, BANDS + MODES)
@@ -148,6 +150,8 @@ def evaluate(category, call, rows):
         points += rules.get('plus_'+band, 0) + rules.get('plus_'+mode, 0)
         if day.isoformat() == rules.get('special_day'):
             points += rules['extra']
+    if rules.get('system') == 'shared':
+        points = sum(rate(category.award.diploma_rates, r[3]) for r in selected)
     missing = []
     ratios = [int(applicable)]
     for key, value in dict(totals, points=points).items():

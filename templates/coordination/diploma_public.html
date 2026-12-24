@@ -10,17 +10,23 @@
 <p class="muted">{% translate "El nombre solo aparece en el PDF. No se guarda ni se publica." %}</p>
 <button type="submit">{% translate "Consultar progreso" %}</button>
 </form>
+{% if rates %}<p>{% translate "Puntos por QSO válido" %}{% for mode, value in rates.items %} · {{ mode }} × {{ value }}{% endfor %}</p>{% endif %}
 {% if totals %}
 <h2>{{ form.cleaned_data.call|upper }}</h2>
 <p>{{ totals.minimum }} QSOs · {% translate "Bandas" %} {{ totals.bands }} · {% translate "Modos" %} {{ totals.modes }}</p>
+{% if rates %}
+<h3>{{ total_points }} {% translate "Puntos" %}</h3>
+<p>{% for mode, n, value, subtotal in breakdown %}{{ mode }} · {{ n }} × {{ value }} = {{ subtotal }}{% if not forloop.last %} &nbsp; | &nbsp; {% endif %}{% endfor %}</p>
+{% endif %}
 <details open><summary>{% translate "QSOs válidos" %} · {% translate "Banda / Modo" %}</summary>
 <div class="table-scroll"><table class="history-table"><thead><tr><th>{% translate "Banda" %}</th>{% for mode in modes %}<th>{{ mode }}</th>{% endfor %}</tr></thead>
-<tbody>{% for band, cells in grid %}<tr><th scope="row">{{ band }}</th>{% for n in cells %}<td {% if n %}style="color:#54c5ed;font-weight:bold"{% endif %}>{{ n|default:"—" }}</td>{% endfor %}</tr>{% endfor %}</tbody></table></div></details>
+<tbody>{% for band, cells in grid %}<tr><th scope="row">{{ band }}</th>{% if rates %}{% for n, pts in cells %}<td>{% if n %}{{ n }} QSO<br><strong style="color:#54c5ed">{{ pts }} pts</strong>{% else %}—{% endif %}</td>{% endfor %}{% else %}{% for n in cells %}<td {% if n %}style="color:#54c5ed;font-weight:bold"{% endif %}>{{ n|default:"—" }}</td>{% endfor %}{% endif %}</tr>{% endfor %}</tbody></table></div></details>
 {% elif searched %}<p class="notice info">{% translate "No hay contactos disponibles para esa combinación." %}</p>{% endif %}
 <p class="muted">{% translate "Repeticiones" %} · {{ award.get_duplicate_rule_display }} (UTC)</p>
 {% for category in categories %}
 <section class="outlined" style="margin:1rem 0;padding:1.2rem">
 <h3 style="margin-top:0">{{ category.name }}</h3>
+{% if rates and not category.shared %}<p class="muted">{% translate "Esta categoría conserva sus reglas anteriores y no usa la tabla de puntos común." %}</p>{% endif %}
 {% if category.system != 'points' %}<p>{% translate "QSOs válidos" %} {% if totals %}{{ category.result.minimum }} / {% endif %}{{ category.minimum }}{% if category.system == 'custom' %} ·
 {% translate "Bandas distintas" %} {% if totals %}{{ category.result.bands }} / {% endif %}{{ category.bands }} ·
 {% translate "Modos distintos" %} {% if totals %}{{ category.result.modes }} / {% endif %}{{ category.modes }}</p>

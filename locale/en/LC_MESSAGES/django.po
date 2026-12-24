@@ -1670,3 +1670,39 @@ msgstr "At least {n} valid QSOs are required."
 
 msgid "Se necesita un QSO válido."
 msgstr "One valid QSO is required."
+
+msgid "Reglas del indicativo"
+msgstr "Event rules"
+
+msgid "Reglas guardadas."
+msgstr "Rules saved."
+
+msgid "Las reglas han cambiado. Recarga la página."
+msgstr "Rules have changed. Reload the page."
+
+msgid "Reglas anteriores"
+msgstr "Previous rules"
+
+msgid "Esta categoría conserva sus reglas anteriores y no usa la tabla de puntos común."
+msgstr "This category retains its previous rules and does not use the shared points table."
+
+msgid "Las repeticiones se aplican al libro completo y a todos los diplomas. El día cambia a las 00:00 UTC."
+msgstr "The repeat rule applies to the whole log and all awards. The day changes at 00:00 UTC."
+
+msgid "Puntos por QSO válido"
+msgstr "Points per valid QSO"
+
+msgid "Usa 0 para los modos que no puntúan. Cada contacto suma solo el valor de su modo."
+msgstr "Set non-scoring modes to 0. Each contact scores only the value of its mode."
+
+msgid "Nuevos objetivos"
+msgstr "New targets"
+
+msgid "Indica el nuevo mínimo de cada categoría antes de cambiar de sistema."
+msgstr "Enter the new minimum for each category before switching systems."
+
+msgid "Guardar reglas"
+msgstr "Save rules"
+
+msgid "Este campo es obligatorio."
+msgstr "This field is required."

@@ -1,26 +1,34 @@
 # Diplomas por indicativo
 
-Haz una copia con `./deploy.sh backup` y actualiza con `./deploy.sh update`. La actualización instala qrcode y aplica las migraciones hasta la 0030. Las actividades existentes empiezan sin categorías públicas.
+Haz una copia con `./deploy.sh backup` y actualiza con `./deploy.sh update`. La actualización instala qrcode y aplica las migraciones hasta la 0031. Las actividades existentes empiezan sin categorías públicas.
 
 ## Crear una categoría
 
 1. En **Gestionar indicativos especiales**, abre una actividad guardada y pulsa **Diplomas**. Pueden hacerlo los gestores del indicativo y los administradores generales.
-2. Escribe el nombre, elige el sistema de concesión y revisa el resumen de las bases.
-3. Usa el diseño predeterminado o sube un fondo horizontal de 2100 × 1485 px, en JPG, PNG o GIF de hasta 5 MB. Se centra la imagen completa y se puede superponer un panel de datos. Comprueba el PDF de ejemplo antes de guardar. La vista previa no emite ni consume números.
-4. Activa **Publicar categoría** y guarda. Comparte el enlace que aparece en el editor. Repite el proceso para cada categoría.
-5. Para retirar una categoría, edítala y desactiva la publicación. También se desactiva la verificación pública de esa categoría mientras esté oculta.
+2. Abre **Reglas del indicativo**, elige el sistema y las repeticiones y pulsa **Guardar reglas** antes de editar el diseño. Se aplica el criterio de duplicados del libro completo, entre todos los operadores. El día de repetición cambia a las 00:00 UTC.
+3. Crea una categoría con su nombre y el mínimo de QSOs o puntos. Prepara el fondo de 2100 × 1485 px, comprueba la vista previa y activa la publicación. Repite para cada nivel. Cada diploma alcanzado se puede descargar de forma independiente.
 
-### Sistema de concesión
+### Por número de QSOs
 
-- **Por número de QSOs**. Solo se pide el total válido. Para Bronze, Silver, Gold y Platinum crea cuatro categorías con 3, 5, 7 y 15 QSOs respectivamente.
-- **Por puntos**. Indica un objetivo positivo y cuánto suma cada QSO, banda, modo, día UTC o pareja banda/modo. Cada banda y cada modo suman una vez, aunque se repitan. Los puntos extra por QSO se añaden cada vez que el contacto válido usa la banda o modo elegido.
-- **Requisitos personalizados**. Combina mínimos, puntuación opcional, zonas, fechas y elementos obligatorios. Los mínimos de 1 se cumplen con el primer contacto válido.
+Cada contacto válido cuenta una vez. Por ejemplo, con **Uno por banda y modo al día**, se puede repetir 20 m en SSB al día siguiente. En el mismo día se puede sumar otro contacto en 20 m CW. Ejemplo de niveles para Bronze, Silver, Gold y Platinum: 3, 5, 7 y 15 QSOs.
 
-El criterio de repetición se comparte entre todas las categorías del indicativo. Para admitir la misma pareja en días UTC distintos elige **Uno por banda y modo al día** en la configuración del indicativo. Guarda los cambios del diploma antes de seguir el enlace para cambiar ese criterio.
+### Por puntos
 
-Al editar se conservan las condiciones anteriores. Si cambias de sistema y guardas, se eliminan los requisitos incompatibles con el nuevo sistema.
+La tabla se guarda una vez por indicativo. Los valores iniciales son editables.
 
-Las categorías son independientes. No se exige obtener las anteriores. Si quieres niveles acumulativos, mantén o aumenta cada mínimo en el nivel siguiente. Comprueba que el plan de bandas y la regla de duplicados permitan alcanzar los objetivos.
+| Modo | Puntos por QSO |
+| --- | ---: |
+| CW | 10 |
+| SSB, FM, PSK o RTTY | 5 |
+| FT8 o FT4 | 2 |
+
+Para aplicar el criterio diario del WWA selecciona **Uno por banda y modo al día**. Se mantiene la regla de repeticiones existente hasta que la cambies. El libro distingue los modos según el valor importado. Para asignar puntos se usa la tarifa de SSB para USB y LSB, CW para CWR y PSK para sus variantes PSK, BPSK y QPSK. Los modos sin tarifa o con valor cero no suman puntos.
+
+Con dos SSB, un CW y un FT8 válidos se obtienen 22 puntos. Con objetivos de 20 y 40 se puede descargar el primero y faltan 18 puntos para el segundo. La consulta muestra el total, el desglose por modo y la cuadrícula por banda y modo.
+
+### Cambios y compatibilidad
+
+Al cambiar de sistema introduce los nuevos objetivos de todas las categorías comunes. Cambiar solo el valor de un modo conserva los objetivos y recalcula los resultados, incluida la verificación de diplomas emitidos. Las categorías anteriores con reglas propias conservan su cálculo individual y su editor. El criterio de duplicados del libro sigue siendo común también a esas categorías.
 
 ## Consulta pública
 
@@ -44,7 +52,7 @@ En **Diseño del diploma**, arrastra cada elemento o ajusta sus coordenadas X e 
 
 Para reutilizar un diseño, abre el destino y elige **Duplicar diseño** antes de introducir otros cambios. La carga reemplaza el borrador por el fondo y la composición de una categoría que gestionas. Los requisitos, la publicación, la numeración y la clasificación del destino se conservan. Guarda para aplicar.
 
-### Cálculo
+### Cálculo de categorías anteriores
 
 Los días son fechas UTC con al menos un contacto válido. Una pareja cuenta una vez por actividad. Por ejemplo, 20 m SSB y 20 m CW son dos parejas. Se aplica antes la regla de duplicados del indicativo.
 

@@ -1,0 +1,28 @@
+{% load i18n static %}
+<details class="outlined" {% if settings_form.errors or not categories %}open{% endif %}>
+<summary>{% translate "Reglas del indicativo" %} · {% if method == 'points' %}{% translate "Por puntos" %}{% else %}{% translate "Por número de QSOs" %}{% endif %} · {{ award.get_duplicate_rule_display }} (UTC)</summary>
+<form method="post" id="award-scoring" data-current="{{ method }}">
+{% csrf_token %}<input type="hidden" name="action" value="settings">
+{{ settings_form.non_field_errors }}
+<div class="dp-grid">
+<div>{{ settings_form.method.label_tag }} {{ settings_form.method }}{{ settings_form.method.errors }}</div>
+<div>{{ settings_form.duplicate_rule.label_tag }} {{ settings_form.duplicate_rule }}{{ settings_form.duplicate_rule.errors }}</div>
+</div>
+<p class="muted">{% translate "Las repeticiones se aplican al libro completo y a todos los diplomas. El día cambia a las 00:00 UTC." %}</p>
+<div id="mode-rates">
+<h3>{% translate "Puntos por QSO válido" %}</h3>
+<div class="dp-grid">{% for field in settings_form.rates %}<div>{{ field.label_tag }} {{ field }}{{ field.errors }}</div>{% endfor %}</div>
+<p class="muted">{% translate "Usa 0 para los modos que no puntúan. Cada contacto suma solo el valor de su modo." %}</p>
+</div>
+{% if settings_form.targets %}
+<div id="new-targets">
+<h3>{% translate "Nuevos objetivos" %} · <span id="target-unit"></span></h3>
+<p>{% translate "Indica el nuevo mínimo de cada categoría antes de cambiar de sistema." %}</p>
+<div class="dp-grid">{% for field in settings_form.targets %}<div>{{ field.label_tag }} {{ field }}{{ field.errors }}</div>{% endfor %}</div>
+</div>
+{% endif %}
+<p class="muted">{% translate "Cambiar los requisitos afecta a la verificación de diplomas ya emitidos." %}</p>
+<button type="submit">{% translate "Guardar reglas" %}</button>
+</form>
+</details>
+<script defer src="{% static 'award-scoring.js' %}"></script>

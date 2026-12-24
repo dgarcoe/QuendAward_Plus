@@ -1,5 +1,5 @@
 {% load i18n %}
-{% if category.points or category.ranking %}<p class="muted small">{% translate "Por QSO válido" %} × {{ category.per_qso }} ·
+{% if not category.shared %}{% if category.points or category.ranking %}<p class="muted small">{% translate "Por QSO válido" %} × {{ category.per_qso }} ·
 {% translate "Por día UTC distinto" %} × {{ category.per_day }} ·
 {% translate "Por combinación banda/modo" %} × {{ category.per_pair }}
 {% if category.rules.per_band %} · {% translate "Por banda distinta" %} × {{ category.rules.per_band }}{% endif %}
@@ -9,3 +9,4 @@
 {% if category.rules.valid_from or category.rules.valid_to %}<p>UTC · {{ category.rules.valid_from|default:"…" }} → {{ category.rules.valid_to|default:"…" }}</p>{% endif %}
 {% if category.required %}<p>{% translate "Obligatorio" %} · {{ category.required|join:", " }}</p>{% endif %}
 {% if category.bonuses or category.rules.extra %}<p>{% translate "Puntos extra por QSO" %}{% for k,n in category.bonuses %} · {{ k }} +{{ n }}{% endfor %}{% if category.rules.extra %} · {{ category.rules.special_day }} UTC +{{ category.rules.extra }}{% endif %}</p>{% endif %}
+{% endif %}

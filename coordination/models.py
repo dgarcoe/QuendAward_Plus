@@ -58,6 +58,7 @@ class ExternalIdentity(models.Model):
         constraints = [models.UniqueConstraint(fields=["issuer", "subject"], name="unique_external_identity")]
 
 class Award(models.Model):
+    diploma_rates = models.JSONField(default=dict, blank=True, editable=False)
     time_zone = models.CharField(_("Zona horaria de la actividad"), max_length=64, default="UTC")
     review_until = models.DateTimeField(null=True, editable=False)
 

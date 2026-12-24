@@ -1682,3 +1682,39 @@ msgstr "Precísanse polo menos {n} QSOs válidos."
 
 msgid "Se necesita un QSO válido."
 msgstr "Precísase un QSO válido."
+
+msgid "Reglas del indicativo"
+msgstr "Regras do indicativo"
+
+msgid "Reglas guardadas."
+msgstr "Regras gardadas."
+
+msgid "Las reglas han cambiado. Recarga la página."
+msgstr "As regras cambiaron. Recarga a páxina."
+
+msgid "Reglas anteriores"
+msgstr "Regras anteriores"
+
+msgid "Esta categoría conserva sus reglas anteriores y no usa la tabla de puntos común."
+msgstr "Esta categoría conserva as súas regras anteriores e non usa a táboa de puntos común."
+
+msgid "Las repeticiones se aplican al libro completo y a todos los diplomas. El día cambia a las 00:00 UTC."
+msgstr "As repeticións aplícanse ao libro completo e a todos os diplomas. O día cambia ás 00:00 UTC."
+
+msgid "Puntos por QSO válido"
+msgstr "Puntos por QSO válido"
+
+msgid "Usa 0 para los modos que no puntúan. Cada contacto suma solo el valor de su modo."
+msgstr "Usa 0 para os modos que non puntúan. Cada contacto suma só o valor do seu modo."
+
+msgid "Nuevos objetivos"
+msgstr "Novos obxectivos"
+
+msgid "Indica el nuevo mínimo de cada categoría antes de cambiar de sistema."
+msgstr "Indica o novo mínimo de cada categoría antes de cambiar de sistema."
+
+msgid "Guardar reglas"
+msgstr "Gardar regras"
+
+msgid "Este campo es obligatorio."
+msgstr "Este campo é obrigatorio."

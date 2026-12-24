@@ -1,4 +1,4 @@
-{% extends "base.html" %}{% load i18n static %}
+{% extends "base.html" %}{% load i18n static l10n %}
 {% block content %}
 <link rel="stylesheet" href="{% static 'qsl.css' %}?v=3">
 <link rel="stylesheet" href="{% static 'diploma.css' %}">
@@ -6,18 +6,19 @@
 <a href="{% url 'manage-award' award.pk %}">← {{ award.name }}</a>
 <h2>🏆 {% translate "Diplomas" %} · {{ award.name }}</h2>
 {% if link %}<div class="notice info">{% translate "Enlace público" %} · <a style="overflow-wrap:anywhere" href="{{ link }}">{{ link }}</a></div>{% endif %}
+{% if not award.frozen %}{% include 'coordination/diploma_settings.html' %}{% endif %}
 {% if categories %}
 <div class="table-scroll"><table class="history-table">
 <thead><tr><th>{% translate "Categoría" %}</th><th>{% translate "Sistema de concesión" %}</th><th>{% translate "Emitidos" %}</th><th>{% translate "Descargas" %}</th><th></th></tr></thead>
 <tbody>{% for category in categories %}
 <tr><td>{{ category.name }} · {% if category.enabled %}{% translate "Publicada" %}{% else %}{% translate "Privada" %}{% endif %}</td>
-<td>{% if category.system == 'qso' %}{{ category.minimum }} QSOs{% elif category.system == 'points' %}{{ category.points }} {% translate "Puntos" %}{% else %}{% translate "Requisitos personalizados" %}{% endif %}</td><td>{{ category.issued }}</td><td>{{ category.downloads }}</td>
+<td>{% if not category.shared %}{% translate "Reglas anteriores" %} · {% endif %}{% if category.system == 'qso' %}{{ category.minimum }} QSOs{% elif category.system == 'points' %}{{ category.points }} {% translate "Puntos" %}{% else %}{% translate "Requisitos personalizados" %}{% endif %}</td><td>{{ category.issued }}</td><td>{{ category.downloads }}</td>
 <td>{% if not award.frozen %}<a href="{% url 'diploma-edit' award.pk category.pk %}#category">{% translate "Editar" %}</a>{% endif %}</td></tr>
 {% endfor %}</tbody></table></div>
 {% endif %}
 {% if award.frozen %}<p class="notice info">{% translate "Actividad cerrada" %}</p>{% else %}
 <h3 id="category">{% if form.instance.pk %}{% translate "Editar" %} · {{ form.instance.name }}{% else %}{% translate "Nueva categoría" %}{% endif %}</h3>
-<script defer src="{% static 'diploma-system.js' %}"></script>
+
 {% if award.duplicate_rule == 'once' %}<p class="notice info">{% translate "La regla actual solo admite un QSO por corresponsal." %}</p>{% endif %}
 {% if sources %}
 <details class="outlined">
@@ -37,6 +38,14 @@
 <p class="notice info">{{ source.award.name }} · {{ source.name }} → {{ award.name }} · {% translate "Revisa las imágenes y el texto antes de guardar." %} <a href="{{ request.path }}">{% translate "Cancelar" %}</a></p>{% endif %}
 {% csrf_token %}{{ form.non_field_errors }}
 <p>{{ form.name.label_tag }} {{ form.name }}{{ form.name.errors }} <small>{{ form.name.help_text }}</small></p>
+{% if use_shared %}
+<input type="hidden" name="shared_method" value="{{ method }}">
+<p><label for="id_target">{% if method == 'points' %}{% translate "Puntos mínimos" %}{% else %}{% translate "QSOs válidos" %}{% endif %}</label>
+<input id="id_target" type="number" min="1" max="2147483647" required name="target" value="{{ target|unlocalize }}">{{ target_errors }}</p>
+<p class="muted">{{ award.get_duplicate_rule_display }} (UTC){% if award.diploma_rates %}{% for mode, value in award.diploma_rates.items %} · {{ mode }} × {{ value }}{% endfor %}{% endif %}</p>
+{% else %}
+<p class="notice info">{% translate "Esta categoría conserva sus reglas anteriores y no usa la tabla de puntos común." %}</p>
+<script defer src="{% static 'diploma-system.js' %}"></script>
 <section id="dp-rules" data-at-least="{% translate 'Se necesitan al menos {n} QSOs válidos.' %}" data-single="{% translate 'Se necesita un QSO válido.' %}" data-original="{% if form.instance.pk %}{{ original_system }}{% endif %}" data-required="{% translate 'Obligatorio' %}" data-extra="{% translate 'Puntos extra por QSO' %}">
 <div class="dp-grid">
 <div>{{ form.system.label_tag }} {{ form.system }}{{ form.system.errors }}</div>
@@ -74,6 +83,7 @@
 <p class="muted">{% translate "La clasificación muestra todos los indicativos con contactos válidos, aunque no hayan solicitado el diploma." %}</p>
 </div>
 </section>
+{% endif %}
 <h3>{% translate "Diseño del diploma" %}</h3>
 <p>{{ form.image.label_tag }} {{ form.image }}{{ form.image.errors }}</p>
 <p class="muted">JPG, PNG, GIF · 2100 × 1485 px · 5 MB</p>
