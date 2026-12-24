@@ -7,7 +7,7 @@ from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import transaction
 from django.utils import timezone
 
-from .models import Award, BAND_MODES, Operator, Reservation, TelegramAccount
+from .models import Award, Operator, Reservation, TelegramAccount
 from .services import can_access, can_release, release, reserve
 
 
@@ -53,8 +53,7 @@ def _reservation_command(chat_id, word, arg):
         lines = [f'{r.band} · {r.mode} — {r.operator.username}' for r in listing.select_related('operator')]
         return award.name + '\n' + ('\n'.join(lines) or tr('Sin reservas activas.'))
 
-    plan = {band: [mode for mode in modes if award.allows(band, mode)]
-            for band, modes in BAND_MODES.items()}
+    plan = award.band_plan()
     select_band = None
     if word == '/callback':
         nonce, _, value = arg.partition(' ')

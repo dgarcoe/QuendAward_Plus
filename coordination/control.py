@@ -1,5 +1,6 @@
 """Application administration: operator accounts and activity in the same shell."""
 from django.conf import settings
+from .award_access import is_admin
 from .services import close_active
 from django.utils.translation import gettext_lazy as tr
 from django import forms
@@ -34,7 +35,7 @@ class EditOperatorForm(forms.ModelForm):
 
 
 def require_admin(user):
-    if not user.is_active or not (user.is_superuser or user.is_coordinator):
+    if not is_admin(user):
         raise PermissionDenied
 
 

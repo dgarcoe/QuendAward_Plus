@@ -5,7 +5,7 @@ from django.contrib.auth import logout
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.views import LoginView
 from django.core.exceptions import PermissionDenied, ValidationError
-from django.db.models import Q
+from .award_access import eligible_operators, visible_awards
 from django.db import transaction
 from django.http import HttpResponse
 from django.urls import reverse
@@ -44,16 +44,6 @@ class OperatorLoginView(LoginView):
     authentication_form = CallsignAuthenticationForm
     redirect_authenticated_user = True
 
-def visible_awards(user, include_closed=False):
-    awards = Award.objects.filter(is_active=True)
-    if not (user.is_superuser or user.is_coordinator):
-        awards = awards.filter(Q(is_restricted=False) | Q(members=user) | Q(managers=user)).distinct()
-    if not include_closed:
-        candidates = awards.only('start_date', 'end_date', 'time_zone', 'is_active')
-        awards = awards.filter(pk__in=[a.pk for a in candidates if a.operating])
-    return awards.order_by('name')
-
-
 @login_required
 @never_cache
 def dashboard(request):
@@ -83,7 +73,8 @@ def activity_context(request, award):
     rows = list(Reservation.objects.filter(award=award, ended_at__isnull=True).select_related('operator'))
     slots = {(row.band, row.mode): row for row in rows}
     operating = award.operating
-    matrix = [{'band': band, 'cells': [{'band': band, 'mode': mode, 'enabled': operating and award.allows(band, mode) and mode in BAND_MODES[band],
+    plan = award.band_plan()
+    matrix = [{'band': band, 'cells': [{'band': band, 'mode': mode, 'enabled': operating and mode in plan[band],
                 'reservation': slots.get((band, mode))} for mode in MODES]} for band in reversed(BANDS)]
     return {'award': award, 'awards': visible_awards(request.user, include_closed=True),
         'reservations': rows, 'matrix': matrix, 'modes': MODES, 'tab': 'activity',
@@ -103,7 +94,7 @@ def activity_state(request, pk):
     require_access(request.user, award)
     context = activity_context(request, award)
     rows = context['reservations']
-    signature = [request.LANGUAGE_CODE, award.name, award.is_active, award.finished, award.scheduled, str(award.start_date), str(award.end_date), award.time_zone, award.allowed_bands, award.allowed_modes, context['can_release_others'],
+    signature = [request.LANGUAGE_CODE, award.name, award.is_active, award.finished, award.scheduled, str(award.start_date), str(award.end_date), award.time_zone, award.allowed_bands, award.allowed_modes, award.allowed_slots, context['can_release_others'],
                  [(row.pk, row.band, row.mode, row.operator_id, row.operator.username) for row in rows]]
     revision = hashlib.sha256(json.dumps(signature).encode()).hexdigest()
     if request.GET.get('revision') == revision:
@@ -182,10 +173,7 @@ def qso_log(request, pk):
     def upload_form(bound=False):
         form = ADIFUploadForm(request.POST if bound else None, request.FILES if bound else None)
         if manager:
-            targets = Operator.objects.filter(is_active=True)
-            if award.is_restricted:
-                targets = targets.filter(Q(member_awards=award) | Q(managed_awards=award) |
-                                         Q(is_superuser=True) | Q(is_coordinator=True)).distinct()
+            targets = eligible_operators(award)
             form.fields['upload_for'] = forms.ModelChoiceField(
                 queryset=targets.order_by('username'), required=False, initial=request.user.pk,
                 label=tr('Subir en nombre de'), empty_label=tr('Mi cuenta'))

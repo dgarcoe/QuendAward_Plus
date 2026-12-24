@@ -1,29 +1,10 @@
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import IntegrityError, transaction
 from django.utils import timezone
-from .models import Award, Operator, Reservation, BAND_MODES
-
-
-def is_admin(user):
-    return user.is_authenticated and user.is_active and (user.is_superuser or user.is_coordinator)
-
-
-def can_release(user, reservation):
-    return user.is_authenticated and user.is_active and (user.pk == reservation.operator_id or is_admin(user))
-
-
-def can_access(user, award):
-    return user.is_authenticated and user.is_active and ((user.is_superuser or user.is_coordinator) or not award.is_restricted
-        or award.members.filter(pk=user.pk).exists() or award.managers.filter(pk=user.pk).exists())
-
-
-def can_manage(user, award):
-    return user.is_authenticated and user.is_active and ((user.is_superuser or user.is_coordinator) or award.managers.filter(pk=user.pk).exists())
-
-
-def require_access(user, award):
-    if not can_access(user, award):
-        raise PermissionDenied("No tienes acceso a este diploma.")
+from .models import Award, Operator, Reservation
+from .award_access import (
+    can_access as can_access, can_manage, can_release, is_admin as is_admin, require_access,
+)
 
 
 def activity_message(row, actor, verb):
@@ -60,7 +41,7 @@ def reserve(user, award_id, band, mode):
     require_access(user, award)
     if not award.operating:
         raise ValidationError("El diploma está inactivo.")
-    if not award.allows(band, mode) or mode not in BAND_MODES.get(band, []):
+    if not award.allows(band, mode):
         raise ValidationError("Combinación de banda y modo no habilitada.")
     # Match the original: check the destination before releasing the old slot.
     if Reservation.objects.filter(award=award, band=band, mode=mode, ended_at__isnull=True).exists():
@@ -94,7 +75,7 @@ def release_own(user):
 
 
 def close_expired(award):
-    """The logical end is UTC midnight even if the worker woke up later."""
+    """Close at midnight in the activity time zone even if the worker woke up later."""
     from django.db.models.functions import Greatest
     if award.finished:
         cutoff = award.closing_time
@@ -103,7 +84,8 @@ def close_expired(award):
 
 
 def can_change_log(user, award):
-    return (not award.scheduled and not award.finished) or (award.reviewing and can_manage(user, award))
+    state = award.state
+    return not state.log_locked and (not state.reviewing or can_manage(user, award))
 
 
 def require_log_change(user, award):

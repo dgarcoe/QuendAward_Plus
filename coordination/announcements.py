@@ -30,7 +30,7 @@ def unread_for(user):
 def notification_context(request):
     if not request.user.is_authenticated or not request.user.is_active:
         return {}
-    from .views import visible_awards
+    from .award_access import visible_awards
     from .services import can_manage
     awards = visible_awards(request.user)
     selected = awards.filter(pk=request.session.get('current_award_id')).first() or awards.first()

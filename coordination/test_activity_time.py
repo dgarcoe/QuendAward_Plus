@@ -12,7 +12,7 @@ from .management.commands.qso_worker import next_job
 from .models import Award, Diploma, Operator, QSOImportJob, QSOUploadBatch, QSLCard
 from .qso_import import process_job
 from .services import close_expired, reserve
-from .views import visible_awards
+from .award_access import visible_awards
 
 
 class ActivityTimeTests(TestCase):

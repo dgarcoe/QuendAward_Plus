@@ -1,6 +1,5 @@
 import uuid
-from datetime import datetime, timedelta, timezone as tz
-from zoneinfo import ZoneInfo
+from . import activity_policy
 from django.utils.translation import gettext_lazy as _
 from django.contrib.auth.models import AbstractUser
 from django.db import models
@@ -64,37 +63,40 @@ class Award(models.Model):
     review_until = models.DateTimeField(null=True, editable=False)
 
     @property
-    def scheduled(self):
-        return bool(self.start_date and timezone.now().astimezone(ZoneInfo(self.time_zone)).date() < self.start_date)
+    def state(self):
+        return activity_policy.state_at(self, timezone.now())
 
-    @property
-    def finished(self):
-        return bool(self.end_date and timezone.now().astimezone(ZoneInfo(self.time_zone)).date() > self.end_date)
+    def operating_at(self, instant):
+        state = activity_policy.state_at(self, instant)
+        return self.is_active and not state.scheduled and not state.finished
 
     @property
     def operating(self):
-        return self.is_active and not self.scheduled and not self.finished
-
-    @property
-    def log_locked(self):
-        return self.scheduled or self.frozen
+        return self.operating_at(timezone.now())
 
     @property
     def closing_time(self):
-        # Construct midnight in civil time before converting to UTC (23/25-hour days).
-        if not self.end_date:
-            return None
-        return datetime.combine(self.end_date + timedelta(days=1), datetime.min.time(),
-                                ZoneInfo(self.time_zone)).astimezone(tz.utc)
+        return activity_policy.closing_time(self)
+
+    @property
+    def scheduled(self):
+        return self.state.scheduled
+
+    @property
+    def finished(self):
+        return self.state.finished
+
+    @property
+    def log_locked(self):
+        return self.state.log_locked
 
     @property
     def reviewing(self):
-        return bool(self.finished and self.review_until and self.review_until > timezone.now())
+        return self.state.reviewing
 
     @property
     def frozen(self):
-        return self.finished and not self.reviewing
-
+        return self.state.frozen
 
     duplicate_rule = models.CharField(
         _("Criterio de duplicados del libro de QSOs"), max_length=20, default="none",
@@ -127,17 +129,11 @@ class Award(models.Model):
     def __str__(self):
         return self.name
 
+    def band_plan(self):
+        return activity_policy.band_plan(self, BAND_MODES)
+
     def allows(self, band, mode):
-        # A long-lived request object can predate an administrative update.
-        if self.pk and self._state.db:
-            current = type(self).objects.filter(pk=self.pk).values('allowed_bands', 'allowed_modes', 'allowed_slots').first()
-            if current and (current['allowed_bands'], current['allowed_modes'], current['allowed_slots']) != (self.allowed_bands, self.allowed_modes, self.allowed_slots):
-                self.allowed_bands, self.allowed_modes, self.allowed_slots = current['allowed_bands'], current['allowed_modes'], current['allowed_slots']
-        if not self.allowed_bands and not self.allowed_modes and not self.allowed_slots:
-            return mode in BAND_MODES.get(band, [])
-        if self.allowed_slots:
-            return [band, mode] in self.allowed_slots and mode in BAND_MODES.get(band, [])
-        return band in (self.allowed_bands or BANDS) and mode in (self.allowed_modes or MODES)
+        return mode in self.band_plan().get(band, ())
 
 
 class AwardImage(models.Model):

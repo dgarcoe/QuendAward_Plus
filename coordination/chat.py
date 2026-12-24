@@ -39,7 +39,7 @@ def room(request, pk):
 
 
 def rooms(user):
-    from .views import visible_awards
+    from .award_access import visible_awards
     labels = {'general': tr('General')}
     if is_admin(user):
         labels['admins'] = tr('Administración')

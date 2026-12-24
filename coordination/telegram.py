@@ -14,7 +14,7 @@ from django.views.decorators.http import require_POST
 
 from .models import TelegramAccount, TelegramDelivery
 from .services import can_access
-from .views import visible_awards
+from .award_access import visible_awards
 
 
 def digest(code):
