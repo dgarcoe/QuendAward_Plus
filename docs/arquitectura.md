@@ -1,0 +1,65 @@
+# Arquitectura y desarrollo de QuendAward Plus
+
+QuendAward Plus es una aplicación Django con vistas HTML, JavaScript sin compilación y PostgreSQL en producción. La aplicación Django se llama `coordination`. Los procesos web y de importación comparten la base de datos. El bot de Telegram es opcional.
+
+## Dónde hacer cada cambio
+
+| Función | Entrada | Reglas y datos |
+| --- | --- | --- |
+| Enrutamiento | `config/urls.py` | `coordination/urls.py` mantiene los nombres públicos. Las rutas UUID de QSL preceden a las de indicativo. |
+| Inicio de sesión y cuenta | `web/accounts.py` | `directory.py`, `oidc.py`, `scim.py`, `passwords.py` |
+| Visibilidad y edición | `web/awards.py` | `award_access.py` decide permisos. `activity_policy.py` calcula fechas y combinaciones permitidas. |
+| Actividad y reservas | `web/activity.py`, `web/panel.py`, `web/reservations.py` | `services.py` serializa los cambios. Telegram usa los mismos servicios. |
+| Libro y exportación | `web/logbook.py` | `qso_filters.py`, `qso_statistics.py`, `adif.py` |
+| Importación | `qso_upload.py` | `qso_import.py` y `management/commands/qso_worker.py` |
+| Diplomas | `diplomas.py` | `diploma_settings.py`, `diploma_validation.py`, `diploma_rules.py`, `diploma_scoring.py` |
+| Documentos públicos | `public_lookup.py`, `qsl.py`, `diplomas.py` | `qsl_layout.py` y `diploma_layout.py` definen capas. Los módulos `*_render.py` generan los archivos. |
+| Chat y avisos | `chat.py`, `announcements.py` | Django guarda los mensajes. MQTT notifica cambios a los clientes conectados. |
+
+Las rutas de módulos de la tabla son relativas a `coordination/`, salvo `config/urls.py`. El archivo `views.py` conserva importaciones anteriores. Añade las vistas nuevas al módulo de su función y enlázalas desde `coordination/urls.py`.
+
+## Reglas que deben mantenerse
+
+- **Reservas.** Bloquea primero el operador y después el indicativo. Comprueba el destino antes de liberar la casilla anterior. Un gestor de indicativo necesita además permisos de administrador global para liberar una reserva ajena.
+- **Calendario.** La actividad termina a medianoche del día siguiente en su zona horaria. La revisión de 24 horas permite corregir el libro y reanudar importaciones pendientes. No vuelve a abrir las reservas. Los días de los QSOs se calculan en UTC.
+- **Duplicados.** La importación descarta registros idénticos según la clave del modelo. La regla de actividad marca repeticiones entre operadores sin borrar el historial. Calcula el orden sobre todo el indicativo antes de aplicar filtros de visibilidad. En las nuevas actividades por puntos, los submodos agrupados comparten familia de puntuación. La migración 0032 preserva el criterio de las anteriores.
+- **Diplomas.** Usa la misma evaluación en consulta, descarga y verificación. Si se retira un lote, la verificación puede dejar de ser válida. La numeración se reserva antes de renderizar. Un fallo conserva el número para el reintento sin incrementar las descargas.
+
+## Interfaz
+
+En `static/`, `app.js` controla idioma, navegación y confirmaciones. `live-updates.js` actualiza reservas y avisos. `qso-charts.js` dibuja las gráficas y expone `window.renderQsoChart` para `report.js`. `import-progress.js` consulta los lotes pendientes. Los estilos comunes están en `app.css` y los específicos en `activity.css`, `chat.css` y `logbook.css`.
+
+Para una ruta bajo prefijo usa `reverse()`, `{% url %}` y `{% static %}`. Comprueba la página a 390 y 1440 píxeles. Abre una confirmación mientras otra sesión modifica la tabla. Cambia las seis pestañas del libro y revisa que el documento conserve la posición.
+
+## Entorno local
+
+Desde un clon independiente, usa Python 3.12 y Node.js 22. Ejecuta los comandos en una terminal sin variables de producción. Para SQLite deja sin definir `POSTGRES_HOST`.
+
+```bash
+python3.12 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements-dev.txt
+export DJANGO_DEBUG=1
+python manage.py migrate
+python manage.py createsuperuser
+python manage.py runserver 127.0.0.1:8000
+```
+
+Para probar ficheros grandes abre otra terminal con el mismo entorno y ejecuta `python manage.py qso_worker`. En desarrollo local puedes instalar las comprobaciones previas al commit con `pre-commit install`.
+
+## Pruebas
+
+```bash
+python manage.py check
+python manage.py makemigrations --check --dry-run
+python manage.py test coordination.test_workflows
+pre-commit run --all-files
+node --test tests/*.test.cjs
+bash tests/deploy.sh
+coverage run manage.py test
+coverage report
+```
+
+SQLite omite pruebas de bloqueo. Para reproducir la suite completa utiliza un PostgreSQL de pruebas con permiso para crear bases y un broker MQTT aislado en el puerto 1883. Define `POSTGRES_HOST`, `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD` y `CHAT_MQTT_HOST` antes de iniciar Django. El [flujo de CI](../.github/workflows/tests.yml) muestra la configuración.
+
+Las [pruebas de integración](../coordination/test_workflows.py) usan sesiones separadas del cliente Django y ejecutan el procesador de lotes en el mismo proceso. Las pruebas del despliegue simulan Git y Docker. Para validar el proxy, los contenedores y la autenticación real sigue la [guía de mantenimiento](mantenimiento.md).

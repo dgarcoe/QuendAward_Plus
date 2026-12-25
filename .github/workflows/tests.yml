@@ -14,6 +14,7 @@ jobs:
         options: --health-cmd "pg_isready -U quendaward" --health-interval 5s --health-timeout 5s --health-retries 10
     env:
       DJANGO_DEBUG: "1"
+      CHAT_MQTT_HOST: 127.0.0.1
       POSTGRES_HOST: localhost
       POSTGRES_DB: quendaward
       POSTGRES_USER: quendaward
@@ -24,6 +25,24 @@ jobs:
         with:
           python-version: "3.12"
           cache: pip
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Check deployment script with simulated Docker and Git
+        run: bash tests/deploy.sh
+      - name: Start isolated MQTT broker
+        run: |
+          docker run -d --name test-mqtt -p 127.0.0.1:1883:1883 \
+            -v "$PWD/deploy/chat-mosquitto.conf:/mosquitto/config/mosquitto.conf:ro" \
+            eclipse-mosquitto:2
+          for attempt in {1..20}; do
+            if docker exec test-mqtt mosquitto_pub -h 127.0.0.1 -t test/ready -m ready; then
+              exit 0
+            fi
+            sleep 1
+          done
+          docker logs test-mqtt
+          exit 1
       - run: pip install -r requirements-dev.txt
       - run: pre-commit run --all-files
       - run: node --test tests/*.test.cjs
@@ -33,3 +52,6 @@ jobs:
       - run: python manage.py collectstatic --noinput
       - run: coverage run manage.py test
       - run: coverage report
+      - name: Stop test broker
+        if: always()
+        run: docker rm -f test-mqtt || true

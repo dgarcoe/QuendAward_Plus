@@ -56,8 +56,8 @@ Edit `.env` using the settings below. For an external Nginx container on `ea1rfi
 ./deploy.sh start
 ./deploy.sh compose run --rm web python manage.py createsuperuser
 ./deploy.sh status
-# Subsequent upgrades
-./deploy.sh update
+# Subsequent upgrades (update includes git pull --ff-only)
+./deploy.sh backup && ./deploy.sh update
 ```
 
 With Nginx on the host, forward requests to `http://127.0.0.1:8001`. Open your public HTTPS URL and sign in with the superuser you created. For development without Docker, follow the [Python and SQLite setup](docs/operacion.md#arranque-local).
@@ -137,6 +137,8 @@ The event manager can restrict individual combinations within the supported band
 English, Español and Galego. Choose a language on the login screen or in the header. Telegram uses the same operator preference.
 
 ## 📁 Project structure
+
+For module ownership and local testing, see the [architecture and development guide](docs/arquitectura.md). For updates, recovery checks and troubleshooting, see the [maintenance guide](docs/mantenimiento.md). Both guides are in Spanish.
 
 | Path | Contents |
 | --- | --- |
