@@ -19,7 +19,8 @@ from django.views.decorators.http import require_http_methods, require_GET
 
 from .award_media import MAX_IMAGE_BYTES, validate_image
 from .models import Award, Diploma, DiplomaIssue
-from .public_lookup import Lookup, diploma_path, callsign_award_id, limit_exceeded
+from .request_limits import render_slot, retry_response
+from .public_lookup import Lookup, diploma_path, callsign_award_id, session_delay
 from .diploma_render import render_pdf
 from .qsl_layout import data_uri
 from .diploma_layout import SIZE, Layout, defaults, background, layers
@@ -310,8 +311,8 @@ def public(request, callsign=None, pk=None):
     breakdown, total_points = [], 0
     totals = None
     modes, grid = [], []
-    if limit_exceeded(request, 'diplomas', award.pk):
-        return HttpResponse(_('Demasiadas consultas. Inténtalo en un minuto.'), status=429)
+    if delay := session_delay(request, 'diplomas', award.pk):
+        return retry_response(delay)
     if form.is_valid():
         call = form.cleaned_data['call'].upper()
         if award.qsos.filter(call=call, qso_date=form.cleaned_data['day']).exists():
@@ -319,7 +320,10 @@ def public(request, callsign=None, pk=None):
                 selected = next((c for c in categories if str(c.pk) == request.POST['download']), None)
                 if not selected:
                     raise Http404
-                return download(request, award, selected.pk, call, form.cleaned_data['person'])
+                with render_slot() as acquired:
+                    if not acquired:
+                        return retry_response(3, status=503)
+                    return download(request, award, selected.pk, call, form.cleaned_data['person'])
             rows = list(contacts(award, call))
             totals = counts(rows)
             modes, grid = matrix(rows)

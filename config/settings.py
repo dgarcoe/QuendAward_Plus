@@ -98,3 +98,25 @@ if LDAP_ISSUER:
         'coordination.directory.TechnicalBackend',
     ]
     MIDDLEWARE.append('coordination.directory.TechnicalSessionMiddleware')
+
+
+def positive_limit(name, default):
+    try:
+        value = int(os.getenv(name, str(default)))
+    except ValueError as exc:
+        raise ImproperlyConfigured(f'{name} must be a positive integer') from exc
+    if not 1 <= value <= 100000:
+        raise ImproperlyConfigured(f'{name} must be between 1 and 100000')
+    return value
+
+
+LOGIN_IP_LIMIT = positive_limit('LOGIN_IP_LIMIT', 30)
+LOGIN_ACCOUNT_LIMIT = positive_limit('LOGIN_ACCOUNT_LIMIT', 15)
+LOGIN_PAIR_LIMIT = positive_limit('LOGIN_PAIR_LIMIT', 5)
+PUBLIC_QUERY_LIMIT = positive_limit('PUBLIC_QUERY_LIMIT', 30)
+PUBLIC_DOWNLOAD_LIMIT = positive_limit('PUBLIC_DOWNLOAD_LIMIT', 10)
+PUBLIC_RENDER_SLOTS = positive_limit('PUBLIC_RENDER_SLOTS', 2)
+if PUBLIC_RENDER_SLOTS > 32:
+    raise ImproperlyConfigured('PUBLIC_RENDER_SLOTS must not exceed 32')
+TRUST_REAL_IP = os.getenv('TRUST_PROXY', '0') == '1'
+MIDDLEWARE.append('coordination.request_limits.RequestLimits')

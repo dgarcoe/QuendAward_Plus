@@ -419,3 +419,10 @@ class DiplomaIssue(models.Model):
             models.UniqueConstraint(fields=['diploma', 'call'], name='unique_diploma_call'),
             models.UniqueConstraint(fields=['diploma', 'serial'], name='unique_diploma_serial'),
         ]
+
+
+class RequestCounter(models.Model):
+    """Short-lived shared quota. The key is an HMAC, never a raw address or username."""
+    key = models.CharField(max_length=64, primary_key=True)
+    expires_at = models.DateTimeField(db_index=True)
+    attempts = models.PositiveIntegerField(default=0)

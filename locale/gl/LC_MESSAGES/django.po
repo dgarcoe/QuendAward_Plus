@@ -1718,3 +1718,11 @@ msgstr "Gardar regras"
 
 msgid "Este campo es obligatorio."
 msgstr "Este campo é obrigatorio."
+
+#, python-format
+msgid "El servidor está generando otros documentos. Reintenta en %(seconds)s segundos."
+msgstr "O servidor está xerando outros documentos. Téntao de novo en %(seconds)s segundos."
+
+#, python-format
+msgid "Demasiadas solicitudes. Reintenta en %(seconds)s segundos."
+msgstr "Demasiadas solicitudes. Téntao de novo en %(seconds)s segundos."

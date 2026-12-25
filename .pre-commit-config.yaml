@@ -10,4 +10,4 @@ repos:
         name: Ruff format
         entry: ruff format --check
         language: system
-        files: ^coordination/(test_workflows|web/[^/]+|urls|views|test_routes|test_diploma_scoring|diploma_scoring|diploma_render|qsl_render|public_lookup|test_diploma_transactions|qso_filters|qso_statistics|qso_upload|activity_policy|award_access|test_activity_policy|scoring_modes|diploma_validation|diploma_settings|test_duplicates)\.py$
+        files: ^coordination/(request_limits|test_request_limits|test_workflows|web/[^/]+|urls|views|test_routes|test_diploma_scoring|diploma_scoring|diploma_render|qsl_render|public_lookup|test_diploma_transactions|qso_filters|qso_statistics|qso_upload|activity_policy|award_access|test_activity_policy|scoring_modes|diploma_validation|diploma_settings|test_duplicates)\.py$

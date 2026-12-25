@@ -1,12 +1,13 @@
 """Public callsign lookup shared by QSL cards and diplomas."""
 
 import re
+
 from django import forms
-from django.core.cache import cache
 from django.urls import reverse
 from django.utils.translation import gettext_lazy
 
 from .models import Award
+from .request_limits import consume
 
 
 class Lookup(forms.Form):
@@ -40,11 +41,9 @@ def public_path(card):
     return reverse('qsl-public', args=[card.token])
 
 
-def limit_exceeded(request, namespace, identifier):
+def session_delay(request, namespace, identifier):
     if request.method != 'POST':
-        return False
+        return 0
     if not request.session.session_key:
         request.session.create()
-    key = f'{namespace}:{identifier}:{request.session.session_key}'
-    cache.add(key, 0, 60)
-    return cache.incr(key) > 30
+    return consume('session.' + namespace, f'{identifier}:{request.session.session_key}', 30, 60)

@@ -53,3 +53,40 @@ sh deploy/restore-rehearsal.sh /ruta/a/la/copia.dump
 El ensayo restaura en un PostgreSQL temporal aislado. Compara los recuentos con los esperados y guarda el recibo. La base en producción permanece intacta. Si una actualización falla después de migrar, revisa la compatibilidad del esquema con la versión anterior antes de revertir el código. Prueba la recuperación en un entorno separado antes de sustituir datos reales.
 
 Consulta también la [arquitectura y las pruebas](arquitectura.md).
+
+## Límites de acceso y descargas
+
+La migración 0033 crea contadores temporales en la base de datos. No hace falta desplegar otro servicio. Los dos procesos web comparten las cuotas en PostgreSQL. El proceso `qso-worker` elimina los contadores caducados durante su comprobación periódica. Las claves se derivan con HMAC y la clave secreta de Django. Los nuevos eventos de autenticación fallida indican la ruta, sin registrar las credenciales.
+
+### Proxy inverso
+
+Antes de actualizar, comprueba que la petición llegue a Django únicamente desde un proxy de confianza cuando uses `TRUST_PROXY=1`. Nginx debe sobrescribir las dos cabeceras en la ubicación de QuendAward, como en [el ejemplo](../deploy/nginx-location.conf).
+
+```nginx
+proxy_set_header X-Real-IP $remote_addr;
+proxy_set_header X-Forwarded-Proto $scheme;
+```
+
+Si Nginx recibe tráfico desde otro proxy o CDN, verifica antes que `$remote_addr` corresponda al visitante. Sin una dirección válida se usa la del par de la conexión, lo que puede agrupar a todos los visitantes. Con `TRUST_PROXY=0` la aplicación ignora X-Real-IP. Para usuarios detrás de una misma red las cuotas por IP son compartidas.
+
+### Valores predeterminados
+
+Solo añade las variables que quieras modificar al fichero `.env` principal. Usa enteros positivos. Para aplicar cambios locales de configuración ejecuta `./deploy.sh start`.
+
+| Variable | Valor | Ámbito |
+| --- | ---: | --- |
+| LOGIN_PAIR_LIMIT | 5 | Envíos por cuenta e IP en 60 segundos |
+| LOGIN_ACCOUNT_LIMIT | 15 | Envíos por cuenta en 5 minutos |
+| LOGIN_IP_LIMIT | 30 | Envíos por IP en 5 minutos |
+| PUBLIC_QUERY_LIMIT | 30 | Consultas por IP en 60 segundos, incluidas las solicitudes de descarga y la verificación de diplomas |
+| PUBLIC_DOWNLOAD_LIMIT | 10 | Solicitudes por IP en 60 segundos, con cupos separados para QSL y diplomas |
+| PUBLIC_RENDER_SLOTS | 2 | Generaciones públicas simultáneas entre ambos tipos de documento. Máximo configurable de 32 |
+
+Los dos formularios de acceso, técnico y de operador, disponen de contadores independientes. Las cuotas se aplican antes de validar las credenciales, también a envíos correctos. Las ventanas empiezan con la primera solicitud. Un rechazo no prolonga la ventana agotada. El acceso externo mediante el flujo OIDC se gestiona en el proveedor.
+
+La consulta pública mantiene además un máximo de 30 envíos por sesión, tipo de documento e indicativo especial cada minuto. El límite de QSL cubre PDF y ambas imágenes. Una solicitud que llega a la cuota de descarga consume un intento incluso si el documento no llega a generarse.
+
+- **HTTP 429** indica que se ha agotado una cuota. La cabecera `Retry-After` indica el tiempo restante en segundos para ese límite.
+- **HTTP 503** con `Retry-After: 3` indica que todas las plazas están ocupadas. Vuelve a solicitar el documento más tarde. No se encola la petición ni se incrementan las estadísticas de descarga.
+
+Los procesos web deben compartir la misma configuración y base PostgreSQL. Las plazas usan bloqueos de sesión con conexión directa, incompatibles con un intermediario que cambie de conexión entre transacciones. En SQLite el límite de generaciones es local a cada proceso. Las vistas previas privadas de los gestores quedan fuera de esta cuota.

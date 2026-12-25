@@ -2,10 +2,11 @@ import logging
 import time
 
 from django.core.management.base import BaseCommand
+from django.utils import timezone
 from django.db import close_old_connections, transaction
 
 from coordination.services import close_expired
-from coordination.models import Award, Reservation, QSO, QSOImportJob, QSOUploadBatch
+from coordination.models import RequestCounter, Award, Reservation, QSO, QSOImportJob, QSOUploadBatch
 from coordination.qso_import import process_job
 
 
@@ -26,6 +27,7 @@ class Command(BaseCommand):
         while True:
             close_old_connections()
             if time.monotonic() >= sweep:
+                RequestCounter.objects.filter(expires_at__lte=timezone.now()).delete()
                 expired = Reservation.objects.filter(ended_at=None, award__end_date__isnull=False)
                 for award in Award.objects.filter(pk__in=expired.values('award_id')):
                     close_expired(award)

@@ -25,7 +25,8 @@ from .award_media import MAX_IMAGE_BYTES, validate_image
 from .models import Award, QSLCard, QSLDownloadDay, QSO
 from .services import can_manage, is_admin
 
-from .public_lookup import Lookup, callsign_award_id, diploma_path, limit_exceeded, public_path
+from .request_limits import render_slot, retry_response
+from .public_lookup import Lookup, callsign_award_id, diploma_path, session_delay, public_path
 from .qsl_render import SIZE, background, draw_card
 
 PER_CARD = 4
@@ -196,8 +197,8 @@ def public(request, token=None, callsign=None):
         raise Http404
     form = Lookup(request.POST if request.method == 'POST' else None)
     page = None
-    if limit_exceeded(request, 'qsl', card.token):
-        return HttpResponse(_('Demasiadas consultas. Inténtalo en un minuto.'), status=429)
+    if delay := session_delay(request, 'qsl', card.token):
+        return retry_response(delay)
     if form.is_valid():
         call = form.cleaned_data['call'].upper()
         rows = QSO.objects.filter(award=card.award, call=call, qso_date=form.cleaned_data['day'])
@@ -207,7 +208,10 @@ def public(request, token=None, callsign=None):
         page = Paginator(rows.order_by('time_on', 'pk'), PER_CARD).get_page(request.POST.get('page'))
         fmt = request.POST.get('format')
         if page and fmt in ('JPEG', 'FRONT', 'PDF'):
-            data = draw_card(card, call, page, page.number, page.paginator.num_pages, fmt)
+            with render_slot() as acquired:
+                if not acquired:
+                    return retry_response(3, status=503)
+                data = draw_card(card, call, page, page.number, page.paginator.num_pages, fmt)
             record_download(card, fmt)
             response = HttpResponse(data, content_type='application/pdf' if fmt == 'PDF' else 'image/jpeg')
             ext = {'PDF': 'pdf', 'FRONT': 'front.jpg', 'JPEG': 'back.jpg'}[fmt]
