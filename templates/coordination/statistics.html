@@ -1,4 +1,4 @@
-{% extends 'base.html' %}{% load i18n %}{% load static %}{% block content %}{% include 'coordination/selector.html' %}
+{% extends 'base.html' %}{% load i18n %}{% load static %}{% block content %}
 <h2 class="section-heading">{% translate "📊 Estadísticas de activación" %}</h2>
 <div class="metrics four"><div><span>{% translate "Activaciones finalizadas" %}</span><strong>{{ count }}</strong></div><div><span>{% translate "Tiempo total" %}</span><strong>{{ total_duration }}</strong></div><div><span>{% translate "Duración media" %}</span><strong>{{ average_duration }}</strong></div><div><span>{% translate "Operadores" %}</span><strong>{{ operator_count }}</strong></div></div>
 <nav class="tabs local-tabs" aria-label="Estadísticas">

@@ -22,6 +22,7 @@ from ..services import can_change_log, require_log_change
 def qso_log(request, pk):
     award = get_object_or_404(Award, pk=pk)
     require_access(request.user, award)
+    request.session['current_award_id'] = award.pk
     manager = can_manage(request.user, award)
     batches = award.qso_batches.select_related('operator')
     operators = Operator.objects.filter(qsos__award=award).distinct().order_by('username')

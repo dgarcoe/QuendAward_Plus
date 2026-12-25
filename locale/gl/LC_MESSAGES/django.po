@@ -1780,3 +1780,42 @@ msgstr "Orixe"
 
 msgid "Detalle"
 msgstr "Detalle"
+
+msgid "Actividad"
+msgstr "Actividade"
+
+msgid "Chat"
+msgstr "Chat"
+
+msgid "Anuncios"
+msgstr "Anuncios"
+
+msgid "Indicativos"
+msgstr "Indicativos"
+
+msgid "Operación"
+msgstr "Operación"
+
+msgid "Comunicación"
+msgstr "Comunicación"
+
+msgid "Gestión"
+msgstr "Xestión"
+
+msgid "Cerrar"
+msgstr "Pechar"
+
+msgid "Menú"
+msgstr "Menú"
+
+msgid "Más"
+msgstr "Máis"
+
+msgid "Tu reserva"
+msgstr "A túa reserva"
+
+msgid "Ocupado"
+msgstr "Ocupado"
+
+msgid "Liberar"
+msgstr "Liberar"

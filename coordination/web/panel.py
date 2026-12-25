@@ -32,6 +32,7 @@ def activity_context(request, award):
         'award': award,
         'awards': visible_awards(request.user, include_closed=True),
         'reservations': rows,
+        'own_slot': next((row for row in rows if row.operator_id == request.user.pk), None),
         'matrix': matrix,
         'modes': MODES,
         'tab': 'activity',

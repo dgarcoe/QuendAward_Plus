@@ -1768,3 +1768,42 @@ msgstr "Source"
 
 msgid "Detalle"
 msgstr "Details"
+
+msgid "Actividad"
+msgstr "Activity"
+
+msgid "Chat"
+msgstr "Chat"
+
+msgid "Anuncios"
+msgstr "Announcements"
+
+msgid "Indicativos"
+msgstr "Callsigns"
+
+msgid "Operación"
+msgstr "Operation"
+
+msgid "Comunicación"
+msgstr "Communication"
+
+msgid "Gestión"
+msgstr "Management"
+
+msgid "Cerrar"
+msgstr "Close"
+
+msgid "Menú"
+msgstr "Menu"
+
+msgid "Más"
+msgstr "More"
+
+msgid "Tu reserva"
+msgstr "Your reservation"
+
+msgid "Ocupado"
+msgstr "Occupied"
+
+msgid "Liberar"
+msgstr "Release"
