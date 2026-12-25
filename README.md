@@ -12,7 +12,7 @@ When several operators share a special callsign, QuendAward Plus shows who is on
 
 Plus is the Django edition of [QuendAward](https://github.com/dgarcoe/QuendAward). It runs independently of the original Streamlit application.
 
-[Quick start](#quick-start) · [Guía en castellano](docs/operacion.md) · [Authentik](docs/authentik.md) · [DX Cluster](docs/dx-cluster.md)
+[v1.0.0 release notes](CHANGELOG.md) · [Quick start](#quick-start) · [Guía en castellano](docs/operacion.md) · [Authentik](docs/authentik.md) · [DX Cluster](docs/dx-cluster.md)
 
 ---
 
@@ -23,10 +23,11 @@ Plus is the Django edition of [QuendAward](https://github.com/dgarcoe/QuendAward
 | 📊 Activity dashboard | See available, occupied and disabled slots on an automatically refreshed grid, including on mobile. |
 | 🔒 Reservations | Confirm a reservation, switch slots or release your position. Each operator can hold one slot per special callsign. |
 | 🏆 Special callsigns | Set event dates, managers, members, artwork, QRZ links and permitted band/mode combinations. |
-| 🏆 [Award certificates](docs/diplomas.md) | Set QSO, band and mode targets per category. Visitors can check progress and download numbered PDFs with QR verification. |
-| ✉️ [Electronic QSL](docs/qsl.md) | Publish a custom card and let contacts download JPG or PDF confirmations by callsign and UTC date. |
-| 📋 QSO logbook | Import ADIF files in the background, track progress, skip duplicates and export contacts. |
+| 🏆 [Award certificates](docs/diplomas.md) | Choose QSO counts or points and set a target for each category. Visitors can check progress and download numbered PDFs with QR verification. |
+| ✉️ [Electronic QSL](docs/qsl.md) | Design both sides of a card and let contacts download JPG or PDF confirmations by callsign and UTC date. |
+| 📋 QSO logbook | Import ADIF files in the background, track progress, apply configurable duplicate rules and export filtered contacts. |
 | 📈 Statistics | Compare operating time by operator, band and mode. Explore QSO totals, UTC activity and DXCC entities. |
+| 🌍 [Contact map and reports](docs/informes.md) | Explore Maidenhead locations and estimated DXCC positions. Download individual charts as PNG or the complete set as a ZIP file. |
 | 💬 Chat | Reply to messages in general, administrator and active callsign rooms. Track unread messages. |
 | 📢 Announcements | Publish notices and track which ones you have read. |
 | 📡 DX Cluster | Review the spotter and confirm a spot before sending it. |
@@ -85,7 +86,7 @@ Compose runs Eclipse Mosquitto on a private network. Django stores messages in P
 
 ## 📡 DX Cluster spotting
 
-Configure the node in **Administration → DX Cluster**. Set `DX_CLUSTER_PASSWORD` only if the node requires it. Open the spot panel below the activity grid to review and send a spot. [Setup and troubleshooting](docs/dx-cluster.md).
+Configure the node in **Administration → DX Cluster**. Set `DX_CLUSTER_PASSWORD` only if the node requires it. Open DX Cluster from the Activity header to review and send a spot. [Setup and troubleshooting](docs/dx-cluster.md).
 
 ## 🤖 Telegram bot
 
@@ -125,6 +126,8 @@ The event manager can restrict individual combinations within the supported band
 | Django superuser | Administer the installation, technical accounts, identity links and backups. |
 
 ## 📖 Running an activation
+
+Use the sidebar to move between sections. On mobile, open the menu to switch views. The dashboard remembers your selected callsign during the session while it remains available. Your active slot is highlighted in red with an elapsed timer above the grid.
 
 1. **Administrator:** create operator accounts or provision them through Authentik. There is no public registration.
 2. **Coordinator:** create the special callsign and assign managers.

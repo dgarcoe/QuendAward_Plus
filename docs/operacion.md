@@ -126,15 +126,13 @@ puedes revertir restaurando el location previo y recargando Nginx.
 
 ## Interfaz de coordinación
 
-La interfaz sigue el diseño oscuro de QuendAward: cabecera amplia, pestañas, selector de indicativo,
-matriz de 15 bandas por 6 modos, estados libre/ocupado/no disponible y métricas de ocupación.
-El acceso abre el primer indicativo disponible. Cada casilla libre reserva mediante POST con CSRF;
-las casillas ocupadas muestran el operador y permiten liberar solo al propietario o a un administrador global (coordinador o superusuario).
-La información del diploma es desplegable. La reserva se hace directamente desde la matriz; se ha retirado el formulario alternativo y el bloque de últimas operaciones finalizadas de esta pantalla. La matriz muestra todas las columnas dentro del ancho del móvil.
+El menú lateral se recoge en pantallas pequeñas. En **Actividad**, usa el selector de indicativo para cambiar de evento. Al volver al panel, se recupera el último indicativo seleccionado durante la sesión si sigue disponible. Si no lo está, se busca el primero disponible.
 
-La pestaña Estadísticas muestra activaciones **finalizadas**, tiempo total, duración media,
+La tabla de 15 bandas y 6 modos muestra qué combinaciones están libres, ocupadas o deshabilitadas. Pulsa una celda libre y confirma la reserva. Tu posición aparece en rojo y el cronómetro indica el tiempo transcurrido. Puedes liberar tu reserva desde la tabla o desde la barra superior de la matriz. Solo un administrador global puede liberar la de otra persona.
+
+La sección Estadísticas muestra activaciones **finalizadas**, tiempo total, duración media,
 tiempo por operador e historial reciente. No incluye el tiempo de reservas todavía abiertas.
-La pestaña Gestión permite crear/editar indicativos, fechas, miembros, gestores y las bandas/modos permitidos según permisos. Una selección vacía significa todos; además se aplica la compatibilidad operativa de banda/modo del proyecto. Las casillas no permitidas aparecen deshabilitadas y el servidor vuelve a validar la combinación al reservar.
+La sección de gestión permite crear/editar indicativos, fechas, miembros, gestores y las bandas/modos permitidos según permisos. Una selección vacía significa todos; además se aplica la compatibilidad operativa de banda/modo del proyecto. Las casillas no permitidas aparecen deshabilitadas y el servidor vuelve a validar la combinación al reservar.
 
 Las bandas y modos se eligen con casillas, también en móvil. Cambiar esa selección no finaliza reservas abiertas: siguen visibles hasta que las libere su propietario o un administrador. No se admiten nuevas reservas en las combinaciones deshabilitadas.
 
@@ -146,7 +144,7 @@ La revisión de equivalencia y sus diferencias intencionadas están documentadas
 
 ## Administración integrada, confirmaciones y actualización automática
 
-La pestaña **Panel de administración** abre `/control/`, dentro de la misma interfaz, con subpestañas
+La opción **Panel de administración** abre `/control/`, dentro de la misma interfaz, con subpestañas
 Operadores, Bloqueos activos e Indicativos especiales. Los coordinadores y superusuarios pueden crear
 operadores, cambiar contraseñas y desactivar cuentas sin borrarlas. No se pueden conceder permisos
 Django (`is_staff`/`is_superuser`) desde esta pantalla. Los coordinadores no pueden editar cuentas técnicas,
@@ -158,7 +156,7 @@ un diálogo; sin JavaScript el servidor muestra una página de confirmación ant
 El servidor vuelve a validar permisos y disponibilidad al confirmar, por lo que un hueco reservado por
 otra persona mientras estaba abierto el diálogo no puede sobrescribirse.
 
-La matriz y los contadores consultan `/awards/<id>/state/` aproximadamente cada segundo mientras la pestaña
+La matriz reutiliza la revisión recibida al abrir la página y consulta `/awards/<id>/state/` aproximadamente cada segundo mientras la pestaña
 está visible. La respuesta incluye HTML solo si cambian la ocupación, el estado del diploma o los permisos.
 Se conserva el desplazamiento horizontal y se pospone sustituir la matriz mientras hay una confirmación
 abierta. La actualización es de baja latencia mediante sondeo HTTP, no WebSockets: la demora normal es
@@ -221,7 +219,7 @@ Compose inicia `chat-broker` (Eclipse Mosquitto 2) en una red interna compartida
 `web`. El broker usa el puerto 1883 dentro de esa red. Puede convivir con el
 Mosquitto del QuendAward original. Los mensajes y las lecturas se guardan en la
 base de datos. MQTT distribuye avisos de cambio a Django, que avisa al navegador
-por SSE a través del mismo dominio y prefijo que el libro de QSOs.
+por SSE a través del mismo dominio y prefijo que el libro de QSOs. Con la conexión abierta, el navegador también comprueba el estado cada 30 segundos. Al ocultar la pestaña cierra el flujo y al volver sincroniza los mensajes pendientes.
 
 Tras actualizar, reconstruye las imágenes, ejecuta `python manage.py migrate`
 con la imagen web nueva y levanta los servicios con Compose. La pestaña Chat agrupa General, Administración y los indicativos activos accesibles.
