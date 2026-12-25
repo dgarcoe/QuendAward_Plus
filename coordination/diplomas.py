@@ -160,30 +160,9 @@ def manage(request, pk, category_id=None):
     return edit_category(request, get_object_or_404(Award, pk=pk), category_id)
 
 
-def edit_category(request, award, category_id):
+def category_list(request, award):
     pk = award.pk
-    if request.method == 'POST' and award.frozen:
-        raise PermissionDenied
-    if not can_manage(request.user, award):
-        raise PermissionDenied
-    designs = award.diplomas.all()
-    if request.method == 'GET' or request.POST.get('action') == 'layers':
-        designs = lightweight(designs, 'artwork')
-    category = (get_object_or_404(designs, pk=category_id)
-                if category_id else Diploma(award=award))
-    original_system = system_for(category)
     action = request.POST.get('action')
-    editor = 'editor' in request.POST
-    layout = Layout(request.POST if editor else None, initial=category.layout)
-    sample = DiplomaIssue(call='EA1TEST', serial=0)
-    if action == 'layers':
-        if not editor or not layout.is_valid():
-            return JsonResponse({'errors': layout.errors}, status=400)
-        name = request.POST.get('name', category.name)[:60] or _('Categoría')
-        return JsonResponse({k: data_uri(img) for k, img in layers(
-            layout.cleaned_data, award.name, name, sample, 'María López')})
-
-    # Keep the aggregate lazy: successful previews and saves do not display the list.
     categories = award.diplomas.defer('artwork', 'layout').annotate(
         issued=Count('issues'), downloads=Sum('issues__downloads', default=0)
     ).order_by('minimum', 'points', 'name')
@@ -194,7 +173,55 @@ def edit_category(request, award, category_id):
             settings_form.save()
             messages.success(request, _('Reglas guardadas.'))
             return redirect('diploma-manage', pk=pk)
-    use_shared = not category.pk or shared(category)
+    for item in categories:
+        describe(item)
+    if settings_form is None:
+        settings_form = SettingsForm(None, award, categories)
+    link = request.build_absolute_uri(diploma_path(award)) if any(c.enabled for c in categories) else ''
+    return render(request, 'coordination/diploma_manage.html', dict(
+        award=award, categories=categories, link=link, settings_form=settings_form,
+        method=system(award), tab='manage'))
+
+
+def edit_category(request, award, category_id):
+    pk = award.pk
+    if request.method == 'POST' and award.frozen:
+        raise PermissionDenied
+    if not can_manage(request.user, award):
+        raise PermissionDenied
+    action = request.POST.get('action')
+    duplicate = request.GET.get('duplicate')
+    if award.frozen or action == 'settings' or (
+        request.method == 'GET' and not category_id and not duplicate and request.GET.get('new') != '1'
+    ):
+        return category_list(request, award)
+    designs = award.diplomas.all()
+    if request.method == 'GET' or request.POST.get('action') == 'layers':
+        designs = lightweight(designs, 'artwork')
+    category = (get_object_or_404(designs, pk=category_id)
+                if category_id else Diploma(award=award))
+    original = None
+    if duplicate:
+        if category_id or not duplicate.isascii() or not duplicate.isdigit() or len(duplicate) > 18:
+            raise Http404
+        original = get_object_or_404(designs, pk=duplicate)
+        # Start from a fresh private instance. Never copy identity, publication or issues.
+        for attr in (*MINIMA, *SCORING, 'rules', 'layout', 'ranking'):
+            setattr(category, attr, getattr(original, attr))
+        if request.method == 'POST' and action != 'layers':
+            category.artwork = original.artwork
+    original_system = system_for(category)
+    editor = 'editor' in request.POST
+    layout = Layout(request.POST if editor else None, initial=category.layout)
+    sample = DiplomaIssue(call='EA1TEST', serial=0)
+    if action == 'layers':
+        if not editor or not layout.is_valid():
+            return JsonResponse({'errors': layout.errors}, status=400)
+        name = request.POST.get('name', category.name)[:60] or _('Categoría')
+        return JsonResponse({k: data_uri(img) for k, img in layers(
+            layout.cleaned_data, award.name, name, sample, 'María López')})
+
+    use_shared = shared(category)
     method = system(award)
     sources = Diploma.objects.exclude(pk=category.pk)
     if not is_admin(request.user):
@@ -255,13 +282,8 @@ def edit_category(request, award, category_id):
         messages.success(request, _('Categoría guardada.'))
         return redirect('diploma-manage', pk=pk)
     target = data.get('target', '') if simple else getattr(category, target_field(method))
-    if not category.pk and not simple:
+    if not category.pk and not original and not simple:
         target = ''
-    for item in categories:
-        describe(item)
-    if settings_form is None:
-        settings_form = SettingsForm(None, award, categories)
-    link = request.build_absolute_uri(diploma_path(award)) if any(c.enabled for c in categories) else ''
     style = layout.cleaned_data if editor and layout.is_valid() else defaults(category)
     label = category.name or _('Categoría')
 
@@ -272,15 +294,16 @@ def edit_category(request, award, category_id):
     plain = image_url(award, 'paper')
     if request.method == 'GET':
         preview = sample_layers('diploma', style, make_layers, award.name, label, sample.issued_at.date())
-        art = image_url(award, 'diploma', category.pk) if category.pk and category.artwork_bytes else plain
+        design = original or category
+        art = image_url(award, 'diploma', design.pk) if design.pk and design.artwork_bytes else plain
     else:
         preview = make_layers()
         art = data_uri(background(category.artwork), 'JPEG') if category.artwork else plain
     return render(request, 'coordination/diploma_manage.html', dict(
         sources=sources.order_by('award__name', 'name').values('pk', 'award__name', 'name'),
-        settings_form=settings_form, method=method, use_shared=use_shared, target=target,
+        original=original, method=method, use_shared=use_shared, target=target,
         target_errors=form.errors.get(target_field(method)), source=source, layout=layout, layers=preview, art=art, plain=plain,
-        award=award, categories=categories, link=link, advanced=advanced, original_system=original_system, form=form, tab='manage'))
+        award=award, advanced=advanced, original_system=original_system, form=form, tab='manage'))
 
 
 @transaction.atomic

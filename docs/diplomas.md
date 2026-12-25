@@ -6,7 +6,11 @@ Haz una copia con `./deploy.sh backup` y actualiza con `./deploy.sh update`. La 
 
 1. En **Gestionar indicativos especiales**, abre una actividad guardada y pulsa **Diplomas**. Pueden hacerlo los gestores del indicativo y los administradores generales.
 2. Abre **Reglas del indicativo**, elige el sistema y las repeticiones y pulsa **Guardar reglas** antes de editar el diseño. Se aplica el criterio de duplicados del libro completo, entre todos los operadores. El día de repetición cambia a las 00:00 UTC.
-3. Crea una categoría con su nombre y el mínimo de QSOs o puntos. Prepara el fondo de 2100 × 1485 px, comprueba la vista previa y activa la publicación. Repite para cada nivel. Cada diploma alcanzado se puede descargar de forma independiente.
+3. Pulsa **+ Nueva categoría**. Introduce el nombre y el mínimo de QSOs o puntos. Prepara el fondo de 2100 × 1485 px, comprueba la vista previa y activa la publicación. Pulsa **Guardar** para volver al listado.
+
+Para crear otro nivel, pulsa **Duplicar** en la fila de la categoría de partida. Se conservan el fondo, la composición y los requisitos. Introduce un nombre distinto y ajusta el mínimo. La publicación empieza desmarcada y los diplomas emitidos y las descargas permanecen en la categoría original. **Cancelar** vuelve al listado sin crear nada.
+
+Para modificar una categoría existente, pulsa **Editar**. Cada diploma alcanzado se puede descargar de forma independiente.
 
 ### Por número de QSOs
 

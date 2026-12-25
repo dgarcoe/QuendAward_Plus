@@ -1822,3 +1822,9 @@ msgstr "Contacts"
 
 msgid "Buscar operador"
 msgstr "Find operator"
+
+msgid "Duplicar"
+msgstr "Duplicate"
+
+msgid "Todavía no hay categorías."
+msgstr "No categories yet."

@@ -1,26 +1,38 @@
 {% extends "base.html" %}{% load i18n static l10n %}
 {% block content %}
+{% if form %}
 <link rel="stylesheet" href="{% static 'qsl.css' %}?v=3">
-<link rel="stylesheet" href="{% static 'diploma.css' %}">
 <script defer src="{% static 'qsl.js' %}?v=4"></script>
+{% endif %}
+<link rel="stylesheet" href="{% static 'diploma.css' %}?v=2">
 {% include 'coordination/award_nav.html' with area='diplomas' %}
+{% url 'diploma-manage' award.pk as list_url %}
+{% if not form %}
+<header class="manage-head">
 <h2>{% translate "Diplomas" %} · {{ award.name }}</h2>
+{% if not award.frozen %}<div class="callsign-actions"><a class="new-callsign" href="{{ list_url }}?new=1"><span aria-hidden="true">+</span> {% translate "Nueva categoría" %}</a></div>{% endif %}
+</header>
 {% if link %}<div class="notice info">{% translate "Enlace público" %} · <a style="overflow-wrap:anywhere" href="{{ link }}">{{ link }}</a></div>{% endif %}
 {% if not award.frozen %}{% include 'coordination/diploma_settings.html' %}{% endif %}
 {% if categories %}
-<div class="table-scroll"><table class="history-table">
-<thead><tr><th>{% translate "Categoría" %}</th><th>{% translate "Sistema de concesión" %}</th><th>{% translate "Emitidos" %}</th><th>{% translate "Descargas" %}</th><th></th></tr></thead>
+<div class="table-scroll"><table class="history-table dp-categories">
+<thead><tr><th>{% translate "Categoría" %}</th><th>{% translate "Sistema de concesión" %}</th><th>{% translate "Emitidos" %}</th><th>{% translate "Descargas" %}</th>{% if not award.frozen %}<th>{% translate "Acciones" %}</th>{% endif %}</tr></thead>
 <tbody>{% for category in categories %}
 <tr><td>{{ category.name }} · {% if category.enabled %}{% translate "Publicada" %}{% else %}{% translate "Privada" %}{% endif %}</td>
-<td>{% if not category.shared %}{% translate "Reglas anteriores" %} · {% endif %}{% if category.system == 'qso' %}{{ category.minimum }} QSOs{% elif category.system == 'points' %}{{ category.points }} {% translate "Puntos" %}{% else %}{% translate "Requisitos personalizados" %}{% endif %}</td><td>{{ category.issued }}</td><td>{{ category.downloads }}</td>
-<td>{% if not award.frozen %}<a href="{% url 'diploma-edit' award.pk category.pk %}#category">{% translate "Editar" %}</a>{% endif %}</td></tr>
+<td>{% if not category.shared %}{% translate "Reglas anteriores" %} · {% endif %}{% if category.system == 'qso' %}{{ category.minimum }} QSOs{% elif category.system == 'points' %}{{ category.points }} {% translate "Puntos" %}{% else %}{% translate "Requisitos personalizados" %}{% endif %}</td><td data-label="{% translate 'Emitidos' %}">{{ category.issued }}</td><td data-label="{% translate 'Descargas' %}">{{ category.downloads }}</td>
+{% if not award.frozen %}<td><div class="dp-actions">
+<a href="{% url 'diploma-edit' award.pk category.pk %}">{% translate "Editar" %}</a>
+<a href="{{ list_url }}?duplicate={{ category.pk }}">{% translate "Duplicar" %}</a>
+</div></td>{% endif %}</tr>
 {% endfor %}</tbody></table></div>
-{% endif %}
-{% if award.frozen %}<p class="notice info">{% translate "Actividad cerrada" %}</p>{% else %}
-<h3 id="category">{% if form.instance.pk %}{% translate "Editar" %} · {{ form.instance.name }}{% else %}{% translate "Nueva categoría" %}{% endif %}</h3>
+{% else %}<p class="muted">{% translate "Todavía no hay categorías." %}</p>{% endif %}
+{% if award.frozen %}<p class="notice info">{% translate "Actividad cerrada" %}</p>{% endif %}
+{% else %}
+<p><a href="{{ list_url }}">← {% translate "Diplomas" %} · {{ award.name }}</a></p>
+<h2 id="category">{% if form.instance.pk %}{% translate "Editar" %} · {{ form.instance.name }}{% elif original %}{% translate "Duplicar" %} · {{ original.name }}{% else %}{% translate "Nueva categoría" %}{% endif %}</h2>
 
 {% if award.duplicate_rule == 'once' %}<p class="notice info">{% translate "La regla actual solo admite un QSO por corresponsal." %}</p>{% endif %}
-{% if sources %}
+{% if sources and not original %}
 <details class="outlined">
 <summary>{% translate "Duplicar diseño" %}</summary>
 <form method="post">{% csrf_token %}
@@ -114,6 +126,6 @@
 <div class="action-row">
 <button type="submit" class="secondary" name="action" value="preview" formtarget="_blank">{% translate "Vista previa" %} · PDF ↗</button>
 <button type="submit" name="action" value="save">{% translate "Guardar" %}</button>
-{% if form.instance.pk %}<a href="{% url 'diploma-manage' award.pk %}">{% translate "Nueva categoría" %}</a>{% endif %}
+<a href="{{ list_url }}">{% translate "Cancelar" %}</a>
 </div></form>
 {% endif %}{% endblock %}

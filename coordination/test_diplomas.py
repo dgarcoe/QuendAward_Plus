@@ -174,3 +174,49 @@ class DiplomaTests(TestCase):
         foreign = Diploma.objects.create(award=Award.objects.create(name='EG8TEST'), name='Extra')
         for action in ('copy', 'save'):
             self.assertEqual(self.client.post(target_url, dict(payload, action=action, source=foreign.pk)).status_code, 404)
+
+    def test_category_list_and_duplicate_draft(self):
+        from unittest.mock import patch
+
+        self.client.force_login(self.user)
+        original = Diploma.objects.create(
+            award=self.award, name='Bronce', minimum=3, enabled=True,
+            layout={'recipient_x': 42}, artwork=b'original',
+        )
+        issue = DiplomaIssue.objects.create(diploma=original, call='EA1ABC', serial=1, downloads=4)
+        url = f'{self.manage}?duplicate={original.pk}'
+        with patch('coordination.diplomas.layers') as layers:
+            listing = self.client.get(self.manage)
+            layers.assert_not_called()
+        self.assertNotContains(listing, 'id="designer"')
+        self.assertContains(listing, url)
+        self.assertContains(listing, self.manage + '?new=1')
+        self.assertContains(self.client.get(self.manage + '?new=1'), 'id="designer"')
+        draft = self.client.get(url)
+        self.assertEqual(draft.context['target'], 3)
+        self.assertEqual(draft.context['layout']['recipient_x'].value(), 42)
+        self.assertFalse(draft.context['form']['name'].value())
+        self.assertFalse(draft.context['form']['enabled'].value())
+        self.assertEqual(self.award.diplomas.count(), 2)
+        saved = self.client.post(url, dict(action='save', name='Plata', shared_method='qso', target=5))
+        self.assertRedirects(saved, self.manage)
+        copy = self.award.diplomas.get(name='Plata')
+        self.assertEqual(copy.minimum, 5)
+        self.assertFalse(copy.enabled)
+        self.assertFalse(copy.issues.exists())
+        self.assertEqual(copy.layout, original.layout)
+        self.assertEqual(copy.artwork, original.artwork)
+        original.refresh_from_db()
+        self.assertTrue(original.enabled)
+        self.assertEqual(original.minimum, 3)
+        self.assertEqual(original.issues.get().downloads, issue.downloads)
+
+    def test_duplicate_is_scoped_to_current_award(self):
+        foreign = Diploma.objects.create(award=Award.objects.create(name='EG8TEST'), name='Extra')
+        url = f'{self.manage}?duplicate={foreign.pk}'
+        self.client.force_login(self.user)
+        self.assertEqual(self.client.get(url).status_code, 404)
+        self.assertEqual(self.client.post(url, {'action': 'save'}).status_code, 404)
+        self.client.force_login(self.other)
+        self.assertEqual(self.client.get(self.manage + '?new=1').status_code, 403)
+        self.assertEqual(self.client.get(self.manage + '?duplicate=1').status_code, 403)
