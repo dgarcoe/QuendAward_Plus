@@ -9,8 +9,23 @@
 <form method="post" class="account-form">{% csrf_token %}{{ form.as_p }}<button>{% translate "Crear operador" %}</button></form></details>{% endif %}
 <div class="table-scroll"><table class="history-table"><thead><tr><th>{% translate "Indicativo" %}</th><th>{% translate "Nombre" %}</th><th>{% translate "Estado" %}</th><th>{% translate "Rol" %}</th><th>{% translate "Acciones" %}</th></tr></thead><tbody>
 {% for operator in operators %}<tr><td>{{ operator.username }}{% if operator.authentik_managed %} · Authentik{% endif %}</td><td>{{ operator.operator_name }}</td><td>{% if operator.is_active %}{% translate "Activo" %}{% else %}{% translate "Inactivo" %}{% endif %}</td><td>{% if operator.is_superuser or operator.is_staff %}{% translate "Técnico" %}{% elif operator.is_coordinator %}{% translate "Administrador" %}{% else %}{% translate "Operador" %}{% endif %}</td><td>
-{% if user.is_superuser or not operator.is_staff and not operator.is_superuser %}<a class="secondary" href="{% url 'operator-edit' operator.pk %}">{% if sso or operator.authentik_managed %}{% translate "Editar" %}{% else %}{% translate "Editar / dar de baja" %}{% endif %}</a> {% if not sso and not operator.authentik_managed %}<a class="secondary" href="{% url 'operator-password' operator.pk %}">{% translate "Contraseña" %}</a>{% endif %}{% else %}{% translate "Cuenta técnica protegida" %}{% endif %}</td></tr>{% endfor %}
+{% if user.is_superuser or not operator.is_staff and not operator.is_superuser %}<a class="secondary" href="{% url 'operator-edit' operator.pk %}">{% if sso or operator.authentik_managed %}{% translate "Editar" %}{% else %}{% translate "Editar / dar de baja" %}{% endif %}</a> {% if not sso and not operator.authentik_managed %}<a class="secondary" href="{% url 'operator-password' operator.pk %}">{% translate "Contraseña" %}</a>{% endif %}
+{% if user.pk != operator.pk %}
+<form method="post" action="{% url 'operator-revoke' operator.pk %}" data-confirm="{% translate '¿Cerrar todas las sesiones de QuendAward?' %} · {{ operator.username }}">
+{% csrf_token %}<button class="secondary">{% translate "Cerrar sesiones" %}</button></form>
+{% endif %}
+{% else %}{% translate "Cuenta técnica protegida" %}{% endif %}</td></tr>{% endfor %}
 </tbody></table></div>
+{% elif section == 'security' %}
+<div class="notice info">{% translate "Última actualización SCIM recibida" %} · {{ sync.created|date:"Y-m-d H:i:s T"|default:"—" }}</div>
+<div class="table-scroll"><table class="history-table">
+<thead><tr><th>{% translate "Fecha" %}</th><th>{% translate "Origen" %}</th><th>{% translate "Acción" %}</th><th>{% translate "Indicativo" %}</th><th>{% translate "Detalle" %}</th></tr></thead>
+<tbody>{% for event in events %}
+<tr><td>{{ event.created|date:"Y-m-d H:i:s T" }}</td><td>{{ event.actor }}</td><td>{{ event.label }}</td><td>{{ event.target|default:"—" }}</td><td>{{ event.detail|default:"—" }}</td></tr>
+{% endfor %}</tbody></table></div>
+{% if events.has_previous %}<a class="secondary" href="?section=security&amp;page={{ events.previous_page_number }}">← {% translate "Anterior" %}</a>{% endif %}
+{{ events.number }} / {{ events.paginator.num_pages }}
+{% if events.has_next %}<a class="secondary" href="?section=security&amp;page={{ events.next_page_number }}">{% translate "Siguiente" %} →</a>{% endif %}
 {% elif section == 'blocks' %}
 <div class="table-scroll"><table class="history-table"><thead><tr><th>{% translate "Indicativo especial" %}</th><th>{% translate "Operador" %}</th><th>{% translate "Banda" %}</th><th>{% translate "Modo" %}</th><th>{% translate "Acción" %}</th></tr></thead><tbody>
 {% for row in blocks %}<tr><td>{{ row.award.name }}</td><td>{{ row.operator.username }}</td><td>{{ row.band }}</td><td>{{ row.mode }}</td><td><form method="post" action="{% url 'release' row.pk %}" data-confirm="¿Liberar {{ row.band }} · {{ row.mode }} de {{ row.operator.username }} en {{ row.award.name }}?">{% csrf_token %}<button class="secondary">{% translate "Desbloquear" %}</button></form></td></tr>{% empty %}<tr><td colspan="5">{% translate "No hay bloqueos activos." %}</td></tr>{% endfor %}

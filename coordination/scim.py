@@ -13,6 +13,7 @@ from django.views.decorators.http import require_http_methods
 
 from .models import ExternalIdentity, Operator, Reservation
 from .services import close_active
+from .security import actor, record
 
 USER = 'urn:ietf:params:scim:schemas:core:2.0:User'
 MESSAGE = 'urn:ietf:params:scim:api:messages:2.0:'
@@ -65,6 +66,7 @@ def users(request, pk=None):
         raise Http404
     if not compare_digest(request.headers.get('Authorization', '').encode(), f'Bearer {token}'.encode()):
         return error(401, 'Unauthorized')
+    actor.set("SCIM")
     links = ExternalIdentity.objects.filter(issuer=(settings.LDAP_ISSUER or settings.OIDC_ISSUER),
         operator__is_staff=False, operator__is_superuser=False).select_related('operator')
     try:
@@ -79,6 +81,7 @@ def users(request, pk=None):
             if request.method == 'DELETE':
                 link = links.select_for_update().get(pk=pk, operator__authentik_managed=True)
                 set_active(link.operator, False)
+                record('scim', link.operator, request.method)
                 return HttpResponse(status=204)
             data = json.loads(request.body)
             if not isinstance(data, dict) or not isinstance(data.get('active'), bool):
@@ -111,6 +114,7 @@ def users(request, pk=None):
                 link = ExternalIdentity.objects.create(operator=user, issuer=(settings.LDAP_ISSUER or settings.OIDC_ISSUER),
                                                        subject=subject)
             set_active(user, data['active'])
+            record('scim', user, request.method)
             result = response(resource(link), 201 if pk is None else 200)
             result['Location'] = request.build_absolute_uri(request.path.split('/Users')[0] + '/Users/' + str(link.pk))
             return result

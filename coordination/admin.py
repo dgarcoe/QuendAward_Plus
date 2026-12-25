@@ -36,7 +36,9 @@ class OperatorAdmin(UserAdmin):
         from django.db import transaction
         with transaction.atomic():
             users = list(queryset.select_for_update().exclude(pk=request.user.pk))
-            Operator.objects.filter(pk__in=[u.pk for u in users]).update(is_active=False)
+            for user in users:
+                user.is_active = False
+                user.save(update_fields=['is_active'])
             close_active(Reservation.objects.filter(operator__in=users), request.user)
 
     def save_model(self, request, obj, form, change):

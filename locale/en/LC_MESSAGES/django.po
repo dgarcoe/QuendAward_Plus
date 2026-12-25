@@ -1714,3 +1714,57 @@ msgstr "The server is generating other documents. Try again in %(seconds)s secon
 #, python-format
 msgid "Demasiadas solicitudes. Reintenta en %(seconds)s segundos."
 msgstr "Too many requests. Try again in %(seconds)s seconds."
+
+msgid "Inicio de sesión"
+msgstr "Sign-in"
+
+msgid "Acceso fallido"
+msgstr "Failed sign-in"
+
+msgid "Alta"
+msgstr "Account created"
+
+msgid "Baja"
+msgstr "Account deactivated"
+
+msgid "Reactivación"
+msgstr "Account reactivated"
+
+msgid "Permiso concedido"
+msgstr "Role granted"
+
+msgid "Permiso retirado"
+msgstr "Role removed"
+
+msgid "Gestor asignado"
+msgstr "Manager assigned"
+
+msgid "Gestor retirado"
+msgstr "Manager removed"
+
+msgid "Cierre administrativo"
+msgstr "Sessions revoked"
+
+msgid "Actualización SCIM"
+msgstr "SCIM update"
+
+msgid "Se han revocado las sesiones de QuendAward."
+msgstr "QuendAward sessions revoked."
+
+msgid "¿Cerrar todas las sesiones de QuendAward?"
+msgstr "Close all QuendAward sessions?"
+
+msgid "Cerrar sesiones"
+msgstr "Close sessions"
+
+msgid "Seguridad"
+msgstr "Security"
+
+msgid "Última actualización SCIM recibida"
+msgstr "Last SCIM update received"
+
+msgid "Origen"
+msgstr "Source"
+
+msgid "Detalle"
+msgstr "Details"

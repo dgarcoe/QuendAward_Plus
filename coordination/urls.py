@@ -54,6 +54,7 @@ urlpatterns = [
     path('control/', control.panel, name='control'),
     path('control/operators/<int:pk>/', control.edit_operator, name='operator-edit'),
     path('control/operators/<int:pk>/password/', control.password, name='operator-password'),
+    path('control/operators/<int:pk>/revoke/', control.revoke_sessions, name='operator-revoke'),
     path('control/backups/', backups.backups, name='backups'),
     # Diplomas and QSL cards
     path('ranking/diploma/<int:category_id>/', diplomas.ranking, name='diploma-ranking'),

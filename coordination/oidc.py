@@ -54,6 +54,8 @@ def callback(request):
             issuer=settings.OIDC_ISSUER, subject=claims['sub'], operator__is_active=True,
         ).first()
     if identity is None or not isinstance(claims.get('exp'), int):
+        from .security import record
+        record('failed', source='OIDC')
         messages.error(request, 'No se pudo iniciar sesión con Authentik. Consulta con administración.')
         return redirect(reverse('login') + '?stopped=1')
     login(request, identity.operator, backend='django.contrib.auth.backends.ModelBackend')

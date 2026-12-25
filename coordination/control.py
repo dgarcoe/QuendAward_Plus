@@ -10,6 +10,10 @@ from django.contrib.auth.decorators import login_required
 from django.contrib.auth.forms import SetPasswordForm, UserCreationForm
 from django.core.exceptions import PermissionDenied
 from django.db import transaction
+from django.core.paginator import Paginator
+from django.views.decorators.http import require_POST
+from .models import SecurityEvent
+from .security import record, LABELS
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.cache import never_cache
 from .models import Award, Operator, Reservation
@@ -50,6 +54,15 @@ def require_edit(actor, target):
 def panel(request):
     require_admin(request.user)
     section = request.GET.get('section', 'operators')
+    if section == 'security' and request.method == 'GET':
+        events = SecurityEvent.objects.order_by('-pk')
+        page = Paginator(events, 50).get_page(request.GET.get('page'))
+        for event in page:
+            event.label = LABELS.get(event.kind, event.kind)
+        return render(request, 'coordination/control.html', {
+            'tab': 'admin', 'section': section, 'events': page,
+            'sync': events.filter(kind='scim').first(),
+        })
     if section not in ('operators', 'blocks', 'awards'):
         section = 'operators'
     if (settings.LDAP_ISSUER or settings.OIDC_ISSUER) and request.method == "POST":
@@ -106,3 +119,17 @@ def password(request, pk):
         return redirect('control')
     return render(request, 'coordination/operator_form.html', {
         'tab': 'admin', 'operator': operator, 'form': form, 'title': f'Cambiar contraseña · {operator.username}'})
+
+
+@login_required
+@require_POST
+@transaction.atomic
+def revoke_sessions(request, pk):
+    require_admin(request.user)
+    target = get_object_or_404(Operator.objects.select_for_update(), pk=pk)
+    require_edit(request.user, target)
+    if target.pk == request.user.pk:
+        raise PermissionDenied
+    record('revoke', target)
+    messages.success(request, tr('Se han revocado las sesiones de QuendAward.'))
+    return redirect('control')

@@ -94,3 +94,16 @@ La consulta pública mantiene además un máximo de 30 envíos por sesión, tipo
 Con las cuatro plazas ocupadas, las siguientes solicitudes esperan por orden de llegada. La descarga comienza automáticamente en la misma petición. Cada espera mantiene un hilo y una conexión a la base de datos. Reserva conexiones para el resto de la web y configura el tiempo de espera del proxy por encima de la espera más el tiempo de generación. La cola solo guarda un número y una caducidad. Las peticiones interrumpidas por un reinicio deben repetirse.
 
 Los procesos web deben compartir la misma configuración y base PostgreSQL. Las plazas usan bloqueos de sesión con conexión directa, incompatibles con un intermediario que cambie de conexión entre transacciones. En SQLite el límite de generaciones es local a cada proceso. Las vistas previas privadas de los gestores quedan fuera de esta cuota.
+
+### Sesiones y registro de seguridad
+
+En el panel de administración, **Operadores → Cerrar sesiones** revoca todas las sesiones anteriores de esa cuenta en QuendAward. Se comprueba en la siguiente petición. No cierra Authentik, no cancela reservas ni impide volver a entrar. Para impedir el acceso, desactiva la cuenta en el proveedor y comprueba la entrega de la baja. Las asignaciones de gestor y coordinador se conservan.
+
+**Seguridad** muestra las últimas operaciones de escritura SCIM aceptadas, los accesos, los cambios de rol y los cierres administrativos. La fecha SCIM corresponde al último POST, PUT o DELETE correcto. No garantiza que toda la sincronización esté al día. El historial empieza al aplicar la migración 0035 y no se purga automáticamente. Limita el acceso a la base de datos y a sus copias.
+
+| Variable opcional en .env | Segundos por defecto |
+| --- | ---: |
+| SESSION_IDLE_SECONDS | 3600 |
+| SESSION_MAX_SECONDS | 28800 |
+
+Ambos valores admiten enteros de 1 a 100000. Se aplica el primer límite alcanzado. La actividad se mide por peticiones a la aplicación. La actualización automática de actividad, chat, notificaciones e importaciones no reinicia la espera. Leer una pantalla sin interactuar tampoco la reinicia. El despliegue inicial exige volver a iniciar sesión porque las sesiones antiguas carecen de fecha de inicio verificable.

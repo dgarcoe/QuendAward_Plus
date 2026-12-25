@@ -1726,3 +1726,57 @@ msgstr "O servidor está xerando outros documentos. Téntao de novo en %(seconds
 #, python-format
 msgid "Demasiadas solicitudes. Reintenta en %(seconds)s segundos."
 msgstr "Demasiadas solicitudes. Téntao de novo en %(seconds)s segundos."
+
+msgid "Inicio de sesión"
+msgstr "Inicio de sesión"
+
+msgid "Acceso fallido"
+msgstr "Acceso errado"
+
+msgid "Alta"
+msgstr "Alta"
+
+msgid "Baja"
+msgstr "Baixa"
+
+msgid "Reactivación"
+msgstr "Reactivación"
+
+msgid "Permiso concedido"
+msgstr "Permiso concedido"
+
+msgid "Permiso retirado"
+msgstr "Permiso retirado"
+
+msgid "Gestor asignado"
+msgstr "Xestor asignado"
+
+msgid "Gestor retirado"
+msgstr "Xestor retirado"
+
+msgid "Cierre administrativo"
+msgstr "Peche administrativo"
+
+msgid "Actualización SCIM"
+msgstr "Actualización SCIM"
+
+msgid "Se han revocado las sesiones de QuendAward."
+msgstr "Revogáronse as sesións de QuendAward."
+
+msgid "¿Cerrar todas las sesiones de QuendAward?"
+msgstr "Pechar todas as sesións de QuendAward?"
+
+msgid "Cerrar sesiones"
+msgstr "Pechar sesións"
+
+msgid "Seguridad"
+msgstr "Seguridade"
+
+msgid "Última actualización SCIM recibida"
+msgstr "Última actualización SCIM recibida"
+
+msgid "Origen"
+msgstr "Orixe"
+
+msgid "Detalle"
+msgstr "Detalle"
