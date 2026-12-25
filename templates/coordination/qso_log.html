@@ -7,7 +7,7 @@
 <script src="{% static 'qso-charts.js' %}" defer></script>
 
 <h2 class="section-heading">{% translate "Libro de QSOs" %}</h2>
-{% if editable_log %}<details class="outlined qso-import" {% if form.errors or not qso_count %}open{% endif %}><summary>{% translate "Importar archivo ADIF" %}</summary><div><p class="muted">{% translate "Sube un archivo ADIF exportado desde tu logger. Solo se omiten las repeticiones exactas del mismo operador. Máximo 10 MB por subida." %}</p><form method="post" enctype="multipart/form-data" class="account-form">{% csrf_token %}{{ form.as_p }}<button>{% translate "Importar QSOs" %}</button></form></div></details>
+{% if editable_log %}<details class="outlined qso-import" {% if form.errors or not qso_count %}open{% endif %}><summary>{% translate "Importar archivo ADIF" %}</summary><div><p class="muted">{% translate "Sube un archivo ADIF exportado desde tu logger. Solo se omiten las repeticiones exactas del mismo operador. Máximo 20 MB por subida." %}</p><form method="post" enctype="multipart/form-data" class="account-form">{% csrf_token %}{{ form.as_p }}<button>{% translate "Importar QSOs" %}</button></form></div></details>
 {% for batch in pending_batches %}
 <div data-import-progress="{% url 'qso-progress' award.pk batch.token %}" role="status">
   <strong>{{ batch.filename }}</strong>

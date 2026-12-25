@@ -111,6 +111,18 @@ class QSOTests(TestCase):
         upload()
         self.assertEqual(QSO.objects.get().operator, self.user)
 
+    def test_adif_upload_size_boundary(self):
+        from .models import QSOImportJob
+
+        limit = 20 * 1024 * 1024
+        data = ADIF.ljust(limit)
+        accepted = self.client.post(self.url, {'file': SimpleUploadedFile('limit.adi', data)})
+        self.assertRedirects(accepted, self.url, fetch_redirect_response=False)
+        self.assertEqual(QSOImportJob.objects.values_list('size', flat=True).get(), limit)
+        rejected = self.client.post(self.url, {'file': SimpleUploadedFile('large.adif', data + b' ')})
+        self.assertContains(rejected, 'El archivo no puede superar 20 MB.')
+        self.assertEqual(QSOImportJob.objects.count(), 1)
+
     def test_large_import_resumes_and_reports_progress(self):
         from .models import QSOImportJob
         from .qso_import import process_job

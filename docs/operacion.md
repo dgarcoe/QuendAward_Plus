@@ -6,6 +6,8 @@ Los comandos se ejecutan desde la raíz del repositorio. Usa las instrucciones d
 
 ## Despliegue con deploy.sh
 
+El libro admite archivos ADIF de hasta 20 MB (20 × 1024 × 1024 bytes). En el bloque de Nginx que sirve QuendAward, configura `client_max_body_size 21m;` para incluir el formulario. Si actualizas un proxy externo, cambia también su configuración y recarga Nginx tras verificarla con `nginx -t`. Un límite inferior puede provocar un error HTTP 413 antes de que Django reciba el archivo.
+
 Usa Bash, Git y Docker Compose v2 con soporte para --wait y varios --env-file. El script se ejecuta desde la raíz del proyecto y conserva el proyecto Compose. Authentik se administra por separado. Los comandos manuales del resto de la guía son una alternativa.
 
 Ajusta estas opciones en el fichero .env principal. Usa valores literales, sin referencias a otras variables.

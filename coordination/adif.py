@@ -3,7 +3,7 @@ import uuid
 from datetime import date, time
 from decimal import Decimal, InvalidOperation
 
-MAX_ADIF_BYTES = 10 * 1024 * 1024
+MAX_ADIF_BYTES = 20 * 1024 * 1024
 # ADIF 3.1.4 Band Enumeration, lower and upper frequencies in MHz.
 _BAND_RANGES = [
     (band, Decimal(low), Decimal(high))

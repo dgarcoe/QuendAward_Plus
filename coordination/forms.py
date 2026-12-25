@@ -148,9 +148,9 @@ class AwardForm(forms.ModelForm):
 
 
 class ADIFUploadForm(forms.Form):
-    file = forms.FileField(label=tr('Archivo ADIF'), help_text=tr('Máximo 10 MB (.adi, .adif)'), widget=forms.FileInput(attrs={'accept': '.adi,.adif,text/plain'}))
+    file = forms.FileField(label=tr('Archivo ADIF'), help_text=tr('Máximo 20 MB (.adi, .adif)'), widget=forms.FileInput(attrs={'accept': '.adi,.adif,text/plain'}))
 
     def clean_file(self):
         file = self.cleaned_data['file']
-        if file.size > MAX_ADIF_BYTES: raise forms.ValidationError(tr('El archivo no puede superar 10 MB.'))
+        if file.size > MAX_ADIF_BYTES: raise forms.ValidationError(tr('El archivo no puede superar 20 MB.'))
         return file
