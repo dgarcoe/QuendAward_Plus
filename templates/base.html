@@ -1,5 +1,12 @@
 {% load i18n %}{% load static %}<!doctype html>
-{% get_current_language as current_language %}<html lang="{{ current_language }}"><head>{{ client_translations|json_script:"client-translations" }}<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="dark"><title>{% block title %}{% translate "QuendAward · Coordinación de operadores" %}{% endblock %}</title><link rel="stylesheet" href="{% static 'app.css' %}"><script src="{% static 'app.js' %}" defer></script><script src="{% static 'chat.js' %}" defer></script></head>
+{% get_current_language as current_language %}<html lang="{{ current_language }}"><head>{{ client_translations|json_script:"client-translations" }}<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="dark"><title>{% block title %}{% translate "QuendAward · Coordinación de operadores" %}{% endblock %}</title><link rel="stylesheet" href="{% static 'app.css' %}">{% if user.is_authenticated %}
+<link rel="stylesheet" href="{% static 'activity.css' %}">
+<link rel="stylesheet" href="{% static 'chat.css' %}">
+{% endif %}
+{% block page_assets %}{% endblock %}
+<script src="{% static 'app.js' %}" defer></script>
+{% if user.is_authenticated %}<script src="{% static 'live-updates.js' %}" defer></script>{% endif %}
+<script src="{% static 'chat.js' %}" defer></script></head>
 <body><main class="app-shell {% if not user.is_authenticated %}login-shell{% endif %}"><header class="app-header"><form class="language-picker" method="post" action="{% url 'choose-language' %}">{% csrf_token %}
 <input type="hidden" name="next" value="{{ request.get_full_path }}">
 {% get_available_languages as languages %}<label>{% translate "Idioma" %} <select name="language">{% for code, name in languages %}<option value="{{ code }}" {% if code == current_language %}selected{% endif %}>{{ name }}</option>{% endfor %}</select></label>

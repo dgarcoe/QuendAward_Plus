@@ -1,0 +1,337 @@
+.stats-row {
+  grid-template-columns: 140px 1fr 180px;
+  overflow-wrap: anywhere;
+}
+.stats-row .bar-fill {
+  min-width: 0;
+}
+.stats-matrix td {
+  background: #20252e;
+  padding: 5px 1px;
+}
+.stats-matrix td.has-activity {
+  background: #172e43;
+  color: #c3deef;
+}
+.stats-matrix td > span {
+  display: inline;
+  padding: 0;
+}
+.bar-fill.yellow {
+  background: #ffd54f;
+}
+.qso-filters {
+  display: flex;
+  gap: 12px;
+  align-items: end;
+  flex-wrap: wrap;
+  margin: 20px 0;
+}
+.qso-filters label {
+  display: grid;
+  gap: 6px;
+}
+.qso-filters select {
+  min-width: 120px;
+}
+@media (max-width: 750px) {
+  .stats-row {
+    grid-template-columns: 82px 1fr 100px;
+    gap: 8px;
+    font-size: 12px;
+  }
+  .stats-matrix td > span {
+    font-size: 10px;
+    padding: 0;
+  }
+}
+fieldset.choice-group {
+  min-width: 0;
+  margin: 0;
+  padding: 16px;
+  border: 1px solid #363b44;
+  border-radius: 10px;
+}
+.choice-group > div {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(100px, 1fr));
+  gap: 8px;
+}
+.choice-group label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 8px;
+  margin: 0;
+  background: #262730;
+  border-radius: 6px;
+  cursor: pointer;
+}
+.choice-group input {
+  flex-shrink: 0;
+  margin: 0;
+}
+.band-mode-config {
+  grid-column: span 2;
+  min-width: 0;
+  margin: 0;
+  padding: 16px;
+  border: 1px solid #363b44;
+  border-radius: 10px;
+}
+.band-mode-scroll {
+  overflow-x: auto;
+}
+.permission-grid {
+  width: 100%;
+  min-width: 650px;
+  border-collapse: separate;
+  border-spacing: 3px;
+}
+.permission-grid th,
+.permission-grid td {
+  padding: 7px;
+  text-align: center;
+}
+.permission-grid thead th,
+.permission-grid tbody th {
+  background: #262730;
+  border-radius: 5px;
+}
+.permission-grid label {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 34px;
+  cursor: pointer;
+}
+.permission-grid td {
+  background: #183c27;
+  color: #8ee69a;
+  min-width: 52px;
+}
+.permission-grid td.incompatible {
+  background: #292c32;
+  color: #737984;
+}
+.permission-grid input {
+  margin: 0;
+}
+.permission-grid tbody th {
+  text-align: left;
+}
+.permission-grid .slot-label {
+  min-height: 42px;
+  width: 100%;
+  margin: 0;
+}
+.permission-grid .slot-label span {
+  display: none;
+}
+.permission-grid .slot-label input {
+  width: 18px;
+  height: 18px;
+}
+.permission-grid td:has(input:checked) {
+  background: #2fbe68;
+  color: #07130b;
+}
+.award-image-preview {
+  margin: 0 0 24px;
+}
+.award-image-preview img {
+  display: block;
+  max-width: 100%;
+  max-height: 230px;
+  object-fit: contain;
+  border-radius: 8px;
+}
+.award-presentation {
+  display: flex;
+  align-items: flex-start;
+  gap: 24px;
+  flex-wrap: wrap;
+}
+.award-presentation > div {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.award-picture {
+  width: 320px;
+  max-width: 100%;
+  max-height: 340px;
+  object-fit: contain;
+  border-radius: 8px;
+}
+@media (max-width: 750px) {
+  .award-presentation {
+    flex-direction: column;
+  }
+  .award-picture {
+    width: 100%;
+    max-height: 260px;
+  }
+  .choice-group > div {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .choice-group label {
+    font-size: 13px;
+  }
+  .band-mode-config {
+    grid-column: span 1;
+    padding: 10px;
+  }
+  .permission-grid {
+    min-width: 600px;
+    font-size: 12px;
+  }
+}
+/* Activation charts follow the original blue/yellow palette. */
+.stats-chart {
+  position: relative;
+  width: 100%;
+  min-width: 0;
+  margin: 24px 0 12px;
+}
+.stats-chart svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+  font-family: inherit;
+}
+.stats-chart svg [tabindex]:focus {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+.chart-columns {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 40px;
+}
+.chart-columns section {
+  min-width: 0;
+}
+.chart-columns h3 {
+  font-size: 16px;
+  font-weight: 500;
+  color: #a7aab5;
+  margin: 0;
+}
+.hour-chart {
+  display: grid;
+  grid-template-columns: repeat(24, minmax(18px, 1fr));
+  gap: 5px;
+  height: 230px;
+  align-items: end;
+  margin: 22px 0 34px;
+  border-bottom: 1px solid #343943;
+}
+.hour-column {
+  height: 100%;
+  display: grid;
+  grid-template-rows: 20px 1fr 22px;
+  gap: 4px;
+  text-align: center;
+  min-width: 0;
+}
+.hour-column > span,
+.hour-column > small {
+  font-size: 11px;
+  color: #a7aab5;
+}
+.hour-bar {
+  height: 100%;
+  display: flex;
+  align-items: end;
+  background: #151a22;
+}
+.hour-bar i {
+  display: block;
+  width: 100%;
+  min-height: 2px;
+  background: #4db7e5;
+}
+.chart-tooltip {
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  top: 0;
+  margin: 0;
+  padding: 8px 12px;
+  background: #262730;
+  border: 1px solid #555b66;
+  border-radius: 6px;
+  pointer-events: none;
+  z-index: 1;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.chart-legend {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+  list-style: none;
+  padding: 0;
+  font-size: 12px;
+}
+.chart-swatch {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 6px;
+}
+.chart-data summary {
+  font-size: 13px;
+  font-weight: 400;
+  color: #a7aab5;
+}
+@media (max-width: 750px) {
+  .chart-columns {
+    grid-template-columns: 1fr;
+    gap: 24px;
+  }
+  .metrics strong {
+    font-size: 28px;
+  }
+  .stats-chart {
+    margin-top: 16px;
+  }
+  .hour-chart {
+    gap: 2px;
+    height: 170px;
+  }
+  .hour-column > span {
+    display: none;
+  }
+  .hour-column {
+    grid-template-rows: 1fr 18px;
+  }
+  .hour-column > small {
+    font-size: 8px;
+    writing-mode: vertical-rl;
+  }
+}
+/* Spot history remains readable without horizontal scrolling on phones. */
+.dx-history {
+  list-style: none;
+  padding: 0;
+  overflow-wrap: anywhere;
+}
+.dx-history li {
+  padding: 1rem 0;
+  border-bottom: 1px solid #30343c;
+}
+.dx-history p {
+  margin: 0.4rem 0;
+}
+.dx-body {
+  padding: 0 20px 20px;
+}
+.dx-body .account-form {
+  padding: 0;
+}

@@ -26,6 +26,8 @@ jobs:
           cache: pip
       - run: pip install -r requirements-dev.txt
       - run: pre-commit run --all-files
+      - run: node --test tests/*.test.cjs
+      - run: for file in static/*.js; do node --check "$file" || exit 1; done
       - run: python manage.py check
       - run: python manage.py makemigrations --check --dry-run
       - run: python manage.py collectstatic --noinput
