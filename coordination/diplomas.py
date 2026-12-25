@@ -17,6 +17,7 @@ from django.utils.translation import gettext as _, gettext_lazy
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods, require_GET
 
+from .editor_images import image_url, lightweight, sample_layers
 from .award_media import MAX_IMAGE_BYTES, validate_image
 from .models import Award, Diploma, DiplomaIssue
 from .render_queue import render_slot
@@ -165,7 +166,10 @@ def edit_category(request, award, category_id):
         raise PermissionDenied
     if not can_manage(request.user, award):
         raise PermissionDenied
-    category = (get_object_or_404(award.diplomas, pk=category_id)
+    designs = award.diplomas.all()
+    if request.method == 'GET' or request.POST.get('action') == 'layers':
+        designs = lightweight(designs, 'artwork')
+    category = (get_object_or_404(designs, pk=category_id)
                 if category_id else Diploma(award=award))
     original_system = system_for(category)
     action = request.POST.get('action')
@@ -259,10 +263,19 @@ def edit_category(request, award, category_id):
         settings_form = SettingsForm(None, award, categories)
     link = request.build_absolute_uri(diploma_path(award)) if any(c.enabled for c in categories) else ''
     style = layout.cleaned_data if editor and layout.is_valid() else defaults(category)
-    preview = {k: data_uri(img) for k, img in layers(
-        style, award.name, category.name or _('Categoría'), sample, 'María López')}
-    plain = data_uri(background(None), 'JPEG')
-    art = data_uri(background(category.artwork), 'JPEG') if category.artwork else plain
+    label = category.name or _('Categoría')
+
+    def make_layers():
+        return {k: data_uri(img) for k, img in layers(
+            style, award.name, label, sample, 'María López')}
+
+    plain = image_url(award, 'paper')
+    if request.method == 'GET':
+        preview = sample_layers('diploma', style, make_layers, award.name, label, sample.issued_at.date())
+        art = image_url(award, 'diploma', category.pk) if category.pk and category.artwork_bytes else plain
+    else:
+        preview = make_layers()
+        art = data_uri(background(category.artwork), 'JPEG') if category.artwork else plain
     return render(request, 'coordination/diploma_manage.html', dict(
         sources=sources.order_by('award__name', 'name').values('pk', 'award__name', 'name'),
         settings_form=settings_form, method=method, use_shared=use_shared, target=target,

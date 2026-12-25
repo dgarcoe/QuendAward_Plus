@@ -97,7 +97,7 @@
   }
 
   function bindArtwork(image, input, reset) {
-    const original = image.src;
+    const original = image.getAttribute('src');
     let url;
     function refreshImage() {
       if (url) URL.revokeObjectURL(url);

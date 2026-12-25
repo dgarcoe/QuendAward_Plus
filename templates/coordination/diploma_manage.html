@@ -2,7 +2,7 @@
 {% block content %}
 <link rel="stylesheet" href="{% static 'qsl.css' %}?v=3">
 <link rel="stylesheet" href="{% static 'diploma.css' %}">
-<script defer src="{% static 'qsl.js' %}?v=3"></script>
+<script defer src="{% static 'qsl.js' %}?v=4"></script>
 {% include 'coordination/award_nav.html' with area='diplomas' %}
 <h2>{% translate "Diplomas" %} · {{ award.name }}</h2>
 {% if link %}<div class="notice info">{% translate "Enlace público" %} · <a style="overflow-wrap:anywhere" href="{{ link }}">{{ link }}</a></div>{% endif %}
@@ -93,7 +93,7 @@
 <div class="qa-preview">
 <label><input type="checkbox" checked id="qa-snap"> {% translate "Guías de alineación" %} · {% translate "Alt para mover libremente" %}</label>
 <div id="qa-stage" data-width="2100" data-height="1485">
-<img id="qa-art" src="{{ art }}" data-default="{{ plain }}" data-custom="{% if form.instance.artwork %}1{% else %}0{% endif %}" alt="">
+<img decoding="async" id="qa-art" src="{{ art }}" data-default="{{ plain }}" data-custom="{% if art != plain %}1{% else %}0{% endif %}" alt="">
 <span class="dp-panel"></span><span class="dp-divider"></span>
 {% for key, src in layers.items %}<img class="qa-layer" data-key="{{ key }}" draggable="false" src="{{ src }}" alt="{{ key }}">{% endfor %}
 </div>

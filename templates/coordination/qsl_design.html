@@ -1,7 +1,7 @@
 {% extends "base.html" %}{% load i18n static %}
 {% block content %}
 <link rel="stylesheet" href="{% static 'qsl.css' %}?v=3">
-<script defer src="{% static 'qsl.js' %}?v=3"></script>
+<script defer src="{% static 'qsl.js' %}?v=4"></script>
 {% include 'coordination/award_nav.html' with area='qsl' %}
 <h2>{% translate "Diseñar y publicar QSL" %} · {{ card.downloads }} {% translate "Descargas" %}</h2>
 {% if link %}<div class="notice info">{% translate "Enlace público" %} · <a href="{{ link }}" style="overflow-wrap:anywhere">{{ link }}</a></div>{% endif %}
@@ -39,7 +39,7 @@
 <summary>{% translate "Personalizar página pública" %}</summary>
 <p><label>{{ form.public_title.label }} {{ form.public_title }}</label>{{ form.public_title.errors }}</p>
 <p><label>{{ form.public_description.label }} {{ form.public_description }}</label>{{ form.public_description.errors }}</p>
-{% if logo %}<img src="{{ logo }}" alt="" style="max-width:100%;max-height:120px">{% endif %}
+{% if logo %}<img loading="lazy" decoding="async" src="{{ logo }}" alt="" style="max-width:100%;max-height:120px">{% endif %}
 <p><label>{{ form.logo.label }} · JPG, PNG, GIF (5 MB) {{ form.logo }}</label>{{ form.logo.errors }}</p>
 <p><label>{{ form.reset_logo }} {{ form.reset_logo.label }}</label>{{ form.reset_logo.errors }}</p>
 <button type="submit" class="secondary" name="action" value="preview_public" formtarget="_blank">{% translate "Vista previa" %} ↗</button>
@@ -50,14 +50,14 @@
 <p><label>{{ form.front.label }} {{ form.front }}</label>{{ form.front.errors }}</p>
 <p class="muted">{% translate "Fondo horizontal de 1650 × 1050 px recomendado. JPG, PNG o GIF hasta 5 MB. Se conserva la imagen completa." %}</p>
 <p><label>{{ form.reset_front }} {{ form.reset_front.label }}</label></p>
-<img id="qa-front" style="display:block;width:min(100%,825px);aspect-ratio:11/7;object-fit:contain;background:#0b2037" src="{{ front }}" data-default="{{ plain }}" alt="{% translate 'Anverso' %}">
+<img loading="lazy" decoding="async" id="qa-front" style="display:block;width:min(100%,825px);aspect-ratio:11/7;object-fit:contain;background:#0b2037" src="{{ front }}" data-default="{{ plain }}" alt="{% translate 'Anverso' %}">
 </details>
 <h3>{% translate "Reverso" %} · QSOs</h3>
 <div class="qa-editor">
 <div class="qa-preview">
 <label><input type="checkbox" checked id="qa-snap"> {% translate "Guías de alineación" %} · {% translate "Alt para mover libremente" %}</label>
 <div id="qa-stage">
-<img id="qa-art" src="{{ background }}" data-default="{{ plain }}" alt="">
+<img decoding="async" id="qa-art" src="{{ background }}" data-default="{{ plain }}" alt="">
 {% for key, src in layers.items %}<img class="qa-layer" data-key="{{ key }}" draggable="false" src="{{ src }}" alt="{{ key }}">{% endfor %}
 </div>
 <p class="muted">{% translate "Ejemplo con datos ficticios" %} · {% translate "Arrastra cada bloque o ajusta sus coordenadas." %}</p>

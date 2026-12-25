@@ -15,6 +15,7 @@ from django.db import transaction
 from django.db.models import F
 from django.utils import timezone
 from django.http import Http404, HttpResponse, JsonResponse
+from .editor_images import image_url, lightweight, sample_layers
 from .qsl_layout import Layout, SIZES, defaults, paint, data_uri
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils.translation import gettext as _, gettext_lazy
@@ -130,7 +131,10 @@ def design(request, pk):
     award = get_object_or_404(Award, pk=pk)
     if not can_manage(request.user, award):
         raise PermissionDenied
-    card = QSLCard.objects.filter(award=award).first() or QSLCard(award=award)
+    cards = QSLCard.objects.filter(award=award)
+    if request.method == 'GET' or request.POST.get('action') == 'layers':
+        cards = lightweight(cards, 'front_artwork', 'artwork', 'public_logo')
+    card = cards.first() or QSLCard(award=award)
     link = request.build_absolute_uri(public_path(card)) if card.enabled else ''
     action = request.POST.get('action')
     sources = QSLCard.objects.exclude(award=award)
@@ -141,9 +145,14 @@ def design(request, pk):
         source_id = request.POST.get('source', '')
         if not re.fullmatch(r'[0-9]{1,18}', source_id):
             raise Http404
+        if action == 'layers':
+            sources = sources.defer('front_artwork', 'artwork', 'public_logo')
         source = get_object_or_404(sources.select_related('award'), pk=source_id)
         # Keep the draft in memory. Recheck access on preview and save.
-        for attr in ('front_artwork', 'artwork', 'layout', 'horizontal', 'vertical'):
+        attrs = ('layout', 'horizontal', 'vertical')
+        if action != 'layers':
+            attrs += ('front_artwork', 'artwork')
+        for attr in attrs:
             setattr(card, attr, getattr(source, attr))
     submitted = request.method == 'POST' and action != 'copy'
     editing = submitted and 'editor' in request.POST
@@ -170,16 +179,27 @@ def design(request, pk):
             return HttpResponse(draw_card(card, 'EA1TEST', sample, 1, 1, 'PDF'), content_type='application/pdf')
         return HttpResponse(draw_card(card, 'EA1TEST', sample, 1, 1), content_type='image/jpeg')
     style = layout.cleaned_data if editing and layout.is_valid() else defaults(card)
-    layers = {key: data_uri(paint(style, key, 'EA1TEST', sample, 1, 1)) for key in SIZES}
+    def make_layers():
+        return {key: data_uri(paint(style, key, 'EA1TEST', sample, 1, 1)) for key in SIZES}
+
     if action == 'layers':
-        return JsonResponse(layers)
-    plain = data_uri(background(award, None), 'JPEG')
-    front = data_uri(background(award, card.front_artwork), 'JPEG') if card.front_artwork else plain
-    back = data_uri(background(award, card.artwork), 'JPEG') if card.artwork else plain
+        return JsonResponse(make_layers())
+    plain = image_url(award, 'card')
+    if request.method == 'GET':
+        layers = sample_layers('qsl', style, make_layers)
+        front = image_url(award, 'front') if card.pk and card.front_artwork_bytes else plain
+        back = image_url(award, 'back') if card.pk and card.artwork_bytes else plain
+        logo = image_url(award, 'logo') if card.pk and card.public_logo_bytes else ''
+    else:
+        # Unsaved drafts can differ from the stored artwork.
+        layers = make_layers()
+        logo = logo_uri(card)
+        front = data_uri(background(award, card.front_artwork), 'JPEG') if card.front_artwork else plain
+        back = data_uri(background(award, card.artwork), 'JPEG') if card.artwork else plain
     return render(request, 'coordination/qsl_design.html', dict(
         award=award, form=form, card=card, link=link, layout=layout, layers=layers,
         sources=sources.order_by('award__name').values('pk', 'award__name'), source=source,
-        stats=download_stats(card), logo=logo_uri(card), front=front, background=back, plain=plain, tab='manage'))
+        stats=download_stats(card), logo=logo, front=front, background=back, plain=plain, tab='manage'))
 
 
 
