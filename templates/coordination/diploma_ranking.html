@@ -2,8 +2,8 @@
 {% block title %}{% translate "Clasificación" %} · {{ award.name }}{% endblock %}
 {% block content %}
 <a href="{{ link }}">← {% translate "Diplomas" %}</a>
-<h1>{{ award.name }} · {{ category.name }}</h1>
-<h2>{% translate "Clasificación" %}</h2>
+<h1><span>{% translate "Clasificación" %}</span> {{ award.name }}</h1>
+<h2>{{ category.name }}</h2>
 {% include "coordination/diploma_points.html" %}
 <div class="table-scroll"><table class="history-table">
 <thead><tr><th>#</th><th>{% translate "Indicativo" %}</th><th>{% translate "Puntos" %}</th><th>QSOs</th><th>{% translate "Días UTC distintos" %}</th><th>{% translate "Combinaciones banda/modo" %}</th></tr></thead>

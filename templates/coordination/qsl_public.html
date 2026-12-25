@@ -1,7 +1,7 @@
 {% extends "coordination/public_base.html" %}{% load i18n %}
 {% block content %}
-{% if logo %}<img src="{{ logo }}" alt="" style="display:block;max-width:100%;max-height:160px;margin:0 auto 1.5rem">{% endif %}
-<h1>QSL · {{ award.name }}</h1>
+{% if logo %}<img src="{{ logo }}" alt="" class="event-logo">{% endif %}
+<h1><span>QSL</span> {{ award.name }}</h1>
 {% if public_title %}<h2>{{ public_title }}</h2>{% endif %}
 {% if public_description %}<p>{{ public_description|linebreaksbr }}</p>{% endif %}
 <p>{% translate "Introduce el indicativo que usaste y la fecha UTC del contacto." %}</p>
@@ -28,5 +28,5 @@
 {% if page.has_next %}<button class="secondary" name="page" value="{{ page.next_page_number }}">→</button>{% endif %}
 </form>
 {% elif searched %}<p class="notice info">{% translate "No hay contactos disponibles para esa combinación. Comprueba el indicativo y la fecha UTC." %}</p>{% endif %}
-{% if diplomas_url %}<p><a href="{{ diplomas_url }}">🏆 {% translate "Diplomas" %} · {{ award.name }}</a></p>{% endif %}
+{% if diplomas_url %}<p><a href="{{ diplomas_url }}">{% translate "Diplomas" %} · {{ award.name }} →</a></p>{% endif %}
 {% endblock %}

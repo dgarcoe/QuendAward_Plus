@@ -11,13 +11,22 @@ class OperatorLanguageMiddleware:
     def __init__(self, get_response):
         self.get_response = get_response
 
+    def process_view(self, request, view_func, view_args, view_kwargs):
+        # Resolve by route name so subpath deployments and legacy links behave alike.
+        if request.resolver_match.url_name in {
+            'qsl-public', 'qsl-callsign', 'diploma-public', 'diploma-id',
+            'diploma-verify', 'diploma-ranking',
+        }:
+            request.LANGUAGE_CODE = request.session.get('public_language', 'en')
+            translation.activate(request.LANGUAGE_CODE)
+
     def __call__(self, request):
         language = (request.user.language if request.user.is_authenticated
                     else request.session.get('guest_language', settings.LANGUAGE_CODE))
         with translation.override(language):
             request.LANGUAGE_CODE = language
             response = self.get_response(request)
-            response.setdefault('Content-Language', language)
+            response.setdefault('Content-Language', request.LANGUAGE_CODE)
             return response
 
 
@@ -25,7 +34,9 @@ class OperatorLanguageMiddleware:
 def choose(request):
     language = request.POST.get('language')
     if language in dict(settings.LANGUAGES):
-        if request.user.is_authenticated:
+        if request.POST.get('scope') == 'public':
+            request.session['public_language'] = language
+        elif request.user.is_authenticated:
             Operator.objects.filter(pk=request.user.pk).update(language=language)
         else:
             request.session['guest_language'] = language

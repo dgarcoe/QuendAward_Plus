@@ -1,0 +1,56 @@
+*{box-sizing:border-box}
+:root{color-scheme:dark;--panel:#181c20;--edge:#343e45;--muted:#b0bec8;--accent:#94d3ef}
+body{margin:0;background:#101316;color:#edf1f4;font:16px/1.5 Arial,sans-serif}
+header{background:var(--panel);border-bottom:1px solid var(--edge)}
+.top,main,footer{width:min(860px,92%);margin-inline:auto}
+.top,.wordmark,.language-picker,.language-picker label,.action-row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.top{justify-content:space-between;padding:15px 0}
+.wordmark{gap:9px;font-weight:700;font-size:19px;letter-spacing:-.5px}
+.wordmark svg{width:26px;height:26px;color:var(--accent)}
+.language-picker label,.muted,small,footer{font-size:14px;color:var(--muted)}
+main{margin-block:clamp(24px,5vw,54px);overflow-wrap:anywhere}
+footer{padding:18px 0;border-top:1px solid var(--edge)}
+h1,h2,h3{line-height:1.2;margin:24px 0 12px}
+h1{font:600 clamp(28px,5vw,40px)/1.2 ui-monospace,monospace;letter-spacing:-.035em}
+h1 span{display:block;color:var(--accent);font:600 14px/1.4 Arial,sans-serif;letter-spacing:.08em;text-transform:uppercase;margin-bottom:6px}
+h2{font-size:22px}
+h3{font-size:18px}
+p{margin:12px 0}
+a,summary{color:var(--accent);text-underline-offset:4px;cursor:pointer}
+a:hover,summary:hover{color:white}
+.event-logo{display:block;max-width:100%;max-height:150px;object-fit:contain}
+input,select,button{font:inherit;color:inherit;min-width:0;max-width:100%;border-radius:4px;border:1px solid #43505a;background:#252b30;padding:9px 12px;min-height:44px}
+select{font-size:15px;cursor:pointer}
+input:not([type=hidden]){display:block;width:100%;margin-top:6px}
+input[name=call]{text-transform:uppercase;font-family:ui-monospace,monospace}
+button{background:#24647e;border-color:#408dad;font-weight:600;cursor:pointer}
+button:hover:not(:disabled){background:#307c9a}
+button.secondary{background:#252b30;border-color:var(--edge)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.account-form,.category,details{margin:20px 0;padding:clamp(15px,3vw,24px);background:var(--panel);border:1px solid var(--edge);border-radius:5px}
+.account-form,.account-form fieldset{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start}
+.account-form fieldset{min-width:0;margin:0;grid-column:1/-1}
+.account-form p{margin:0}
+.account-form label{font-size:14px;font-weight:600}
+.account-form :is(button,.muted,.errorlist,p:has([name=person])){grid-column:1/-1;justify-self:start}
+.account-form:has(.errorlist){display:block}
+.account-form:has(.errorlist) p{margin-bottom:14px}
+.errorlist,.error{color:#ffada5}
+.notice{padding:14px 16px;background:#302022;border-left:3px solid currentColor}
+.info{background:#142832;color:#b5ddeb}
+.category h3{margin:0;color:var(--accent)}
+.category.earned,.verified{border-left:3px solid #73dfba}
+.verified{background:#15302b;color:#9be9cb}
+progress{display:block;height:10px;margin:14px 0}
+.table-scroll{max-width:100%;overflow:auto;margin:16px 0}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th,td{text-align:left;padding:10px;border-bottom:1px solid var(--edge);white-space:nowrap}
+th{background:#20292f;color:#bed0da;font-size:14px}
+@media(max-width:600px){
+  .account-form,.account-form fieldset{grid-template-columns:minmax(0,1fr)}
+  .account-form button,.action-row button:not(.secondary),.category button{width:100%}
+  .language-picker label{font-size:0;gap:0}
+  .wordmark{font-size:16px;gap:5px}
+  select{padding-inline:6px}
+  td,th{padding:8px 6px;font-size:13px}
+}

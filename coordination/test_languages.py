@@ -36,3 +36,33 @@ class LanguageTests(TestCase):
         with patch('coordination.management.commands.telegram_bot.api') as api:
             deliver()
             self.assertIn('EA1XYZ reserved 20m on SSB', api.call_args.kwargs['text'])
+
+    def test_public_language_is_independent_of_login_and_account(self):
+        from .models import Diploma, DiplomaIssue, QSLCard
+
+        card = QSLCard.objects.create(award=self.award, enabled=True)
+        diploma = Diploma.objects.create(award=self.award, name='Gold', enabled=True, ranking=True)
+        issue = DiplomaIssue.objects.create(diploma=diploma, serial=1, call='EA1ABC')
+        urls = [
+            reverse('qsl-callsign', args=[self.award.name]),
+            reverse('qsl-public', args=[card.token]),
+            reverse('diploma-public', args=[self.award.name]),
+            reverse('diploma-id', args=[self.award.pk]),
+            reverse('diploma-ranking', args=[diploma.pk]),
+            reverse('diploma-verify', args=[issue.token]),
+        ]
+        for url in urls:
+            page = self.client.get(url)
+            self.assertContains(page, '<html lang="en">')
+            self.assertContains(page, 'public.css')
+            self.assertEqual(page['Content-Language'], 'en')
+        self.assertContains(self.client.get(urls[0]), 'Find contacts')
+        self.assertContains(self.client.get(urls[2]), 'Check progress')
+        self.client.post(reverse('choose-language'), dict(language='gl', scope='public', next=urls[0]))
+        self.assertContains(self.client.get(urls[2]), '<html lang="gl">')
+        self.assertContains(self.client.get(reverse('login')), '<html lang="es">')
+        self.client.force_login(self.user)
+        self.client.post(reverse('choose-language'), dict(language='en', scope='public', next=urls[0]))
+        self.assertContains(self.client.get(urls[0]), '<html lang="en">')
+        self.user.refresh_from_db()
+        self.assertEqual(self.user.language, 'es')

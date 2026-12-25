@@ -1,8 +1,7 @@
 {% extends "coordination/public_base.html" %}{% load i18n %}
 {% block title %}{% translate "Diplomas" %} · {{ award.name }}{% endblock %}
 {% block content %}
-<h1>🏆 {{ award.name }}</h1>
-<h2>{% translate "Diplomas" %}</h2>
+<h1><span>{% translate "Diplomas" %}</span> {{ award.name }}</h1>
 {% if award.finished %}<p class="notice info">{% if award.reviewing %}{% translate "Resultados en revisión" %}{% else %}{% translate "Actividad cerrada" %}{% endif %}</p>{% endif %}
 <p>{% translate "Indica la fecha UTC de uno de tus contactos. Se comprobará toda la actividad." %}</p>
 <form class="account-form outlined" method="post">{% csrf_token %}
@@ -24,8 +23,8 @@
 {% elif searched %}<p class="notice info">{% translate "No hay contactos disponibles para esa combinación." %}</p>{% endif %}
 <p class="muted">{% translate "Repeticiones" %} · {{ award.get_duplicate_rule_display }} (UTC)</p>
 {% for category in categories %}
-<section class="outlined" style="margin:1rem 0;padding:1.2rem">
-<h3 style="margin-top:0">{{ category.name }}</h3>
+<section class="category{% if category.earned %} earned{% endif %}">
+<h3>{{ category.name }}</h3>
 {% if rates and not category.shared %}<p class="muted">{% translate "Esta categoría conserva sus reglas anteriores y no usa la tabla de puntos común." %}</p>{% endif %}
 {% if category.system != 'points' %}<p>{% translate "QSOs válidos" %} {% if totals %}{{ category.result.minimum }} / {% endif %}{{ category.minimum }}{% if category.system == 'custom' %} ·
 {% translate "Bandas distintas" %} {% if totals %}{{ category.result.bands }} / {% endif %}{{ category.bands }} ·
