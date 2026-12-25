@@ -59,6 +59,8 @@ urlpatterns = [
     path('control/backups/', backups.backups, name='backups'),
     # Diplomas and QSL cards
     path('ranking/diploma/<int:category_id>/', diplomas.ranking, name='diploma-ranking'),
+    path('ranking/<path:callsign>/', diplomas.standings, name='award-standings'),
+    path('ranking-id/<int:pk>/', diplomas.standings, name='award-standings-id'),
     path('manage/<int:pk>/diplomas/', diplomas.manage, name='diploma-manage'),
     path('manage/<int:pk>/diplomas/<int:category_id>/', diplomas.manage, name='diploma-edit'),
     path('verify/diploma/<uuid:token>/', diplomas.verify, name='diploma-verify'),

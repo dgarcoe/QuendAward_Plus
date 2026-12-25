@@ -1840,3 +1840,15 @@ msgstr "Duplicar"
 
 msgid "Todavía no hay categorías."
 msgstr "Aínda non hai categorías."
+
+msgid "Ver clasificación"
+msgstr "Ver clasificación"
+
+msgid "Publicar clasificación general"
+msgstr "Publicar clasificación xeral"
+
+msgid "Guardar clasificación"
+msgstr "Gardar clasificación"
+
+msgid "El enlace aparecerá al comenzar la actividad con alguna categoría publicada."
+msgstr "A ligazón aparecerá ao comezar a actividade con algunha categoría publicada."

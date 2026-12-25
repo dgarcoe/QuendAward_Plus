@@ -58,6 +58,7 @@ class ExternalIdentity(models.Model):
 
 class Award(models.Model):
     group_scoring_modes = models.BooleanField(default=True, editable=False)
+    public_standings = models.BooleanField(default=False, editable=False)
     diploma_rates = models.JSONField(default=dict, blank=True, editable=False)
     time_zone = models.CharField(_("Zona horaria de la actividad"), max_length=64, default="UTC")
     review_until = models.DateTimeField(null=True, editable=False)

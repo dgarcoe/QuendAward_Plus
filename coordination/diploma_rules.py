@@ -5,7 +5,7 @@ from itertools import groupby
 from django import forms
 from django.utils.translation import gettext_lazy as _
 
-from .diploma_scoring import score, shared
+from .diploma_scoring import rate, score, shared, system, target_field
 from .dxcc import UNKNOWN, resolve
 from .models import BANDS, MODES, QSO
 
@@ -167,6 +167,26 @@ def leaderboard(category):
         result = evaluate(category, call, group)
         if result['minimum']:
             board.append(result)
+    return rank_board(board)
+
+
+def award_leaderboard(award, categories):
+    # Shared thresholds are comparable. Legacy requirements are evaluated independently.
+    field = target_field(system(award))
+    levels = sorted((c for c in categories if shared(c)), key=lambda c: (-getattr(c, field), c.name))
+    legacy = [c for c in categories if not shared(c)]
+    board = []
+    for call, group in groupby(contacts(award).iterator(), key=lambda row: row[0]):
+        rows = list(group)
+        points = sum(rate(award.diploma_rates, r[3]) for r in rows) if award.diploma_rates else len(rows)
+        highest = next((getattr(c, field) for c in levels if points >= getattr(c, field)), None)
+        earned = [c.name for c in levels if getattr(c, field) == highest]
+        earned.extend(c.name for c in legacy if evaluate(c, call, rows)['earned'])
+        board.append(dict(call=call, minimum=len(rows), points=points, earned=earned))
+    return rank_board(board)
+
+
+def rank_board(board):
     board.sort(key=lambda row: (-row['points'], row['call']))
     previous = None
     for i, row in enumerate(board, 1):

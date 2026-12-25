@@ -2,6 +2,7 @@
 {% block title %}{% translate "Diplomas" %} · {{ award.name }}{% endblock %}
 {% block content %}
 <h1><span>{% translate "Diplomas" %}</span> {{ award.name }}</h1>
+{% if standings_url %}<p><a href="{{ standings_url }}">{% translate "Ver clasificación" %} →</a></p>{% endif %}
 {% if award.finished %}<p class="notice info">{% if award.reviewing %}{% translate "Resultados en revisión" %}{% else %}{% translate "Actividad cerrada" %}{% endif %}</p>{% endif %}
 <p>{% translate "Indica la fecha UTC de uno de tus contactos. Se comprobará toda la actividad." %}</p>
 <form class="account-form outlined" method="post">{% csrf_token %}

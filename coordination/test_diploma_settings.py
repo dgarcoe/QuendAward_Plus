@@ -78,3 +78,49 @@ class SharedScoringTests(TestCase):
                          [5, 5, 5, 10, 0])
         self.assertEqual(self.client.post(self.url, dict(self.rules, rate_SSB=-1)).status_code, 200)
         self.assertEqual(self.client.post(self.url, dict(self.rules, **{'rate_'+k:0 for k in DEFAULT_RATES})).status_code, 200)
+
+    def test_public_standings_opt_in_and_levels(self):
+        board = reverse('award-standings', args=[self.award.name])
+        self.assertEqual(self.client.get(board).status_code, 404)
+        self.award.diplomas.create(name='Bronze', minimum=2, enabled=True)
+        self.award.diplomas.create(name='Silver', minimum=4, enabled=True)
+        self.award.diplomas.create(name='Hidden', minimum=5)
+        self.award.duplicate_rule = 'daily_band_mode'
+        self.award.save()
+        self.assertNotContains(self.client.get(self.public), board)
+        self.assertEqual(self.client.get(board).status_code, 404)
+        enable = dict(action='standings', public_standings='on')
+        self.assertRedirects(self.client.post(self.url, enable), self.url)
+        self.assertContains(self.client.get(self.url), board)
+        self.client.logout()
+        self.assertContains(self.client.get(self.public), board)
+        page = self.client.get(board)
+        self.assertEqual(page['Content-Language'], 'en')
+        self.assertNotContains(page, self.user.username)
+        self.assertNotContains(page, 'Hidden')
+        row = page.context['page'][0]
+        self.assertEqual((row['minimum'], row['earned']), (4, ['Silver']))
+        self.client.force_login(Operator.objects.create_user(username='EA1OTHER'))
+        self.assertEqual(self.client.post(self.url, dict(action='standings')).status_code, 403)
+        self.client.force_login(self.user)
+        self.client.post(self.url, dict(action='standings'))
+        self.assertEqual(self.client.get(board).status_code, 404)
+
+    def test_point_standings_ties_and_publication(self):
+        self.client.post(self.url, self.rules)
+        self.client.post(self.url, dict(action='standings', public_standings='on'))
+        board = reverse('award-standings', args=['eg40rkv'])
+        self.assertEqual(self.client.get(board).status_code, 404)
+        self.client.post(self.url, dict(action='save', shared_method='points', name='Gold',
+                                       target=22, enabled='on'))
+        for call, mode in [('EA2XYZ', 'CW'), ('EA3XYZ', 'CWR'), ('EA4XYZ', 'USB')]:
+            QSO.objects.create(operator=self.user, award=self.award, call=call, band='20m',
+                               mode=mode, batch_id=uuid4(), qso_date=date(2026, 6, 1), time_on=time(12))
+        page = self.client.get(board).context['page']
+        self.assertEqual([(r['position'], r['points']) for r in page], [(1, 22), (2, 10), (2, 10), (4, 5)])
+        self.assertEqual(page[0]['earned'], ['Gold'])
+        self.assertEqual(page[1]['earned'], [])
+        self.award.refresh_from_db()
+        self.award.start_date = timezone.now().date() + timedelta(days=2)
+        self.award.save()
+        self.assertEqual(self.client.get(board).status_code, 404)

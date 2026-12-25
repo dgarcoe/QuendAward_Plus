@@ -1828,3 +1828,15 @@ msgstr "Duplicate"
 
 msgid "Todavía no hay categorías."
 msgstr "No categories yet."
+
+msgid "Ver clasificación"
+msgstr "View standings"
+
+msgid "Publicar clasificación general"
+msgstr "Publish overall standings"
+
+msgid "Guardar clasificación"
+msgstr "Save standings"
+
+msgid "El enlace aparecerá al comenzar la actividad con alguna categoría publicada."
+msgstr "The link will appear once the event starts and at least one category is published."

@@ -15,7 +15,7 @@ class OperatorLanguageMiddleware:
         # Resolve by route name so subpath deployments and legacy links behave alike.
         if request.resolver_match.url_name in {
             'qsl-public', 'qsl-callsign', 'diploma-public', 'diploma-id',
-            'diploma-verify', 'diploma-ranking',
+            'diploma-verify', 'diploma-ranking', 'award-standings', 'award-standings-id',
         }:
             request.LANGUAGE_CODE = request.session.get('public_language', 'en')
             translation.activate(request.LANGUAGE_CODE)

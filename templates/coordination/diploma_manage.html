@@ -13,7 +13,17 @@
 {% if not award.frozen %}<div class="callsign-actions"><a class="new-callsign" href="{{ list_url }}?new=1"><span aria-hidden="true">+</span> {% translate "Nueva categoría" %}</a></div>{% endif %}
 </header>
 {% if link %}<div class="notice info">{% translate "Enlace público" %} · <a style="overflow-wrap:anywhere" href="{{ link }}">{{ link }}</a></div>{% endif %}
-{% if not award.frozen %}{% include 'coordination/diploma_settings.html' %}{% endif %}
+{% if standings_url %}<p><a class="secondary" href="{{ standings_url }}" target="_blank" rel="noopener">{% translate "Ver clasificación" %} ↗</a></p>{% endif %}
+{% if not award.frozen %}
+<form class="outlined" method="post" action="{{ list_url }}">
+{% csrf_token %}<input type="hidden" name="action" value="standings">
+<label><input type="checkbox" name="public_standings" {% if award.public_standings %}checked{% endif %}> {% translate "Publicar clasificación general" %}</label>
+<p class="muted">{% translate "La clasificación muestra todos los indicativos con contactos válidos, aunque no hayan solicitado el diploma." %}</p>
+{% if award.public_standings and not standings_url %}<p>{% translate "El enlace aparecerá al comenzar la actividad con alguna categoría publicada." %}</p>{% endif %}
+<button>{% translate "Guardar clasificación" %}</button>
+</form>
+{% include 'coordination/diploma_settings.html' %}
+{% endif %}
 {% if categories %}
 <div class="table-scroll"><table class="history-table dp-categories">
 <thead><tr><th>{% translate "Categoría" %}</th><th>{% translate "Sistema de concesión" %}</th><th>{% translate "Emitidos" %}</th><th>{% translate "Descargas" %}</th>{% if not award.frozen %}<th>{% translate "Acciones" %}</th>{% endif %}</tr></thead>

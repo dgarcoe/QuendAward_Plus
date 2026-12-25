@@ -2,6 +2,14 @@
 
 Haz una copia con `./deploy.sh backup` y actualiza con `./deploy.sh update`. La actualización instala qrcode y aplica las migraciones hasta la 0031. Las actividades existentes empiezan sin categorías públicas.
 
+## Clasificación general
+
+En **Indicativos → Diplomas**, marca **Publicar clasificación general** y pulsa **Guardar clasificación**. Está desactivada por defecto. Cuando la actividad haya comenzado y exista una categoría publicada, **Ver clasificación** abre el listado público. Para EG40RKV la ruta es `/ranking/EG40RKV/` bajo el prefijo de la aplicación.
+
+Se muestran los indicativos de los corresponsales con QSOs válidos aunque no hayan descargado un diploma. El orden depende de los QSOs válidos o de los puntos por modo. Los empates comparten posición. Se muestra el nivel público más alto alcanzado y, por separado en la misma celda, las categorías antiguas que cumplan sus requisitos propios. No se incluyen nombres personales, operadores ni categorías privadas.
+
+Desmarca la casilla y guarda para retirar la clasificación general. Las clasificaciones antiguas por categoría se controlan por separado.
+
 ## Crear una categoría
 
 1. En **Gestionar indicativos especiales**, abre una actividad guardada y pulsa **Diplomas**. Pueden hacerlo los gestores del indicativo y los administradores generales.

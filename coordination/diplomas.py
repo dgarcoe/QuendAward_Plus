@@ -28,7 +28,7 @@ from .qsl_layout import data_uri
 from .diploma_layout import SIZE, Layout, defaults, background, layers
 from .diploma_settings import SettingsForm
 from .diploma_scoring import mode_breakdown, shared, system, target_field
-from .diploma_rules import Advanced, contacts, counts, describe, evaluate, leaderboard, matrix, system_for
+from .diploma_rules import Advanced, award_leaderboard, contacts, counts, describe, evaluate, leaderboard, matrix, system_for
 from .diploma_validation import MINIMA, SCORING, single_contact_points, validate_repetitions
 from .services import can_manage, is_admin
 
@@ -143,6 +143,28 @@ def ranking(request, category_id):
         page=Paginator(rows, 50).get_page(request.GET.get('page'))))
 
 
+def standings_path(award):
+    if not award.public_standings or award.scheduled:
+        return ''
+    if callsign_award_id(award.name) == award.pk:
+        return reverse('award-standings', args=[award.name.upper()])
+    return reverse('award-standings-id', args=[award.pk])
+
+
+@never_cache
+@require_GET
+def standings(request, callsign=None, pk=None):
+    award = get_object_or_404(Award, pk=callsign_award_id(callsign) if callsign else pk,
+                              public_standings=True)
+    categories = list(award.diplomas.filter(enabled=True).defer('artwork', 'layout'))
+    if award.scheduled or not categories:
+        raise Http404
+    board = award_leaderboard(award, categories)
+    return render(request, 'coordination/diploma_ranking.html', dict(
+        award=award, link=diploma_path(award), general=True,
+        page=Paginator(board, 50).get_page(request.GET.get('page'))))
+
+
 def certificate(request, category, issue, person=''):
     url = request.build_absolute_uri(reverse('diploma-verify', args=[issue.token])) if issue.pk else None
     return HttpResponse(render_pdf(category, issue, person, url), content_type='application/pdf')
@@ -152,8 +174,7 @@ def certificate(request, category, issue, person=''):
 @never_cache
 @require_http_methods(['GET', 'POST'])
 def manage(request, pk, category_id=None):
-    # Only the two actions that persist changes need the activity lock.
-    if request.POST.get('action') in ('settings', 'save'):
+    if request.POST.get('action') in ('settings', 'save', 'standings'):
         with transaction.atomic():
             award = get_object_or_404(Award.objects.select_for_update(), pk=pk)
             return edit_category(request, award, category_id)
@@ -180,6 +201,7 @@ def category_list(request, award):
     link = request.build_absolute_uri(diploma_path(award)) if any(c.enabled for c in categories) else ''
     return render(request, 'coordination/diploma_manage.html', dict(
         award=award, categories=categories, link=link, settings_form=settings_form,
+        standings_url=standings_path(award) if link else '',
         method=system(award), tab='manage'))
 
 
@@ -190,6 +212,10 @@ def edit_category(request, award, category_id):
     if not can_manage(request.user, award):
         raise PermissionDenied
     action = request.POST.get('action')
+    if action == 'standings':
+        award.public_standings = request.POST.get('public_standings') == 'on'
+        award.save(update_fields=['public_standings'])
+        return redirect('diploma-manage', pk=pk)
     duplicate = request.GET.get('duplicate')
     if award.frozen or action == 'settings' or (
         request.method == 'GET' and not category_id and not duplicate and request.GET.get('new') != '1'
@@ -375,7 +401,7 @@ def public(request, callsign=None, pk=None):
                 category.score = result['points']
                 category.percent = result['percent']
     return render(request, 'coordination/diploma_public.html', dict(
-        award=award, categories=categories, form=form, rates=rates, breakdown=breakdown, total_points=total_points, totals=totals, modes=modes, grid=grid, searched=form.is_valid()))
+        award=award, categories=categories, form=form, standings_url=standings_path(award), rates=rates, breakdown=breakdown, total_points=total_points, totals=totals, modes=modes, grid=grid, searched=form.is_valid()))
 
 
 @never_cache

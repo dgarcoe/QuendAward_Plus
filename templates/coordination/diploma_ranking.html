@@ -3,6 +3,15 @@
 {% block content %}
 <a href="{{ link }}">← {% translate "Diplomas" %}</a>
 <h1><span>{% translate "Clasificación" %}</span> {{ award.name }}</h1>
+{% if general %}
+<p class="muted">{% if award.diploma_rates %}{% translate "Por puntos" %}{% else %}{% translate "Por número de QSOs" %}{% endif %} · {{ award.get_duplicate_rule_display }} (UTC)</p>
+<div class="table-scroll"><table>
+<thead><tr><th>#</th><th>{% translate "Indicativo" %}</th><th>QSOs</th>{% if award.diploma_rates %}<th>{% translate "Puntos" %}</th>{% endif %}<th>{% translate "Categoría" %}</th></tr></thead>
+<tbody>{% for row in page %}
+<tr><td>{{ row.position }}</td><th scope="row">{{ row.call }}</th><td>{{ row.minimum }}</td>{% if award.diploma_rates %}<td><strong>{{ row.points }}</strong></td>{% endif %}<td>{{ row.earned|join:", "|default:"—" }}</td></tr>
+{% empty %}<tr><td colspan="{% if award.diploma_rates %}5{% else %}4{% endif %}">{% translate "Sin contactos" %}</td></tr>{% endfor %}
+</tbody></table></div>
+{% else %}
 <h2>{{ category.name }}</h2>
 {% include "coordination/diploma_points.html" %}
 <div class="table-scroll"><table class="history-table">
@@ -10,6 +19,7 @@
 <tbody>{% for row in page %}
 <tr><td>{{ row.position }}</td><td>{{ row.call }}</td><td><strong>{{ row.points }}</strong></td><td>{{ row.minimum }}</td><td>{{ row.days }}</td><td>{{ row.pairs }}</td></tr>
 {% empty %}<tr><td colspan="6">{% translate "Sin contactos" %}</td></tr>{% endfor %}</tbody></table></div>
+{% endif %}
 {% if page.has_other_pages %}<p>{% if page.has_previous %}<a href="?page={{ page.previous_page_number }}">←</a>{% endif %}
 {{ page.number }} / {{ page.paginator.num_pages }}
 {% if page.has_next %}<a href="?page={{ page.next_page_number }}">→</a>{% endif %}</p>{% endif %}
