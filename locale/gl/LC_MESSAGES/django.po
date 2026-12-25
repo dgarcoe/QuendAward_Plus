@@ -1937,3 +1937,6 @@ msgstr "Pechar todas as demais sesións?"
 
 msgid "Cerrar las demás sesiones"
 msgstr "Pechar as demais sesións"
+
+msgid "Descargar estadísticas completas"
+msgstr "Descargar estatísticas completas"

@@ -5,10 +5,13 @@
  data-map="{% static 'world.svg' %}" data-grid="{% translate 'Locator ADIF' %}" data-dxcc="{% translate 'DXCC aproximado' %}" data-missing="{% translate 'Sin ubicación' %}"
  data-summary="{% translate 'Resumen' %}" data-reset="{% translate 'Vista mundial' %}"
  style="display:flex;flex-wrap:wrap;gap:.6rem;align-items:center;margin:1rem 0">
+{% if report_type == 'activation' %}
+<button type="button" data-save="overview">{% translate "Descargar estadísticas completas" %} · PNG</button>
+{% endif %}
 <button type="button" class="secondary" data-save="summary">{% translate "Resumen" %} · PNG</button>
 {% if section != 'recent' %}<button type="button" class="secondary" data-save="chart">{% translate "Gráfica actual" %} · PNG</button>{% endif %}
 <button type="button" data-save="all">{% translate "Todas las imágenes" %} · ZIP</button>
 <small role="status"></small>
 </div>
 <script src="{% static 'vendor/fflate.js' %}" defer></script>
-<script src="{% static 'report.js' %}" defer></script>
+<script src="{% static 'report.js' %}?v=2" defer></script>

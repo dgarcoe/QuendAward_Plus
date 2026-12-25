@@ -27,11 +27,12 @@
     }
   }
   const ink='#f2f6fb',blue='#51c6ee';
-  function sheet(title,height){
+  function sheet(title,height,scale=1){
     const canvas=document.createElement('canvas');
-    canvas.width=2048;canvas.height=height;
+    canvas.width=Math.floor(2048*scale);canvas.height=Math.ceil(height*scale);
     const c=canvas.getContext('2d');
-    c.fillStyle='#0e1117';c.fillRect(0,0,canvas.width,height);
+    c.scale(scale,scale);
+    c.fillStyle='#0e1117';c.fillRect(0,0,2048,height);
     c.fillStyle=blue;c.fillRect(64,46,9,90);
     c.font='bold 46px sans-serif';c.fillStyle=ink;
     c.fillText(cfg.award+'   /   '+title,100,84,1870);
@@ -46,6 +47,10 @@
   }
   function summary(){
     const c=sheet(cfg.summary+' · '+document.querySelector('.section-heading').textContent.trim(),metrics.length>4?870:590);
+    drawMetrics(c);
+    return c.canvas;
+  }
+  function drawMetrics(c){
     metrics.forEach(([label,value,note],i)=>{
       const x=64+(i%4)*488, y=195+Math.floor(i/4)*284;
       c.fillStyle='#192432';c.fillRect(x,y,456,252);
@@ -53,7 +58,6 @@
       c.fillStyle=ink;c.font='bold 66px sans-serif';c.fillText(value,x+28,y+151,400);
       c.fillStyle=blue;c.font='28px sans-serif';c.fillText(note,x+28,y+211,400);
     });
-    return c.canvas;
   }
   async function picture(src){
     const image=new Image();image.src=src;await image.decode();return image;
@@ -91,24 +95,55 @@
       host.remove();
     }
   }
+  const itemHeight = item => item.image.height + Math.ceil(item.notes.length/3)*46 + 16;
+
+  function drawItems(c,items,y,kind){
+    for(const {image,notes} of items){
+      c.drawImage(image,64,y,1920,image.height);
+      y+=image.height;
+      c.font='27px sans-serif';
+      notes.forEach((text,i)=>{
+        c.fillStyle=kind==='map'?['#57d6ff','#ffcb63','#a8b7c8'][i]:ink;
+        c.fillText(text,64+(i%3)*640,y+34+Math.floor(i/3)*46,620);
+      });
+      y+=Math.ceil(notes.length/3)*46+16;
+    }
+    return y;
+  }
+
+  async function overview(){
+    // Render from the full award data, even when the recent activity table is open.
+    const sections=[];
+    let height=560;
+    for(const kind of ['timeline','operators','bands','hours']){
+      const items=await parts(kind,false);
+      sections.push({kind,items});
+      height+=94+items.reduce((sum,item)=>sum+itemHeight(item),0);
+    }
+    // Limit canvas memory on phones for activities with many operators.
+    const scale=Math.min(1,8192/height,Math.sqrt(12000000/(2048*height)));
+    const c=sheet(document.querySelector('.section-heading').textContent.trim(),height,scale);
+    drawMetrics(c);
+    let y=476;
+    for(const {kind,items} of sections){
+      c.fillStyle=blue;
+      c.font='bold 34px sans-serif';
+      c.fillText(titles[kind],64,y+54,1920);
+      y=drawItems(c,items,y+94,kind);
+    }
+    return c.canvas;
+  }
+
   async function png(kind,current){
     let canvas;
     if(kind==='summary')canvas=summary();
+    else if(kind==='overview')canvas=await overview();
     else{
       const items=await parts(kind,current);
       if(!items.length)throw Error(kind);
-      const height=items.reduce((h,p)=>h+p.image.height+Math.ceil(p.notes.length/3)*46+16,248);
+      const height=items.reduce((h,item)=>h+itemHeight(item),248);
       const c=sheet(titles[kind],height);
-      let y=164;
-      for(const {image,notes} of items){
-        c.drawImage(image,64,y,1920,image.height);y+=image.height;
-        c.font='27px sans-serif';
-        notes.forEach((text,i)=>{
-          c.fillStyle=kind==='map'?['#57d6ff','#ffcb63','#a8b7c8'][i]:ink;
-          c.fillText(text,64+(i%3)*640,y+34+Math.floor(i/3)*46,620);
-        });
-        y+=Math.ceil(notes.length/3)*46+16;
-      }
+      drawItems(c,items,164,kind);
       canvas=c.canvas;
     }
     const result=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));
@@ -128,11 +163,11 @@
     buttons.forEach(b=>b.disabled=true);
     try{
       const mode=button.dataset.save;
-      const kind=mode==='summary'?mode:qso?document.querySelector('[data-qso-tabs] .active').dataset.chart:cfg.section;
+      const kind=['summary','overview'].includes(mode)?mode:qso?document.querySelector('[data-qso-tabs] .active').dataset.chart:cfg.section;
       const kinds=mode==='all'?Object.keys(titles):[kind];
       const files={};
       for(const [i,key] of kinds.entries()){
-        status.textContent=(i+1)+' / '+kinds.length+' · '+titles[key];
+        status.textContent=(i+1)+' / '+kinds.length+' · '+(titles[key] || button.textContent);
         const blob=await png(key,mode!=='all');
         const name=prefix+'-'+key+'.png';
         if(mode==='all')files[name]=new Uint8Array(await blob.arrayBuffer());

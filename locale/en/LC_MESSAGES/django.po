@@ -1925,3 +1925,6 @@ msgstr "End all other sessions?"
 
 msgid "Cerrar las demás sesiones"
 msgstr "End other sessions"
+
+msgid "Descargar estadísticas completas"
+msgstr "Download full statistics"

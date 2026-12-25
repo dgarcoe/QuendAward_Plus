@@ -353,6 +353,10 @@ class InterfaceTests(TestCase):
         response = self.client.get(reverse('statistics', args=[self.award.pk]))
         self.assertEqual(response.context['count'], 1)
         self.assertEqual(response.context['total_minutes'], 20)
+        self.assertContains(response, 'data-save="overview"')
+        recent = self.client.get(reverse('statistics', args=[self.award.pk]), {'section': 'recent'})
+        self.assertContains(recent, 'data-save="overview"')
+        self.assertNotContains(recent, 'data-save="chart"')
         self.award.is_restricted = True
         self.award.save()
         self.assertEqual(self.client.get(reverse('statistics', args=[self.award.pk])).status_code, 403)
