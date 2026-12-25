@@ -4,32 +4,8 @@ from django import forms
 from django.utils.translation import gettext_lazy as _
 
 from .models import Award
-from .scoring_modes import scoring_mode
+from .diploma_scoring import DEFAULT_RATES, rate as rate, shared, system, target_field
 from .diploma_validation import validate_existing, validate_repetitions
-
-DEFAULT_RATES = {'SSB': 5, 'CW': 10, 'FM': 5, 'FT8': 2, 'FT4': 2, 'RTTY': 5, 'PSK': 5}
-
-
-def rate(rates, mode):
-    return rates.get(scoring_mode(mode), 0)
-
-
-def shared(category):
-    return category.rules.get('system') == 'shared' or (
-        not category.rules
-        and not category.ranking
-        and not category.points
-        and (category.bands, category.modes, category.pairs, category.days) == (1, 1, 1, 1)
-        and (category.per_qso, category.per_day, category.per_pair) == (1, 0, 0)
-    )
-
-
-def system(award):
-    return 'points' if award.diploma_rates else 'qso'
-
-
-def target_field(mode):
-    return 'points' if mode == 'points' else 'minimum'
 
 
 class SettingsForm(forms.Form):

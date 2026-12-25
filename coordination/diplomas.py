@@ -1,11 +1,10 @@
 """Public progress and numbered certificates for a special callsign."""
 from io import BytesIO
 
-from PIL import Image, ImageDraw, ImageOps
+from PIL import Image, ImageOps
 from django import forms
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
-from django.core.cache import cache
 from django.core.exceptions import PermissionDenied
 from django.db import transaction
 from django.core.paginator import Paginator
@@ -20,10 +19,12 @@ from django.views.decorators.http import require_http_methods, require_GET
 
 from .award_media import MAX_IMAGE_BYTES, validate_image
 from .models import Award, Diploma, DiplomaIssue
-from .qsl import Lookup, diploma_path, callsign_award_id
+from .public_lookup import Lookup, diploma_path, callsign_award_id, limit_exceeded
+from .diploma_render import render_pdf
 from .qsl_layout import data_uri
 from .diploma_layout import SIZE, Layout, defaults, background, layers
-from .diploma_settings import SettingsForm, rate, shared, system, target_field
+from .diploma_settings import SettingsForm
+from .diploma_scoring import mode_breakdown, shared, system, target_field
 from .diploma_rules import Advanced, contacts, counts, describe, evaluate, leaderboard, matrix, system_for
 from .diploma_validation import MINIMA, SCORING, single_contact_points, validate_repetitions
 from .services import can_manage, is_admin
@@ -140,19 +141,8 @@ def ranking(request, category_id):
 
 
 def certificate(request, category, issue, person=''):
-    page = background(category.artwork)
-    style = defaults(category)
-    pen = ImageDraw.Draw(page, 'RGBA')
-    if category.artwork and style['panel']:
-        pen.rounded_rectangle((230, 185, 1870, 1300), 30, fill=(9, 26, 44, 220))
-    if style['divider']:
-        pen.line((650, 710, 1450, 710), fill='#f6cc82', width=3)
     url = request.build_absolute_uri(reverse('diploma-verify', args=[issue.token])) if issue.pk else None
-    for key, layer in layers(style, category.award.name, category.name, issue, person, url):
-        page.paste(layer, (style[key+'_x'], style[key+'_y']), layer)
-    buf = BytesIO()
-    page.save(buf, 'PDF', resolution=180, quality=95)
-    return HttpResponse(buf.getvalue(), content_type='application/pdf')
+    return HttpResponse(render_pdf(category, issue, person, url), content_type='application/pdf')
 
 
 @login_required
@@ -320,13 +310,8 @@ def public(request, callsign=None, pk=None):
     breakdown, total_points = [], 0
     totals = None
     modes, grid = [], []
-    if request.method == 'POST':
-        if not request.session.session_key:
-            request.session.create()
-        key = f'diplomas:{award.pk}:{request.session.session_key}'
-        cache.add(key, 0, 60)
-        if cache.incr(key) > 30:
-            return HttpResponse(_('Demasiadas consultas. Inténtalo en un minuto.'), status=429)
+    if limit_exceeded(request, 'diplomas', award.pk):
+        return HttpResponse(_('Demasiadas consultas. Inténtalo en un minuto.'), status=429)
     if form.is_valid():
         call = form.cleaned_data['call'].upper()
         if award.qsos.filter(call=call, qso_date=form.cleaned_data['day']).exists():
@@ -338,15 +323,7 @@ def public(request, callsign=None, pk=None):
             rows = list(contacts(award, call))
             totals = counts(rows)
             modes, grid = matrix(rows)
-            if rates:
-                from collections import Counter
-                counts_by_mode = Counter(row[3] for row in rows)
-                for mode in modes:
-                    n, value = counts_by_mode[mode], rate(rates, mode)
-                    breakdown.append((mode, n, value, n * value))
-                    total_points += n * value
-                grid = [(band, [(n, n * rate(rates, mode)) for mode, n in zip(modes, cells)])
-                        for band, cells in grid]
+            breakdown, total_points, grid = mode_breakdown(rows, modes, grid, rates)
             for category in categories:
                 result = evaluate(category, call, rows)
                 category.result = result

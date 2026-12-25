@@ -8,7 +8,6 @@ from types import SimpleNamespace
 from django import forms
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
-from django.core.cache import cache
 from django.core.exceptions import PermissionDenied
 from django.core.paginator import Paginator
 from django.db import transaction
@@ -17,17 +16,18 @@ from django.utils import timezone
 from django.http import Http404, HttpResponse, JsonResponse
 from .qsl_layout import Layout, SIZES, defaults, paint, data_uri
 from django.shortcuts import get_object_or_404, redirect, render
-from django.urls import reverse
 from django.utils.translation import gettext as _, gettext_lazy
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods
-from PIL import Image, ImageDraw, ImageFont, ImageOps
+from PIL import Image, ImageOps
 
 from .award_media import MAX_IMAGE_BYTES, validate_image
 from .models import Award, QSLCard, QSLDownloadDay, QSO
 from .services import can_manage, is_admin
 
-SIZE = (1650, 1050)
+from .public_lookup import Lookup, callsign_award_id, diploma_path, limit_exceeded, public_path
+from .qsl_render import SIZE, background, draw_card
+
 PER_CARD = 4
 
 
@@ -89,103 +89,6 @@ class Design(forms.ModelForm):
             elif data.get(upload):
                 setattr(self.instance, attr, data[upload])
         return data
-
-
-class Lookup(forms.Form):
-    call = forms.RegexField(r'^[A-Za-z0-9/.-]+$', max_length=20, label=gettext_lazy('Indicativo'))
-    day = forms.DateField(label=gettext_lazy('Fecha del contacto (UTC)'),
-                          widget=forms.DateInput(format='%Y-%m-%d', attrs={'type': 'date'}))
-
-
-def label(draw, x, y, value, size, width, color='white'):
-    font = ImageFont.load_default(size=size)
-    while draw.textlength(value, font=font) > width and size > 12:
-        size -= 2
-        font = ImageFont.load_default(size=size)
-    draw.text((x, y), value, font=font, fill=color, anchor='lm')
-
-def background(award, artwork):
-    canvas = Image.new('RGB', SIZE, '#0b2037')
-    if artwork:
-        with Image.open(BytesIO(artwork)) as src:
-            fitted = ImageOps.contain(src, SIZE)
-            canvas.paste(fitted, ((SIZE[0]-fitted.width)//2, (SIZE[1]-fitted.height)//2))
-    draw = ImageDraw.Draw(canvas, 'RGBA')
-
-    if not artwork:
-        for radius in range(90, 1800, 75):
-            draw.ellipse((1370-radius, 310-radius, 1370+radius, 310+radius),
-                         outline=(75, 186, 233, 85), width=3)
-        draw.ellipse((1350, 290, 1390, 330), fill='#ffb350')
-        label(draw, 95, 125, 'AMATEUR RADIO   /   QSL', 34, 960, '#6dd9ef')
-        label(draw, 85, 305, award.name, 176, 1160)
-        label(draw, 95, 470, 'SPECIAL EVENT STATION', 35, 980, '#ffb350')
-
-    return canvas
-
-
-def draw_card(card, call, rows, number, pages, fmt='JPEG'):
-    out = BytesIO()
-    if fmt == 'FRONT':
-        background(card.award, card.front_artwork).save(out, 'JPEG', quality=94, dpi=(300, 300))
-        return out.getvalue()
-    canvas = background(card.award, card.artwork)
-    draw = ImageDraw.Draw(canvas, 'RGBA')
-    if card.layout:
-        layout = defaults(card)
-        for key in SIZES:
-            if key == 'note' and not layout['note_text']:
-                continue
-            layer = paint(layout, key, call, rows, number, pages)
-            canvas.paste(layer, (layout[key+'_x'], layout[key+'_y']), layer)
-    else:
-        # Keep published cards unchanged until the manager saves the new layout.
-        x, y = round(200*card.horizontal/100), round(600*card.vertical/100)
-        draw.rounded_rectangle((x, y, x+1449, y+449), radius=25, fill=(5, 16, 31, 235))
-        draw.rounded_rectangle((x+38, y+31, x+46, y+101), radius=4, fill='#ffb350')
-        label(draw, x+70, y+66, 'QSL TO', 32, 150, '#6dd9ef')
-        label(draw, x+245, y+66, call, 62, 1000)
-        if pages > 1:
-            label(draw, x+1280, y+66, f'{number} / {pages}', 26, 140)
-        columns = [55, 360, 610, 840, 1070, 1260]
-        for offset, title in zip(columns, ('DATE', 'UTC', 'BAND', 'MODE', 'RST TX', 'RST RX')):
-            label(draw, x+offset, y+150, title, 26, 165, '#ffb350')
-        for index, row in enumerate(rows):
-            top = y+180+index*63
-            draw.line((x+47, top, x+1400, top), fill='#37506b', width=2)
-            values = (row.qso_date.isoformat(), row.time_on.strftime('%H:%M:%S'),
-                      row.band, row.mode, row.rst_sent or '-', row.rst_rcvd or '-')
-            for offset, end, value in zip(columns, columns[1:]+[1420], values):
-                label(draw, x+offset, top+31, value, 35, end-offset-12)
-    if fmt == 'PDF':
-        front = background(card.award, card.front_artwork)
-        front.save(out, 'PDF', save_all=True, append_images=[canvas], quality=94, resolution=300)
-    else:
-        canvas.save(out, 'JPEG', quality=94, dpi=(300, 300))
-    return out.getvalue()
-
-
-def callsign_award_id(name):
-    # Avoid ambiguous case variants, unsafe path segments and legacy UUID URLs.
-    if len(name) > 120 or not re.fullmatch(r'[A-Za-z0-9]+(?:[./-][A-Za-z0-9]+)*', name):
-        return None
-    if re.fullmatch(r'[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}', name):
-        return None
-    ids = list(Award.objects.filter(name__iexact=name).values_list('pk', flat=True)[:2])
-    return ids[0] if len(ids) == 1 else None
-
-
-def diploma_path(award):
-    if callsign_award_id(award.name) == award.pk:
-        return reverse('diploma-public', args=[award.name.upper()])
-    return reverse('diploma-id', args=[award.pk])
-
-
-def public_path(card):
-    name = card.award.name
-    if callsign_award_id(name) == card.award_id:
-        return reverse('qsl-callsign', args=[name.upper()])
-    return reverse('qsl-public', args=[card.token])
 
 
 def logo_uri(card):
@@ -293,15 +196,8 @@ def public(request, token=None, callsign=None):
         raise Http404
     form = Lookup(request.POST if request.method == 'POST' else None)
     page = None
-    if request.method == 'POST':
-        # Per-session backstop. Also limit requests at the reverse proxy.
-        key = 'qsl:' + str(card.token) + ':' + str(request.session.session_key)
-        if not request.session.session_key:
-            request.session.create()
-            key = 'qsl:' + str(card.token) + ':' + request.session.session_key
-        cache.add(key, 0, 60)
-        if cache.incr(key) > 30:
-            return HttpResponse(_('Demasiadas consultas. Inténtalo en un minuto.'), status=429)
+    if limit_exceeded(request, 'qsl', card.token):
+        return HttpResponse(_('Demasiadas consultas. Inténtalo en un minuto.'), status=429)
     if form.is_valid():
         call = form.cleaned_data['call'].upper()
         rows = QSO.objects.filter(award=card.award, call=call, qso_date=form.cleaned_data['day'])
