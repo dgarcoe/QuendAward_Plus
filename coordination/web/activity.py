@@ -1,8 +1,6 @@
-import hashlib
-import json
-
 from django.contrib.auth.decorators import login_required
 from django.http import JsonResponse
+from django.middleware.csrf import get_token
 from django.shortcuts import get_object_or_404, render
 from django.template.loader import render_to_string
 from django.views.decorators.cache import never_cache
@@ -12,7 +10,7 @@ from ..dx_cluster import panel_context
 from ..models import Award, Reservation
 from ..services import close_expired
 from ..statistics import summarize
-from .panel import activity_context
+from .panel import activity_context, activity_snapshot, matrix_context
 
 
 @login_required
@@ -47,30 +45,16 @@ def award_detail(request, pk):
 def activity_state(request, pk):
     award = get_object_or_404(Award, pk=pk)
     require_access(request.user, award)
-    context = activity_context(request, award)
-    rows = context['reservations']
-    signature = [
-        request.LANGUAGE_CODE,
-        award.name,
-        award.is_active,
-        award.finished,
-        award.scheduled,
-        str(award.start_date),
-        str(award.end_date),
-        award.time_zone,
-        award.allowed_bands,
-        award.allowed_modes,
-        award.allowed_slots,
-        context['can_release_others'],
-        [(row.pk, row.band, row.mode, row.operator_id, row.operator.username) for row in rows],
-    ]
-    revision = hashlib.sha256(json.dumps(signature).encode()).hexdigest()
+    rows, revision = activity_snapshot(request, award)
     if request.GET.get('revision') == revision:
         return JsonResponse({'revision': revision})
+    # A fragment needs the user and CSRF token but not the navigation context processors.
+    context = matrix_context(request, award, rows)
+    context.update(user=request.user, csrf_token=get_token(request))
     return JsonResponse(
         {
             'revision': revision,
-            'html': render_to_string('coordination/live_matrix.html', context, request=request),
+            'html': render_to_string('coordination/live_matrix.html', context),
         }
     )
 

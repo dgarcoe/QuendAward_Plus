@@ -3,7 +3,7 @@
 
 <div class="activity-heading"><h1>{% translate "Actividad" %}</h1>
 <a class="secondary" data-open-dx href="#dx-cluster">DX Cluster</a></div>
-<div id="live-matrix" data-live-url="{% url 'activity-state' award.pk %}">{% include 'coordination/live_matrix.html' %}</div>
+<div id="live-matrix" data-revision="{{ matrix_revision }}" data-live-url="{% url 'activity-state' award.pk %}">{% include 'coordination/live_matrix.html' %}</div>
 <p class="muted small"><span id="live-status" role="status" aria-live="polite">{% translate "Conectando la actualización automática…" %}</span></p>
 <details class="outlined award-info"><summary>{% translate "ℹ️ Información del indicativo especial" %}</summary><div class="award-presentation">
 {% if has_image %}<img class="award-picture" src="{% url 'award-image' award.pk %}" alt="Imagen de {{ award.name }}" loading="lazy">{% endif %}

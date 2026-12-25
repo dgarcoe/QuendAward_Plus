@@ -5,8 +5,8 @@
 {% endif %}
 {% block page_assets %}{% endblock %}
 <script src="{% static 'app.js' %}" defer></script>
-{% if user.is_authenticated %}<script src="{% static 'live-updates.js' %}" defer></script>{% endif %}
-<script src="{% static 'chat.js' %}" defer></script><link rel="stylesheet" href="{% static 'station.css' %}">
+{% if user.is_authenticated %}<script src="{% static 'live-updates.js' %}?v=2" defer></script>{% endif %}
+<script src="{% static 'chat.js' %}?v=2" defer></script><link rel="stylesheet" href="{% static 'station.css' %}">
 {% if user.is_authenticated %}<script defer src="{% static 'station.js' %}"></script>{% endif %}</head>
 <body class="{% if user.is_authenticated %}workspace{% else %}signin{% endif %}">
 {% if user.is_authenticated %}{% include 'coordination/station.html' with award=award|default:navigation_award %}{% endif %}

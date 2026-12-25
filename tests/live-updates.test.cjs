@@ -4,12 +4,12 @@ const { readFileSync } = require('node:fs');
 const { runInNewContext } = require('node:vm');
 const script = readFileSync(require.resolve('../static/live-updates.js'), 'utf8');
 
-function start(fetch) {
+function start(fetch, revision = '') {
   const timers = new Map();
   const dialog = { open: false };
   const button = { disabled: false, dataset: {} };
   const matrix = {
-    dataset: { liveUrl: '/quendaward/awards/1/state/' },
+    dataset: { revision, liveUrl: '/quendaward/awards/1/state/' },
     innerHTML: 'original',
     querySelector: () => ({ scrollLeft: 0 }),
     querySelectorAll: () => [button],
@@ -77,4 +77,61 @@ test('connection failures back off, recovery re-enables buttons and access loss 
   await tick(1000);
   assert.equal(matrix.innerHTML, '');
   assert.equal(timers.size, 0);
+});
+
+test('first poll reuses the server-rendered revision after one second', async () => {
+  const calls = [];
+  const { tick, matrix } = start(async url => {
+    calls.push(url.searchParams.get('revision'));
+    return { ok: true, json: async () => ({ revision: 'initial' }) };
+  }, 'initial');
+  assert.equal(calls.length, 0);
+  await tick(1000);
+  assert.deepEqual(calls, ['initial']);
+  assert.equal(matrix.innerHTML, 'original');
+});
+
+test('chat reconciles more slowly only with connected events and resumes on visibility', async () => {
+  const chat = readFileSync(require.resolve('../static/chat.js'), 'utf8');
+  let stream, tick, visibility, calls = 0;
+  class EventSource {
+    constructor() { stream = this; this.readyState = 1; }
+    close() { this.readyState = 2; }
+  }
+  const tab = { dataset: { chatState: '/state/', chatEvents: '/events/' }, querySelector: () => ({}) };
+  const document = {
+    hidden: false,
+    querySelector: selector => selector === '[data-chat-state]' ? tab : null,
+    querySelectorAll: () => [],
+    addEventListener(name, fn) { visibility = fn; },
+  };
+  runInNewContext(chat, {
+    document, URL, AbortSignal, EventSource, location: { href: 'https://example.org/' },
+    window: {
+      EventSource, qaTranslate: s => s, addEventListener() {},
+      setInterval(fn, ms) { assert.equal(ms, 10000); tick = fn; },
+    },
+    async fetch() {
+      calls++;
+      return { ok: true, json: async () => ({ total: 0, counts: {}, mqtt: true }) };
+    },
+  });
+  const flush = () => new Promise(resolve => setImmediate(resolve));
+  await flush();
+  tick(); tick();
+  assert.equal(calls, 1);
+  tick(); await flush();
+  assert.equal(calls, 2);
+  await stream.onmessage();
+  assert.equal(calls, 3);
+  stream.readyState = 0;
+  tick(); await flush();
+  assert.equal(calls, 4);
+  document.hidden = true;
+  visibility(); tick();
+  assert.equal(stream.readyState, 2);
+  assert.equal(calls, 4);
+  document.hidden = false;
+  visibility(); await flush();
+  assert.equal(calls, 5);
 });

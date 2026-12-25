@@ -56,3 +56,24 @@ class StationTests(TestCase):
         self.user.save()
         self.assertContains(self.client.get(reverse('manage-award', args=args)), 'name="managers"')
         self.assertContains(self.client.get(reverse('control')), 'data-find-user')
+
+    def test_initial_revision_skips_rebuilding_unchanged_matrix(self):
+        from unittest.mock import patch
+
+        args = [self.award.pk]
+        page = self.client.get(reverse('award', args=args))
+        revision = page.context['matrix_revision']
+        self.assertContains(page, f'data-revision="{revision}"')
+        url = reverse('activity-state', args=args)
+        with patch('coordination.web.activity.matrix_context') as build:
+            self.assertEqual(
+                self.client.get(url, {'revision': revision}).json(), {'revision': revision}
+            )
+            build.assert_not_called()
+        reserve(self.user, self.award.pk, '20m', 'SSB')
+        changed = self.client.get(url, {'revision': revision}).json()
+        self.assertIn('csrfmiddlewaretoken', changed['html'])
+        self.assertIn('own-slot', changed['html'])
+        self.client.force_login(Operator.objects.create_user(username='EA2XYZ'))
+        other = self.client.get(url, {'revision': changed['revision']}).json()
+        self.assertNotIn('own-slot', other['html'])

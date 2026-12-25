@@ -1,15 +1,53 @@
 """Shared panel data for activity polling and DX Cluster form errors."""
 
+import hashlib
+import json
+
 from ..award_access import can_manage, is_admin, visible_awards
 from ..models import BANDS, MODES, AwardImage, Reservation
 from ..services import close_expired
 
 
-def activity_context(request, award):
+def activity_snapshot(request, award):
     close_expired(award)
     rows = list(
-        Reservation.objects.filter(award=award, ended_at__isnull=True).select_related('operator')
+        Reservation.objects.filter(award=award, ended_at__isnull=True)
+        .select_related('operator')
+        .only('pk', 'band', 'mode', 'started_at', 'operator__username')
+        .order_by('pk')
     )
+    signature = [
+        request.LANGUAGE_CODE,
+        request.user.pk,
+        award.pk,
+        award.name,
+        award.is_active,
+        award.finished,
+        award.scheduled,
+        str(award.start_date),
+        str(award.end_date),
+        award.time_zone,
+        award.allowed_bands,
+        award.allowed_modes,
+        award.allowed_slots,
+        is_admin(request.user),
+        [
+            (
+                row.pk,
+                row.band,
+                row.mode,
+                row.operator_id,
+                row.operator.username,
+                row.started_at.isoformat(),
+            )
+            for row in rows
+        ],
+    ]
+    revision = hashlib.sha256(json.dumps(signature).encode()).hexdigest()
+    return rows, revision
+
+
+def matrix_context(request, award, rows):
     slots = {(row.band, row.mode): row for row in rows}
     operating = award.operating
     plan = award.band_plan()
@@ -30,7 +68,6 @@ def activity_context(request, award):
     ]
     return {
         'award': award,
-        'awards': visible_awards(request.user, include_closed=True),
         'reservations': rows,
         'own_slot': next((row for row in rows if row.operator_id == request.user.pk), None),
         'matrix': matrix,
@@ -38,7 +75,16 @@ def activity_context(request, award):
         'tab': 'activity',
         'operator_count': len({row.operator_id for row in rows}),
         'band_count': len({row.band for row in rows}),
-        'has_image': AwardImage.objects.filter(award=award).exists(),
         'can_release_others': is_admin(request.user),
+    }
+
+
+def activity_context(request, award):
+    rows, revision = activity_snapshot(request, award)
+    return {
+        **matrix_context(request, award, rows),
+        'matrix_revision': revision,
+        'awards': visible_awards(request.user, include_closed=True),
+        'has_image': AwardImage.objects.filter(award=award).exists(),
         'can_manage': can_manage(request.user, award),
     }

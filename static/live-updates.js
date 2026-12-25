@@ -1,6 +1,6 @@
 (() => {
   // One request at a time per feed. Stop permanently when the session expires.
-  function poll({ url, interval, paused, receive, unavailable, failure, backoff = false }) {
+  function poll({ url, interval, paused, receive, unavailable, failure, deferFirst = false, backoff = false }) {
     let timer;
     let busy = false;
     let stopped = false;
@@ -44,20 +44,22 @@
       if (!document.hidden) refresh();
     });
     window.addEventListener('online', refresh);
-    refresh();
+    if (deferFirst) timer = setTimeout(refresh, interval);
+    else refresh();
   }
 
   const matrix = document.querySelector('[data-live-url]');
   if (matrix) {
     const status = document.getElementById('live-status');
     const dialog = document.getElementById('action-confirm');
-    let revision = '';
+    let revision = matrix.dataset.revision || '';
     function message(text) {
       const translated = window.qaTranslate(text);
       if (status.textContent !== translated) status.textContent = translated;
     }
     poll({
       interval: 1000,
+      deferFirst: Boolean(revision),
       backoff: true,
       paused: () => dialog?.open,
       url() {
@@ -96,6 +98,7 @@
   if (link)
     poll({
       interval: 10000,
+      deferFirst: true,
       url: () => link.dataset.notificationsUrl,
       receive({ unread }) {
         link.querySelector('[data-unread-count]').textContent = unread;

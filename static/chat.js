@@ -9,6 +9,7 @@
   const open = () => panel && !document.hidden;
   let cursor = log?.lastElementChild?.dataset.id || 'latest';
   let source;
+  let stopped = false;
   let syncing = false;
   let pending = false;
   let marked = 0;
@@ -71,15 +72,23 @@
   }
 
   async function sync() {
-    if (document.hidden) return;
+    if (stopped || document.hidden) return;
     if (syncing) { pending = true; return; }
     syncing = true;
     try {
       const url = new URL(tab.dataset.chatState, location.href);
       if (open()) url.searchParams.set('after', cursor);
-      const response = await fetch(url);
+      const response = await fetch(url, { signal: AbortSignal.timeout?.(10000) });
+      if (response.redirected || [401, 403, 404].includes(response.status)) {
+        stopped = true;
+        source?.close();
+        window.clearInterval(timer);
+        if (status) status.textContent = window.qaTranslate('La sesión o el acceso ha cambiado. Recarga la página para continuar.');
+        return;
+      }
       if (!response.ok) throw new Error();
       const state = await response.json();
+      if (document.hidden) return;
       badge.textContent = state.total ? String(state.total) : '';
       badge.title = state.total + window.qaTranslate(' mensajes sin leer');
       document.querySelectorAll('[data-room-count]').forEach(node => {
@@ -108,7 +117,7 @@
           const body = new FormData();
           body.set('last', cursor);
           body.set('csrfmiddlewaretoken', form.elements.csrfmiddlewaretoken.value);
-          const ack = await fetch(tab.dataset.chatRead, {method: 'POST', body});
+          const ack = await fetch(tab.dataset.chatRead, {method: 'POST', body, signal: AbortSignal.timeout?.(10000)});
           if (ack.ok) { marked = Number(cursor); pending = true; }
         }
       }
@@ -148,6 +157,13 @@
   });
   if (log) log.scrollTop = log.scrollHeight;
   window.addEventListener('online', sync);
-  window.setInterval(sync, 10000);
+  // MQTT signals new messages immediately. Keep a slower reconciliation
+  // while connected and use the normal fallback during reconnections.
+  let ticks = 0;
+  const timer = window.setInterval(() => {
+    if (source?.readyState === 1 && ++ticks < 3) return;
+    ticks = 0;
+    sync();
+  }, 10000);
   sync();
 })();
