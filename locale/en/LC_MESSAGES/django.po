@@ -1840,3 +1840,12 @@ msgstr "Save standings"
 
 msgid "El enlace aparecerá al comenzar la actividad con alguna categoría publicada."
 msgstr "The link will appear once the event starts and at least one category is published."
+
+msgid "Página pública"
+msgstr "Public page"
+
+msgid "Guardar y publicar"
+msgstr "Save and publish"
+
+msgid "Guardar y retirar"
+msgstr "Save and unpublish"

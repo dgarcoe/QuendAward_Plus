@@ -21,3 +21,21 @@
 .qa-x{top:0;bottom:0;width:1px}
 .qa-y{left:0;right:0;height:1px}
 #qa-snap{margin-bottom:12px}
+
+.qsl-heading h2{margin:0}
+.qsl-live{color:#87dfbd;font-weight:600}
+.qsl-switch{display:flex;gap:6px;flex-wrap:wrap;margin:18px 0}
+.workspace .qsl-switch button{font-size:15px;min-height:44px;padding:8px 16px}
+.workspace .qsl-switch button[aria-pressed=true]{background:#204355;color:#d4f1ff;border-color:#76bddf}
+#designer :is(#qsl-front,#qsl-back,#qsl-public){margin-bottom:20px;min-width:0}
+#designer :is(#qsl-front,#qsl-back,#qsl-public) h3{margin-top:0}
+#qsl-front>div,#qsl-public>div{min-width:0}
+#qsl-front img{margin-inline:auto}
+#qsl-public textarea{min-height:115px}
+#qsl-public .qa-controls label,#qsl-front label{line-height:1.55}
+#qsl-back .qa-controls details:first-child{padding-top:0}
+.qsl-save{margin:16px 0}
+@media(max-width:600px){
+  .workspace .qsl-switch button{flex:1;padding:6px;font-size:13px}
+  .workspace .qsl-save button{flex:1;font-size:13px;min-height:44px;padding:6px}
+}

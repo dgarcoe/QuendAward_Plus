@@ -1852,3 +1852,12 @@ msgstr "Gardar clasificación"
 
 msgid "El enlace aparecerá al comenzar la actividad con alguna categoría publicada."
 msgstr "A ligazón aparecerá ao comezar a actividade con algunha categoría publicada."
+
+msgid "Página pública"
+msgstr "Páxina pública"
+
+msgid "Guardar y publicar"
+msgstr "Gardar e publicar"
+
+msgid "Guardar y retirar"
+msgstr "Gardar e retirar"

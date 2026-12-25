@@ -1,22 +1,14 @@
 {% extends "base.html" %}{% load i18n static %}
 {% block content %}
-<link rel="stylesheet" href="{% static 'qsl.css' %}?v=3">
+<link rel="stylesheet" href="{% static 'qsl.css' %}?v=4">
 <script defer src="{% static 'qsl.js' %}?v=4"></script>
 {% include 'coordination/award_nav.html' with area='qsl' %}
-<h2>{% translate "Diseñar y publicar QSL" %} · {{ card.downloads }} {% translate "Descargas" %}</h2>
-{% if link %}<div class="notice info">{% translate "Enlace público" %} · <a href="{{ link }}" style="overflow-wrap:anywhere">{{ link }}</a></div>{% endif %}
-<details class="outlined" id="qsl-stats">
-<summary>{% translate "Estadísticas de descargas" %} · {{ award.name }}</summary>
-<p>{% translate "Últimos 30 días" %} · <strong>{{ stats.recent }}</strong></p>
-<p>PDF · {{ stats.pdf }} &nbsp; JPG ({% translate "Anverso" %}) · {{ stats.front }} &nbsp; JPG ({% translate "Reverso" %}) · {{ stats.back }}</p>
-{% if stats.legacy %}<p class="muted">{% translate "Descargas anteriores sin desglose" %} · {{ stats.legacy }}</p>{% endif %}
-{% if stats.days %}
-<div class="table-scroll"><table class="history-table">
-<thead><tr><th>UTC</th><th>PDF</th><th>JPG · {% translate "Anverso" %}</th><th>JPG · {% translate "Reverso" %}</th><th>Total</th></tr></thead>
-<tbody>{% for day in stats.days %}<tr><td>{{ day.day|date:"Y-m-d" }}</td><td>{{ day.pdf }}</td><td>{{ day.front }}</td><td>{{ day.back }}</td><td>{{ day.total }}</td></tr>{% endfor %}</tbody>
-</table></div>{% endif %}
-<p class="muted">{% translate "Se cuentan los archivos generados, incluidas las descargas repetidas." %}</p>
-</details>
+<script defer src="{% static 'qsl-sections.js' %}"></script>
+<header class="manage-head qsl-heading">
+<h2>QSL · {{ award.name }}</h2>
+{% if link %}<a class="qsl-live" href="{{ link }}" target="_blank" rel="noopener">{% translate "Publicada" %} · {% translate "Enlace público" %} ↗</a>
+{% else %}<span class="muted">{% translate "Privada" %}</span>{% endif %}
+</header>
 {% if sources %}
 <details class="outlined"><summary>{% translate "Duplicar diseño" %}</summary>
 <form method="post">{% csrf_token %}
@@ -35,23 +27,24 @@
 <p class="notice info">{{ source.award.name }} → {{ award.name }} · {% translate "Revisa las imágenes y el texto antes de guardar." %}
 <a href="{% url 'qsl-design' award.pk %}">{% translate "Cancelar" %}</a></p>
 {% endif %}
-<details class="outlined" {% if form.errors %}open{% endif %}>
-<summary>{% translate "Personalizar página pública" %}</summary>
-<p><label>{{ form.public_title.label }} {{ form.public_title }}</label>{{ form.public_title.errors }}</p>
-<p><label>{{ form.public_description.label }} {{ form.public_description }}</label>{{ form.public_description.errors }}</p>
-{% if logo %}<img loading="lazy" decoding="async" src="{{ logo }}" alt="" style="max-width:100%;max-height:120px">{% endif %}
-<p><label>{{ form.logo.label }} · JPG, PNG, GIF (5 MB) {{ form.logo }}</label>{{ form.logo.errors }}</p>
-<p><label>{{ form.reset_logo }} {{ form.reset_logo.label }}</label>{{ form.reset_logo.errors }}</p>
-<button type="submit" class="secondary" name="action" value="preview_public" formtarget="_blank">{% translate "Vista previa" %} ↗</button>
-</details>
 {{ form.non_field_errors }}{{ layout.non_field_errors }}
-<details class="outlined" {% if form.front.errors or not card.pk %}open{% endif %}>
-<summary>{% translate "Anverso" %}</summary>
+<nav class="qsl-switch" hidden aria-label="{% translate 'Diseñar y publicar QSL' %}">
+<button type="button" class="secondary" aria-controls="qsl-front">{% translate "Anverso" %}</button>
+<button type="button" class="secondary" aria-controls="qsl-back">{% translate "Reverso" %}</button>
+<button type="button" class="secondary" aria-controls="qsl-public">{% translate "Página pública" %}</button>
+</nav>
+<section id="qsl-front" class="qa-editor">
+<div>
+<h3>{% translate "Anverso" %}</h3>
+<img loading="lazy" decoding="async" id="qa-front" style="display:block;width:min(100%,825px);aspect-ratio:11/7;object-fit:contain;background:#0b2037" src="{{ front }}" data-default="{{ plain }}" alt="{% translate 'Anverso' %}">
+</div>
+<div class="outlined qa-controls">
 <p><label>{{ form.front.label }} {{ form.front }}</label>{{ form.front.errors }}</p>
 <p class="muted">{% translate "Fondo horizontal de 1650 × 1050 px recomendado. JPG, PNG o GIF hasta 5 MB. Se conserva la imagen completa." %}</p>
 <p><label>{{ form.reset_front }} {{ form.reset_front.label }}</label></p>
-<img loading="lazy" decoding="async" id="qa-front" style="display:block;width:min(100%,825px);aspect-ratio:11/7;object-fit:contain;background:#0b2037" src="{{ front }}" data-default="{{ plain }}" alt="{% translate 'Anverso' %}">
-</details>
+</div>
+</section>
+<section id="qsl-back">
 <h3>{% translate "Reverso" %} · QSOs</h3>
 <div class="qa-editor">
 <div class="qa-preview">
@@ -64,18 +57,49 @@
 <p id="qa-error" role="alert" hidden>{% translate "No se pudo actualizar la vista previa." %}</p>
 </div>
 <div class="outlined qa-controls">
+<details open><summary>{{ form.image.label }}</summary>
+<p class="muted">{{ form.image.help_text }}{% translate "Fondo horizontal de 1650 × 1050 px recomendado. JPG, PNG o GIF hasta 5 MB. Se conserva la imagen completa." %}</p>
+{{ form.image }}{{ form.image.errors }}<p><label>{{ form.reset }} {{ form.reset.label }}</label></p></details>
 {% for key, title, fields in layout.groups %}
 <details data-panel="{{ key }}" {% if forloop.first or layout.errors %}open{% endif %}><summary>{{ title }}</summary>
 <div class="qa-fields">{% for field in fields %}<label {% if field.name == 'note_text' or 'opacity' in field.name %}class="wide"{% endif %}>{{ field.label }} {{ field }}{{ field.errors }}</label>{% endfor %}</div></details>
 {% endfor %}
-<details {% if form.errors %}open{% endif %}><summary>{{ form.image.label }}</summary>
-<p class="muted">{{ form.image.help_text }}{% translate "Fondo horizontal de 1650 × 1050 px recomendado. JPG, PNG o GIF hasta 5 MB. Se conserva la imagen completa." %}</p>
-{{ form.image }}{{ form.image.errors }}<p><label>{{ form.reset }} {{ form.reset.label }}</label></p></details>
 <p><label>{{ form.include_duplicates }} {{ form.include_duplicates.label }}</label></p>
+</div></div>
+</section>
+<section id="qsl-public" class="qa-editor">
+<div class="outlined qa-controls">
+<h3>{% translate "Personalizar página pública" %}</h3>
+<p><label>{{ form.public_title.label }} {{ form.public_title }}</label>{{ form.public_title.errors }}</p>
+<p><label>{{ form.public_description.label }} {{ form.public_description }}</label>{{ form.public_description.errors }}</p>
+{% if logo %}<img loading="lazy" decoding="async" src="{{ logo }}" alt="" style="max-width:100%;max-height:120px">{% endif %}
+<p><label>{{ form.logo.label }} · JPG, PNG, GIF (5 MB) {{ form.logo }}</label>{{ form.logo.errors }}</p>
+<p><label>{{ form.reset_logo }} {{ form.reset_logo.label }}</label>{{ form.reset_logo.errors }}</p>
+<button type="submit" class="secondary" name="action" value="preview_public" formtarget="_blank">{% translate "Vista previa" %} ↗</button>
+</div>
+<div class="outlined qa-controls">
+<h3>{% translate "Descargas" %}</h3>
 <p><label>{{ form.enabled }} {{ form.enabled.label }}</label></p>
 <p class="muted small">{% translate "Al publicar, cualquiera con el enlace, el indicativo y la fecha UTC podrá descargar la tarjeta, incluso después de finalizar la actividad." %}</p>
-<div class="action-row">
+{% if link %}<p><a href="{{ link }}" style="overflow-wrap:anywhere" target="_blank" rel="noopener">{{ link }}</a></p>{% endif %}
+</div>
+</section>
+<div class="save-bar qsl-save">
+<button type="submit" name="action" value="save" data-published="{% if link %}1{% else %}0{% endif %}"
+ data-save="{% translate 'Guardar cambios' %}" data-publish="{% translate 'Guardar y publicar' %}" data-withdraw="{% translate 'Guardar y retirar' %}">{% translate "Guardar cambios" %}</button>
 <button type="submit" class="secondary" name="action" value="preview_pdf" formtarget="_blank">{% translate "Vista previa" %} · PDF ↗</button>
-<button type="submit" name="action" value="save">{% translate "Guardar" %}</button>
-</div></div></div></form>
+</div>
+</form>
+<details class="outlined" id="qsl-stats">
+<summary>{% translate "Estadísticas de descargas" %} · {{ card.downloads }}</summary>
+<p>{% translate "Últimos 30 días" %} · <strong>{{ stats.recent }}</strong></p>
+<p>PDF · {{ stats.pdf }} &nbsp; JPG ({% translate "Anverso" %}) · {{ stats.front }} &nbsp; JPG ({% translate "Reverso" %}) · {{ stats.back }}</p>
+{% if stats.legacy %}<p class="muted">{% translate "Descargas anteriores sin desglose" %} · {{ stats.legacy }}</p>{% endif %}
+{% if stats.days %}
+<div class="table-scroll"><table class="history-table">
+<thead><tr><th>UTC</th><th>PDF</th><th>JPG · {% translate "Anverso" %}</th><th>JPG · {% translate "Reverso" %}</th><th>Total</th></tr></thead>
+<tbody>{% for day in stats.days %}<tr><td>{{ day.day|date:"Y-m-d" }}</td><td>{{ day.pdf }}</td><td>{{ day.front }}</td><td>{{ day.back }}</td><td>{{ day.total }}</td></tr>{% endfor %}</tbody>
+</table></div>{% endif %}
+<p class="muted">{% translate "Se cuentan los archivos generados, incluidas las descargas repetidas." %}</p>
+</details>
 {% endblock %}

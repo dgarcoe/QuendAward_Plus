@@ -242,3 +242,18 @@ class QSLTests(TestCase):
         self.assertContains(page, 'data:image/png;base64,')
         self.assertContains(page, '40 aniversario')
         self.assertNotContains(page, '<script>bad()')
+
+    def test_design_sections_and_public_status(self):
+        self.award.managers.add(self.user)
+        self.client.force_login(self.user)
+        page = self.client.get(self.url)
+        for section in ('front', 'back', 'public'):
+            self.assertContains(page, f'aria-controls="qsl-{section}"', count=1)
+            self.assertContains(page, f'<section id="qsl-{section}"', count=1)
+        self.assertContains(page, 'data-published="0"')
+        self.assertContains(page, 'name="action" value="save"', count=1)
+        self.assertContains(page, 'name="action" value="preview_pdf"', count=1)
+        self.publish()
+        page = self.client.get(self.url)
+        self.assertContains(page, 'data-published="1"')
+        self.assertContains(page, self.link)

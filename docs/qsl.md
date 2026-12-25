@@ -1,5 +1,11 @@
 # Tarjetas QSL electrónicas
 
+## Editor de QSL
+
+En **Indicativos → QSL**, elige **Anverso** para la ilustración, **Reverso** para el fondo y los datos de los contactos o **Página pública** para el título, la descripción, el logotipo y la publicación. Cambiar de sección conserva los ajustes y archivos seleccionados. Guarda antes de salir del editor o cargar otro diseño.
+
+**Vista previa · PDF** muestra ambas caras con contactos ficticios. La vista previa de **Página pública** muestra el formulario que verá el visitante. Ninguna vista previa guarda cambios. Para activar las descargas, marca **Permitir descargas públicas** y pulsa **Guardar y publicar**. Para desactivarlas, desmarca la casilla y pulsa **Guardar y retirar**.
+
 ## Anverso y reverso
 
 Ejecuta `./deploy.sh update` para aplicar la migración 0025. Las tarjetas existentes conservan el diseño como reverso, el enlace y su estado de publicación. Reciben un anverso predeterminado con el indicativo especial. Para cambiarlo, abre **Anverso** y sube la ilustración completa. No se superponen datos de contactos a esa imagen. Puedes restaurar cualquiera de las caras por separado.
@@ -16,7 +22,7 @@ El indicativo del corresponsal aparece una vez en la cabecera QSL TO de cada tar
 
 Cada actividad empieza con la publicación desactivada.
 
-En **Gestionar indicativos especiales**, selecciona un indicativo guardado y pulsa **Diseñar y publicar QSL**. Pueden hacerlo sus gestores y los coordinadores globales. La plantilla se guarda en PostgreSQL, separada de la imagen del indicativo.
+En **Gestionar indicativos especiales**, selecciona un indicativo guardado y pulsa **QSL**. Pueden hacerlo sus gestores y los coordinadores globales. La plantilla se guarda en PostgreSQL, separada de la imagen del indicativo.
 
 1. Elige el fondo predeterminado o sube una imagen horizontal de 1650 × 1050 px. Se ajusta sin recortar. Para GIF se usa el primer fotograma.
 2. Ajusta la posición del bloque de datos. Reserva espacio para cuatro filas. Vista previa abre un ejemplo ficticio en otra pestaña sin publicar los cambios.
