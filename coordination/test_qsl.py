@@ -257,3 +257,34 @@ class QSLTests(TestCase):
         page = self.client.get(self.url)
         self.assertContains(page, 'data-published="1"')
         self.assertContains(page, self.link)
+
+    def test_front_upload_accepts_ten_mib_and_persists_after_reload(self):
+        from .qsl_layout import defaults
+
+        self.award.managers.add(self.user)
+        self.client.force_login(self.user)
+        buf = BytesIO()
+        Image.new('RGB', (1760, 1120), 'red').save(buf, 'PNG', compress_level=0)
+        raw = buf.getvalue()
+        self.assertGreater(len(raw), 5 * 1024 * 1024)
+        limit = 10 * 1024 * 1024
+        data = dict(self.data, **defaults(self.card), editor='1')
+        for length in (len(raw), limit):
+            front = SimpleUploadedFile('front.png', raw.ljust(length, b'\0'))
+            result = self.client.post(self.url, dict(data, front=front))
+            self.assertRedirects(result, self.url)
+            page = self.client.get(self.url)
+            self.assertContains(page, 'hasta 10 MB')
+            thumbnail = self.client.get(page.context['front'])
+            with Image.open(BytesIO(thumbnail.content)) as image:
+                self.assertGreater(image.getpixel((550, 350))[0], 245)
+        self.card.refresh_from_db()
+        saved = self.card.front_artwork
+        self.assertTrue(saved)
+        for field, mb in [('front', 10), ('image', 5), ('logo', 5)]:
+            file = SimpleUploadedFile('large.png', raw.ljust(mb * 1024 * 1024 + 1, b'\0'))
+            response = self.client.post(self.url, {**data, field: file})
+            self.assertIn(field, response.context['form'].errors)
+            self.assertContains(response, f'como máximo {mb} MB')
+        self.card.refresh_from_db()
+        self.assertEqual(self.card.front_artwork, saved)

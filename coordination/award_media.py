@@ -4,6 +4,7 @@ from urllib.parse import urlsplit
 import warnings
 
 from django.core.exceptions import ValidationError
+from django.utils.translation import gettext as _
 from PIL import Image, UnidentifiedImageError
 
 MAX_IMAGE_BYTES = 5 * 1024 * 1024
@@ -23,9 +24,10 @@ def validate_qrz_link(value):
         raise ValidationError('Introduce un enlace HTTP o HTTPS de qrz.com.')
 
 
-def validate_image(data):
-    if not data or len(data) > MAX_IMAGE_BYTES:
-        raise ValidationError('La imagen debe ocupar como máximo 5 MB.')
+def validate_image(data, *, max_bytes=MAX_IMAGE_BYTES):
+    if not data or len(data) > max_bytes:
+        raise ValidationError(_('La imagen debe ocupar como máximo %(limit)d MB.'),
+                              params={'limit': max_bytes // (1024 * 1024)})
     try:
         with warnings.catch_warnings():
             warnings.simplefilter('error', Image.DecompressionBombWarning)

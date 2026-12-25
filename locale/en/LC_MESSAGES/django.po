@@ -1849,3 +1849,10 @@ msgstr "Save and publish"
 
 msgid "Guardar y retirar"
 msgstr "Save and unpublish"
+
+msgid "Fondo horizontal de 1650 × 1050 px recomendado. JPG, PNG o GIF hasta 10 MB. Se conserva la imagen completa."
+msgstr "Recommended landscape size 1650 × 1050 px. JPG, PNG or GIF up to 10 MB. The entire image is preserved."
+
+#, python-format
+msgid "La imagen debe ocupar como máximo %(limit)d MB."
+msgstr "The image must be %(limit)d MB or smaller."

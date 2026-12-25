@@ -33,6 +33,7 @@ from .public_lookup import Lookup, callsign_award_id, diploma_path, session_dela
 from .qsl_render import SIZE, background, draw_card
 
 PER_CARD = 4
+MAX_FRONT_BYTES = 10 * 1024 * 1024
 
 
 class Design(forms.ModelForm):
@@ -66,14 +67,14 @@ class Design(forms.ModelForm):
         return self.prepare(self.cleaned_data['image'])
 
     def clean_front(self):
-        return self.prepare(self.cleaned_data['front'])
+        return self.prepare(self.cleaned_data['front'], max_bytes=MAX_FRONT_BYTES)
 
     @staticmethod
-    def prepare(file):
+    def prepare(file, *, max_bytes=MAX_IMAGE_BYTES):
         if not file:
             return None
-        raw = file.read(MAX_IMAGE_BYTES + 1)
-        validate_image(raw)
+        raw = file.read(max_bytes + 1)
+        validate_image(raw, max_bytes=max_bytes)
         with Image.open(BytesIO(raw)) as src:
             image = ImageOps.contain(ImageOps.exif_transpose(src).convert('RGB'), SIZE)
             out = BytesIO()

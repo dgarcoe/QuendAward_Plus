@@ -1861,3 +1861,10 @@ msgstr "Gardar e publicar"
 
 msgid "Guardar y retirar"
 msgstr "Gardar e retirar"
+
+msgid "Fondo horizontal de 1650 × 1050 px recomendado. JPG, PNG o GIF hasta 10 MB. Se conserva la imagen completa."
+msgstr "Recoméndase un fondo horizontal de 1650 × 1050 px. JPG, PNG ou GIF ata 10 MB. Consérvase a imaxe completa."
+
+#, python-format
+msgid "La imagen debe ocupar como máximo %(limit)d MB."
+msgstr "A imaxe debe ocupar como máximo %(limit)d MB."

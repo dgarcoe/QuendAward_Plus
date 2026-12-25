@@ -8,7 +8,7 @@ En **Indicativos → QSL**, elige **Anverso** para la ilustración, **Reverso** 
 
 ## Anverso y reverso
 
-Ejecuta `./deploy.sh update` para aplicar la migración 0025. Las tarjetas existentes conservan el diseño como reverso, el enlace y su estado de publicación. Reciben un anverso predeterminado con el indicativo especial. Para cambiarlo, abre **Anverso** y sube la ilustración completa. No se superponen datos de contactos a esa imagen. Puedes restaurar cualquiera de las caras por separado.
+Ejecuta `./deploy.sh update` para aplicar la migración 0025. Las tarjetas existentes conservan el diseño como reverso, el enlace y su estado de publicación. Reciben un anverso predeterminado con el indicativo especial. Para cambiarlo, abre **Anverso** y sube la ilustración completa. El anverso admite hasta 10 MB, el reverso y el logotipo hasta 5 MB cada uno. Se mantiene el límite de 20 megapíxeles por imagen. No se superponen datos de contactos a esa imagen. Puedes restaurar cualquiera de las caras por separado.
 
 La vista previa y la descarga en PDF incluyen dos páginas, primero el anverso y después el reverso con hasta cuatro contactos. También se ofrece cada cara como JPG independiente. Si hay más contactos, selecciona el siguiente grupo y descarga otra tarjeta.
 
