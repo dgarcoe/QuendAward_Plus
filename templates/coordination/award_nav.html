@@ -1,0 +1,12 @@
+{% load i18n %}
+<nav class="tabs award-nav" aria-label="{{ award.name }}">
+<a href="{% url 'manage-award' award.pk %}" {% if area == 'general' %}class="active" aria-current="page"{% endif %}>{% translate "General" %}</a>
+{% if not award.frozen %}
+<a href="{% url 'manage-award' award.pk %}#operators">{% translate "Operadores" %}</a>
+<a href="{% url 'manage-award' award.pk %}#bands">{% translate "Plan de bandas" %}</a>
+{% endif %}
+<a href="{% url 'qso-log' award.pk %}">{% translate "Libro de QSOs" %}</a>
+<a href="{% url 'qsl-design' award.pk %}" {% if area == 'qsl' %}class="active" aria-current="page"{% endif %}>QSL</a>
+<a href="{% url 'diploma-manage' award.pk %}" {% if area == 'diplomas' %}class="active" aria-current="page"{% endif %}>{% translate "Diplomas" %}</a>
+<a href="{% url 'statistics' award.pk %}#reports">{% translate "Informes" %}</a>
+</nav>

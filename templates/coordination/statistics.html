@@ -1,5 +1,5 @@
 {% extends 'base.html' %}{% load i18n %}{% load static %}{% block content %}
-<h2 class="section-heading">{% translate "📊 Estadísticas de activación" %}</h2>
+<h2 class="section-heading">{% translate "Estadísticas de activación" %}</h2>
 <div class="metrics four"><div><span>{% translate "Activaciones finalizadas" %}</span><strong>{{ count }}</strong></div><div><span>{% translate "Tiempo total" %}</span><strong>{{ total_duration }}</strong></div><div><span>{% translate "Duración media" %}</span><strong>{{ average_duration }}</strong></div><div><span>{% translate "Operadores" %}</span><strong>{{ operator_count }}</strong></div></div>
 <nav class="tabs local-tabs" aria-label="Estadísticas">
 <a href="?section=timeline" {% if section == 'timeline' %}class="active" aria-current="page"{% endif %}>{% translate "Actividad a lo largo del tiempo" %}</a>
@@ -8,6 +8,7 @@
 <a href="?section=hours" {% if section == 'hours' %}class="active" aria-current="page"{% endif %}>{% translate "Activaciones por hora (UTC)" %}</a>
 <a href="?section=recent" {% if section == 'recent' %}class="active" aria-current="page"{% endif %}>{% translate "Activaciones recientes" %}</a>
 </nav>
+<div class="report-links" id="reports"><strong>{% translate "Informes" %}</strong><a href="{% url 'qso-log' award.pk %}#reports">{% translate "Libro de QSOs" %} →</a></div>
 {% if count %}{% include 'coordination/report.html' with report_type='activation' %}{% endif %}
 {% if not count %}<div class="notice info">{% translate "Todavía no hay datos de activaciones finalizadas. Las estadísticas aparecerán cuando los operadores liberen sus bandas." %}</div>
 {% elif section == 'timeline' %}

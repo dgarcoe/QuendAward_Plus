@@ -1,4 +1,10 @@
-{% extends 'base.html' %}{% load i18n %}{% block content %}<h2>{% translate "⚙️ Configuración" %}</h2>{% if form %}<h2>{% translate "Cambiar contraseña" %}</h2><form method="post" class="account-form outlined">{% csrf_token %}{% if directory %}<p>{% translate "El cambio afecta a todos los servicios que usan esta cuenta de Authentik." %}</p>{% endif %}{{ form.as_p }}<button>{% translate "Cambiar contraseña" %}</button></form>{% endif %}{% if telegram_enabled %}<h2>Telegram</h2>
+{% extends 'base.html' %}{% load i18n %}{% block content %}<h2>{% translate "Configuración" %}</h2><div class="settings-grid"><section><h3>{{ user.username }} · {% translate "Idioma" %}</h3>
+<form class="account-form outlined" method="post" action="{% url 'choose-language' %}">{% csrf_token %}
+<input type="hidden" name="next" value="{{ request.get_full_path }}">
+{% get_current_language as selected_language %}{% get_available_languages as choices %}
+<select aria-label="{% translate 'Idioma' %}" name="language" data-change-language>{% for code, name in choices %}<option value="{{ code }}" {% if code == selected_language %}selected{% endif %}>{{ name }}</option>{% endfor %}</select>
+<noscript><button>{% translate "Aplicar" %}</button></noscript></form>
+{% if form %}<h2>{% translate "Cambiar contraseña" %}</h2><form method="post" class="account-form outlined">{% csrf_token %}{% if directory %}<p>{% translate "El cambio afecta a todos los servicios que usan esta cuenta de Authentik." %}</p>{% endif %}{{ form.as_p }}<button>{% translate "Cambiar contraseña" %}</button></form>{% endif %}</section>{% if telegram_enabled %}<section><h2>Telegram</h2>
 {% if telegram.chat_id %}<p>{% translate "Cuenta vinculada." %}</p>{% endif %}
 <form method="post" class="account-form outlined" action="{% url 'telegram-config' %}">{% csrf_token %}
 <label>{% translate "Indicativo para los avisos" %}<select name="award"><option value="">{% translate "Sin indicativo" %}</option>
@@ -8,4 +14,4 @@
 <form method="post" action="{% url 'telegram-config' %}">{% csrf_token %}
 {% if telegram.chat_id %}<button name="action" value="unlink">{% translate "Desvincular Telegram" %}</button>
 {% else %}<button name="action" value="link">{% translate "Generar código de vinculación" %}</button>{% endif %}</form>
-{% endif %}{% endblock %}
+</section>{% endif %}</div>{% endblock %}

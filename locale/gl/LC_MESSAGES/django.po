@@ -1819,3 +1819,18 @@ msgstr "Ocupado"
 
 msgid "Liberar"
 msgstr "Liberar"
+
+msgid "Plan de bandas"
+msgstr "Plan de bandas"
+
+msgid "Informes"
+msgstr "Informes"
+
+msgid "Estadísticas de activación"
+msgstr "Estatísticas de activación"
+
+msgid "Contactos"
+msgstr "Contactos"
+
+msgid "Buscar operador"
+msgstr "Buscar operador"

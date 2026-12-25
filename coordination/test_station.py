@@ -32,3 +32,27 @@ class StationTests(TestCase):
         self.assertContains(
             self.client.get(reverse('announcements')), reverse('statistics', args=[self.other.pk])
         )
+
+    def test_chat_preserves_award_links_without_granting_management(self):
+        self.client.get(reverse('award', args=[self.other.pk]))
+        chat = self.client.get(reverse('chat-room', args=['general']))
+        self.assertContains(chat, reverse('qso-log', args=[self.other.pk]))
+        self.assertNotContains(chat, reverse('manage-award', args=[self.other.pk]))
+
+    def test_management_panels_and_role_scope(self):
+        self.award.managers.add(self.user)
+        args = [self.award.pk]
+        page = self.client.get(reverse('manage-award', args=args))
+        self.assertContains(page, 'name="members"')
+        self.assertNotContains(page, 'name="managers"')
+        self.assertContains(page, 'aria-label="20m SSB"')
+        self.assertContains(page, 'id="award-select"', count=1)
+        for route in ['qsl-design', 'diploma-manage', 'statistics', 'qso-log']:
+            self.assertContains(page, reverse(route, args=args))
+        self.assertContains(
+            self.client.get(reverse('qsl-design', args=args)), 'class="tabs award-nav"'
+        )
+        self.user.is_coordinator = True
+        self.user.save()
+        self.assertContains(self.client.get(reverse('manage-award', args=args)), 'name="managers"')
+        self.assertContains(self.client.get(reverse('control')), 'data-find-user')

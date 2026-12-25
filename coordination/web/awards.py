@@ -1,5 +1,6 @@
 from datetime import timedelta
 
+from django import forms
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
@@ -34,6 +35,8 @@ def manage_awards(request, pk=None):
         award = get_object_or_404(awards_query, pk=selected) if selected else None
     if not global_admin and (pk is None or award is None or not can_manage(request.user, award)):
         raise PermissionDenied
+    if award and request.session.get('current_award_id') != award.pk:
+        request.session['current_award_id'] = award.pk
     if award and award.frozen and request.method == 'POST':
         raise PermissionDenied
     form = AwardForm(
@@ -45,6 +48,11 @@ def manage_awards(request, pk=None):
     if not global_admin:
         # Only global coordinators can appoint managers, including themselves.
         form.fields.pop('managers')
+    for name in ('members', 'managers'):
+        if name in form.fields:
+            field = form.fields[name]
+            field.widget = forms.CheckboxSelectMultiple(attrs={'class': 'operator-choices'})
+            field.queryset = field.queryset.order_by('username')
     if request.method == 'POST' and form.is_valid():
         award = form.save()
         messages.success(request, 'Indicativo especial guardado.')

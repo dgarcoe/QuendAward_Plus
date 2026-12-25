@@ -1,10 +1,10 @@
 {% extends 'base.html' %}{% load i18n %}{% block content %}
-<h2>{% translate "📢 Anuncios" %}</h2>
+<h2>{% translate "Anuncios" %}</h2>
 <p class="muted">{% translate "Avisos generales para todos los operadores." %}</p>
 {% if unread_announcements %}<form method="post" action="{% url 'announcement-read-all' %}">{% csrf_token %}<button class="secondary">{% translate "Marcar todos como leídos" %}</button></form>{% endif %}
 {% for announcement in page_obj %}
 <details class="outlined announcement" {% if not announcement.is_read %}open{% endif %}>
-<summary>{% if not announcement.is_read %}🔵 {% endif %}{{ announcement.title }}</summary>
+<summary>{% if not announcement.is_read %}<span class="unread-dot" aria-hidden="true"></span> {% endif %}{{ announcement.title }}</summary>
 <div><p class="announcement-content">{{ announcement.content|linebreaksbr }}</p><p class="muted small">{{ announcement.created_at|date:'d/m/Y H:i' }} {% translate "UTC ·" %} {{ announcement.created_by }}</p>
 {% if not announcement.is_read %}<form method="post" action="{% url 'announcement-read' announcement.pk %}">{% csrf_token %}<button class="secondary">{% translate "Marcar como leído" %}</button></form>{% else %}<span class="muted small">{% translate "Leído" %}</span>{% endif %}</div>
 </details>

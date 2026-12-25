@@ -1,13 +1,14 @@
 {% extends 'base.html' %}{% load i18n %}
 {% block content %}
-<h2>{% translate "🔐 Panel de administración" %}</h2>
+<h2>{% translate "Administración" %}</h2>
 {% include 'coordination/control_tabs.html' %}
 {% if section == 'operators' %}
 {% if sso %}<div class="notice info">{% translate "Altas, bajas y contraseñas en Authentik." %}</div>{% else %}
 <div class="notice info">{% translate "Gestiona las altas, contraseñas y bajas de los operadores. La desactivación conserva su historial y libera sus reservas." %}</div>
-<details class="outlined" {% if form.errors %}open{% endif %}><summary>{% translate "➕ Crear operador" %}</summary>
+<details class="outlined" {% if form.errors %}open{% endif %}><summary>{% translate "Crear operador" %}</summary>
 <form method="post" class="account-form">{% csrf_token %}{{ form.as_p }}<button>{% translate "Crear operador" %}</button></form></details>{% endif %}
-<div class="table-scroll"><table class="history-table"><thead><tr><th>{% translate "Indicativo" %}</th><th>{% translate "Nombre" %}</th><th>{% translate "Estado" %}</th><th>{% translate "Rol" %}</th><th>{% translate "Acciones" %}</th></tr></thead><tbody>
+<label class="operator-search">{% translate "Buscar operador" %}<input type="search" data-find-user autocomplete="off"></label>
+<div class="table-scroll"><table id="operators-list" class="history-table"><thead><tr><th>{% translate "Indicativo" %}</th><th>{% translate "Nombre" %}</th><th>{% translate "Estado" %}</th><th>{% translate "Rol" %}</th><th>{% translate "Acciones" %}</th></tr></thead><tbody>
 {% for operator in operators %}<tr><td>{{ operator.username }}{% if operator.authentik_managed %} · Authentik{% endif %}</td><td>{{ operator.operator_name }}</td><td>{% if operator.is_active %}{% translate "Activo" %}{% else %}{% translate "Inactivo" %}{% endif %}</td><td>{% if operator.is_superuser or operator.is_staff %}{% translate "Técnico" %}{% elif operator.is_coordinator %}{% translate "Administrador" %}{% else %}{% translate "Operador" %}{% endif %}</td><td>
 {% if user.is_superuser or not operator.is_staff and not operator.is_superuser %}<a class="secondary" href="{% url 'operator-edit' operator.pk %}">{% if sso or operator.authentik_managed %}{% translate "Editar" %}{% else %}{% translate "Editar / dar de baja" %}{% endif %}</a> {% if not sso and not operator.authentik_managed %}<a class="secondary" href="{% url 'operator-password' operator.pk %}">{% translate "Contraseña" %}</a>{% endif %}
 {% if user.pk != operator.pk %}

@@ -1,8 +1,9 @@
 {% load i18n %}
 <button type="button" class="rail-shade" hidden aria-label="{% translate 'Cerrar' %}"></button>
 <aside id="rail">
+<button class="secondary" type="button" data-close-rail>{% translate "Cerrar" %} ×</button>
 <a class="wordmark" href="{% url 'dashboard' %}"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 11v2 M8 8a6 6 0 0 0 0 8 M16 8a6 6 0 0 1 0 8 M5 5a10 10 0 0 0 0 14 M19 5a10 10 0 0 1 0 14"/></svg><span>QuendAward</span></a>
-<nav class="rail-links" aria-label="Secciones">
+<nav class="rail-links" aria-label="{% translate 'Menú' %}" >
 <small>{% translate "Operación" %}</small>
 <a {% if tab == 'activity' %}class="active" aria-current="page"{% endif %} href="{% if award %}{% url 'award' award.pk %}{% else %}{% url 'dashboard' %}{% endif %}"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l3-9 4 18 3-9h4"/></svg><span>{% translate "Actividad" %}</span></a>{% if award %}
 <a {% if tab == 'stats' %}class="active" aria-current="page"{% endif %} href="{% url 'statistics' award.pk %}"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10m7 10V4m7 16v-7"/></svg><span>{% translate "Estadísticas" %}</span></a>
@@ -11,7 +12,7 @@
 <a {% if tab == 'chat' %}class="active" aria-current="page"{% endif %} href="{% url 'chat-room' key %}" data-chat-state="{% url 'chat-room-state' key %}" data-chat-events="{% url 'chat-room-events' key %}" data-chat-read="{% url 'chat-room-read' key %}"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v13H9l-5 4z"/></svg><span>{% translate "Chat" %}</span> <span data-chat-count aria-live="polite"></span></a>{% endwith %}
 <a {% if tab == 'announcements' %}class="active" aria-current="page"{% endif %} href="{% url 'announcements' %}"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10v5h5l12 5V4L8 10zm5 5 2 6H6l-2-6"/></svg><span>{% translate "Anuncios" %}</span></a>{% if user.is_superuser or user.is_coordinator %}
 <small>{% translate "Gestión" %}</small>
-<a {% if tab == 'manage' %}class="active" aria-current="page"{% endif %} href="{% url 'manage-awards' %}"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 3 8l9 5 9-5zM3 12l9 5 9-5M3 16l9 5 9-5"/></svg><span>{% translate "Indicativos" %}</span></a>{% elif can_manage and award %}
+<a {% if tab == 'manage' %}class="active" aria-current="page"{% endif %} href="{% url 'manage-awards' %}"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 3 8l9 5 9-5zM3 12l9 5 9-5M3 16l9 5 9-5"/></svg><span>{% translate "Indicativos" %}</span></a>{% elif can_manage and award or tab == 'manage' and award %}
 <small>{% translate "Gestión" %}</small>
 <a {% if tab == 'manage' %}class="active"{% endif %} href="{% url 'manage-award' award.pk %}"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 3 8l9 5 9-5zM3 12l9 5 9-5M3 16l9 5 9-5"/></svg><span>{% translate "Indicativos" %}</span></a>{% endif %}{% if user.is_superuser or user.is_coordinator %}
 <a {% if tab == 'admin' %}class="active" aria-current="page"{% endif %} href="{% url 'control' %}"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 4 6v6q0 6 8 10 8-4 8-10V6zM9 12l2 2 4-5"/></svg><span>{% translate "Administración" %}</span></a>{% endif %}
@@ -27,11 +28,11 @@
 </aside>
 <header class="station">
 <button type="button" class="rail-toggle" aria-controls="rail" aria-expanded="true" aria-label="{% translate 'Menú' %}"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
-{% if award and tab == 'activity' or tab == 'stats' or tab == 'qso' %}
+{% if award and tab == 'activity' or tab == 'stats' or tab == 'qso' or tab == 'manage' and awards and award %}
 {% include 'coordination/selector.html' %}
 {% elif award %}<a href="{% url 'award' award.pk %}">{{ award.name }}</a>{% endif %}
 <time id="utc-clock">--:--:-- UTC</time>
-<a class="secondary notification-link" href="{% url 'announcements' %}" data-notifications-url="{% url 'notifications' %}" aria-label="Anuncios pendientes: {{ unread_announcements }}"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 17h14l-2-4V9a5 5 0 0 0-10 0v4zM10 20h4"/></svg> <span data-unread-count>{{ unread_announcements }}</span></a>
+<a class="secondary notification-link" href="{% url 'announcements' %}" data-notifications-url="{% url 'notifications' %}" aria-label="{% translate 'Anuncios' %} · {{ unread_announcements }}" ><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 17h14l-2-4V9a5 5 0 0 0-10 0v4zM10 20h4"/></svg> <span data-unread-count>{{ unread_announcements }}</span></a>
 <a class="profile-link" href="{% url 'settings' %}">{{ user.username }}</a>
 </header>
 <nav class="mobile-dock"><button class="rail-toggle" aria-expanded="false" aria-controls="rail"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M3 12h18M3 18h18"/></svg><span>{% translate "Más" %}</span></button></nav>

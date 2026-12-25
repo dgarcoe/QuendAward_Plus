@@ -3,8 +3,8 @@
 <link rel="stylesheet" href="{% static 'qsl.css' %}?v=3">
 <link rel="stylesheet" href="{% static 'diploma.css' %}">
 <script defer src="{% static 'qsl.js' %}?v=3"></script>
-<a href="{% url 'manage-award' award.pk %}">← {{ award.name }}</a>
-<h2>🏆 {% translate "Diplomas" %} · {{ award.name }}</h2>
+{% include 'coordination/award_nav.html' with area='diplomas' %}
+<h2>{% translate "Diplomas" %} · {{ award.name }}</h2>
 {% if link %}<div class="notice info">{% translate "Enlace público" %} · <a style="overflow-wrap:anywhere" href="{{ link }}">{{ link }}</a></div>{% endif %}
 {% if not award.frozen %}{% include 'coordination/diploma_settings.html' %}{% endif %}
 {% if categories %}

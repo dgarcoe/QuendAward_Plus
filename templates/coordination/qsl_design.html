@@ -2,11 +2,11 @@
 {% block content %}
 <link rel="stylesheet" href="{% static 'qsl.css' %}?v=3">
 <script defer src="{% static 'qsl.js' %}?v=3"></script>
-<a href="{% url 'manage-award' award.pk %}">← {{ award.name }}</a>
+{% include 'coordination/award_nav.html' with area='qsl' %}
 <h2>{% translate "Diseñar y publicar QSL" %} · {{ card.downloads }} {% translate "Descargas" %}</h2>
 {% if link %}<div class="notice info">{% translate "Enlace público" %} · <a href="{{ link }}" style="overflow-wrap:anywhere">{{ link }}</a></div>{% endif %}
 <details class="outlined" id="qsl-stats">
-<summary>📊 {% translate "Estadísticas de descargas" %} · {{ award.name }}</summary>
+<summary>{% translate "Estadísticas de descargas" %} · {{ award.name }}</summary>
 <p>{% translate "Últimos 30 días" %} · <strong>{{ stats.recent }}</strong></p>
 <p>PDF · {{ stats.pdf }} &nbsp; JPG ({% translate "Anverso" %}) · {{ stats.front }} &nbsp; JPG ({% translate "Reverso" %}) · {{ stats.back }}</p>
 {% if stats.legacy %}<p class="muted">{% translate "Descargas anteriores sin desglose" %} · {{ stats.legacy }}</p>{% endif %}

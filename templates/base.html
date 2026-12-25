@@ -9,8 +9,8 @@
 <script src="{% static 'chat.js' %}" defer></script><link rel="stylesheet" href="{% static 'station.css' %}">
 {% if user.is_authenticated %}<script defer src="{% static 'station.js' %}"></script>{% endif %}</head>
 <body class="{% if user.is_authenticated %}workspace{% else %}signin{% endif %}">
-{% if user.is_authenticated %}{% include 'coordination/station.html' %}{% endif %}
-<main class="app-shell {% if not user.is_authenticated %}login-shell{% endif %}">
+{% if user.is_authenticated %}{% include 'coordination/station.html' with award=award|default:navigation_award %}{% endif %}
+<main data-section="{{ tab }}" class="app-shell {% if not user.is_authenticated %}login-shell{% endif %}">
 {% if not user.is_authenticated %}<header class="app-header"><form class="language-picker" method="post" action="{% url 'choose-language' %}">{% csrf_token %}
 <input type="hidden" name="next" value="{{ request.get_full_path }}">
 {% get_available_languages as languages %}<label>{% translate "Idioma" %} <select name="language">{% for code, name in languages %}<option value="{{ code }}" {% if code == current_language %}selected{% endif %}>{{ name }}</option>{% endfor %}</select></label>

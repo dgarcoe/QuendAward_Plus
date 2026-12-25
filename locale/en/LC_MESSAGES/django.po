@@ -1807,3 +1807,18 @@ msgstr "Occupied"
 
 msgid "Liberar"
 msgstr "Release"
+
+msgid "Plan de bandas"
+msgstr "Band plan"
+
+msgid "Informes"
+msgstr "Reports"
+
+msgid "Estadísticas de activación"
+msgstr "Activation statistics"
+
+msgid "Contactos"
+msgstr "Contacts"
+
+msgid "Buscar operador"
+msgstr "Find operator"

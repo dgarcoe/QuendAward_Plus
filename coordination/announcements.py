@@ -35,7 +35,7 @@ def notification_context(request):
     awards = visible_awards(request.user)
     selected = awards.filter(pk=request.session.get('current_award_id')).first() or awards.first()
     return {'unread_announcements': unread_for(request.user).count(),
-            'award': selected, 'can_manage': bool(selected and can_manage(request.user, selected))}
+            'award': selected, 'navigation_award': selected, 'can_manage': bool(selected and can_manage(request.user, selected))}
 
 
 @login_required

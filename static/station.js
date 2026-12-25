@@ -29,6 +29,9 @@
     rail.inert = narrow.matches && !open;
     shade.hidden = !narrow.matches || !open;
     toggles.forEach(t => t.setAttribute('aria-expanded', String(open)));
+    for (const element of document.querySelectorAll('.station, main, .mobile-dock, footer')) {
+      element.inert = narrow.matches && open;
+    }
     if (narrow.matches && open) rail.querySelector('a').focus();
     if (narrow.matches && !open) trigger?.focus();
   }
@@ -45,6 +48,7 @@
     }
   });
   shade.onclick = () => display(false);
+  rail.querySelector('[data-close-rail]').onclick = () => display(false);
   document.addEventListener('keydown', e => {
     if (e.key === 'Escape' && !shade.hidden) display(false);
   });
@@ -66,3 +70,67 @@
     document.getElementById('dx-cluster').open = true;
   });
 })();
+
+// Keep all settings in one form so changing panels never discards edits.
+(() => {
+  const form = document.querySelector('.management-form');
+  const nav = document.querySelector('.award-nav');
+  if (!form || !nav) return;
+  const fields = [...form.querySelectorAll('[data-field]')];
+  const access = ['managers', 'members', 'is_restricted'];
+  const plan = form.querySelector('#band-plan');
+  const preview = document.querySelector('.award-image-preview');
+  const links = [...nav.querySelectorAll('a')].slice(0, 3);
+  const keys = ['general', 'operators', 'bands'];
+  const sectionFor = field => access.includes(field.dataset.field) ? 'operators' : 'general';
+  function show(key) {
+    fields.forEach(field => { field.hidden = sectionFor(field) !== key; });
+    plan.hidden = key !== 'bands';
+    if (preview) preview.hidden = key !== 'general';
+    links.forEach((link, index) => {
+      link.classList.toggle('active', keys[index] === key);
+      if (keys[index] === key) link.setAttribute('aria-current', 'page');
+      else link.removeAttribute('aria-current');
+    });
+  }
+  links.forEach((link, index) => link.addEventListener('click', event => {
+    if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    history.replaceState(null, '', '#' + keys[index]);
+    show(keys[index]);
+  }));
+  form.addEventListener('invalid', event => {
+    const field = event.target.closest('[data-field]');
+    if (field && field.hidden && !form.querySelector('[data-field]:not([hidden]) :invalid')) {
+      show(sectionFor(field));
+    }
+  }, true);
+  form.addEventListener('submit', () => {
+    const current = links.findIndex(link => link.classList.contains('active'));
+    form.action = links[0].href.split('#')[0] + '#' + keys[current];
+  });
+  const invalid = form.querySelector('.errorlist')?.closest('[data-field]');
+  const hash = location.hash.slice(1);
+  show(invalid ? sectionFor(invalid) : keys.includes(hash) ? hash : 'general');
+})();
+
+document.querySelector('[data-change-language]')?.addEventListener('change', event => {
+  event.target.form.requestSubmit();
+});
+document.querySelector('[data-find-user]')?.addEventListener('input', event => {
+  const filter = event.target.value.trim().toLocaleLowerCase();
+  for (const row of document.querySelectorAll('#operators-list tbody tr')) {
+    row.hidden = ![row.cells[0], row.cells[1]].some(cell =>
+      cell.textContent.toLocaleLowerCase().includes(filter));
+  }
+});
+
+for (const input of document.querySelectorAll('[data-filter-options]')) {
+  const choices = input.parentElement.querySelectorAll('.operator-choices > div');
+  if (choices.length < 2) continue;
+  input.hidden = false;
+  input.addEventListener('input', () => {
+    const term = input.value.trim().toLocaleLowerCase();
+    for (const choice of choices) choice.hidden = !choice.textContent.toLocaleLowerCase().includes(term);
+  });
+}
