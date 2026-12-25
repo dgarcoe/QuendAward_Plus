@@ -8,6 +8,7 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.db import IntegrityError, transaction
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_POST
@@ -47,7 +48,7 @@ def configure(request):
         account.save()
         return render(request, 'coordination/telegram_link.html', {
             'code': code, 'bot': settings.TELEGRAM_BOT_USERNAME, 'tab': 'settings'})
-    return redirect('settings')
+    return redirect(reverse('settings') + '#telegram')
 
 
 def command(chat_id, text):

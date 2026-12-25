@@ -140,3 +140,30 @@ for (const input of document.querySelectorAll('[data-filter-options]')) {
     for (const choice of choices) choice.hidden = !choice.textContent.toLocaleLowerCase().includes(term);
   });
 }
+
+(() => {
+  const settings = document.querySelector('.preferences');
+  if (!settings) return;
+  const panels = [...settings.querySelectorAll('section[id]')];
+  const links = [...settings.querySelectorAll('.pref-links a')];
+  // Use separate panel IDs so fragment navigation never scrolls past the tabs.
+  for (const panel of panels) {
+    panel.dataset.panel = panel.id;
+    panel.id = 'pref-' + panel.id;
+  }
+  function show(key) {
+    const current = panels.find(p => p.dataset.panel === key) || panels[0];
+    for (const panel of panels) panel.hidden = panel !== current;
+    for (const link of links) {
+      const active = link.hash === '#' + current.dataset.panel;
+      link.classList.toggle('active', active);
+      link.setAttribute('aria-controls', 'pref-' + link.hash.slice(1));
+      if (active) link.setAttribute('aria-current', 'page');
+      else link.removeAttribute('aria-current');
+    }
+  }
+  const invalid = panels.find(p => p.querySelector('.errorlist'));
+  if (invalid) history.replaceState(history.state, '', '#' + invalid.dataset.panel);
+  show(location.hash.slice(1));
+  window.addEventListener('hashchange', () => show(location.hash.slice(1)));
+})();

@@ -85,7 +85,7 @@ class AnnouncementTests(TestCase):
         self.user.refresh_from_db()
         self.assertTrue(self.user.check_password('old-password-387'))
         data['old_password'] = 'old-password-387'
-        self.assertRedirects(self.client.post(url,data), url)
+        self.assertRedirects(self.client.post(url,data), url + '#security')
         self.user.refresh_from_db()
         self.assertTrue(self.user.check_password(data['new_password1']))
         self.assertEqual(self.client.get(url).status_code, 200)

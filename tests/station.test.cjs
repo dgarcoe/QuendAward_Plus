@@ -4,7 +4,7 @@ const fs = require('node:fs');
 const vm = require('node:vm');
 const source = fs.readFileSync(require.resolve('../static/station.js'), 'utf8');
 
-function fixture(narrow) {
+function fixture(narrow, preferences, hash = "#operators") {
   function node() {
     const classes = new Set();
     return {
@@ -31,20 +31,21 @@ function fixture(narrow) {
   const toggle = node();
   const timer = {...node(), dataset:{start:'1000'}};
   const elements = {
-    '#rail':node(), '.rail-shade':node(), '.mobile-dock':node(), '#utc-clock':node(),
+    '.preferences':preferences, '#rail':node(), '.rail-shade':node(), '.mobile-dock':node(), '#utc-clock':node(),
     '.management-form':form, '.award-nav':{querySelectorAll:()=>links},
     '#live-matrix [data-start]':timer,
   };
   const document = {...node(), body:node(), querySelector:s=>elements[s],
     querySelectorAll:s=>s==='.rail-toggle'?[toggle]:[]};
-  const location = {hash:'#operators'};
+  const location = {hash};
+  const window = node();
   class Clock extends Date { static now() { return 4661000; } }
   vm.runInNewContext(source, {
-    document, location, Date:Clock, setInterval(){},
+    document, location, window, Date:Clock, setInterval(){},
     history:{replaceState(a,b,hash){location.hash=hash;}},
     matchMedia:()=>({...node(),matches:narrow}),
   });
-  return {document, elements, timer, toggle, fields, links, plan, form};
+  return {window, location, document, elements, timer, toggle, fields, links, plan, form};
 }
 
 test('drawer, Escape and TX elapsed time', () => {
@@ -68,4 +69,24 @@ test('settings preserve selections across tabs and submit to the selected award'
   assert.equal(fields[1].disabled,undefined);
   form.submit();
   assert.equal(form.action,'/quendaward/manage/2/#bands');
+});
+
+test('preferences follow deep links, history and invalid fields', () => {
+  const panels = ['appearance','operation','security'].map(id => ({id,dataset:{},querySelector:()=>null}));
+  const links = panels.map(p => ({
+    hash:'#'+p.id, classList:{toggle(){}},
+    setAttribute(k,v){this[k]=v;}, removeAttribute(k){delete this[k];},
+  }));
+  const preferences = {querySelectorAll:s=>s==='section[id]'?panels:links};
+  const {location, window} = fixture(true, preferences, '#operation');
+  assert.equal(links[1]['aria-current'],'page');
+  assert.deepEqual(panels.map(p=>p.hidden),[true,false,true]);
+  location.hash = '';
+  window.hashchange();
+  assert.equal(links[1]['aria-current'],undefined);
+  assert.deepEqual(panels.map(p=>p.hidden),[false,true,true]);
+  panels.forEach(p=>p.id=p.dataset.panel);
+  panels[2].querySelector=()=>({});
+  assert.equal(fixture(false,preferences,'#operation').location.hash,'#security');
+  assert.deepEqual(panels.map(p=>p.hidden),[true,true,false]);
 });

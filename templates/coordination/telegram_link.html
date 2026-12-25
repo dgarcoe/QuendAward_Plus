@@ -4,4 +4,4 @@
 {% if bot %}<a class="secondary" href="https://t.me/{{ bot }}?start={{ code }}" rel="noreferrer">{% translate "Abrir el bot en Telegram" %}</a>{% endif %}
 <p>{% translate "También puedes enviar este comando en privado al bot del radioclub:" %}</p>
 <code>/link {{ code }}</code>
-<p><a href="{% url 'settings' %}">{% translate "Volver a Configuración" %}</a></p>{% endblock %}
+<p><a href="{% url 'settings' %}#telegram">{% translate "Volver a Configuración" %}</a></p>{% endblock %}

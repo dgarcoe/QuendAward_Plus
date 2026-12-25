@@ -1,15 +1,25 @@
-.workspace .preferences{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}
-.preferences section{scroll-margin-top:85px}
-.preferences section:target h3:first-child{color:var(--cyan)}
-.preferences h3{margin:0 0 10px}
-.preferences .account-form{max-width:none}
-.preferences .account-form p{margin:0 0 12px}
-.preferences input[type=checkbox]{width:auto;display:inline-block;vertical-align:middle}
-.preferences label:has(+ input[type=checkbox]){display:inline}
-.preferences .session-row{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:12px;margin:6px 0;overflow-wrap:anywhere}
+.workspace .preferences{max-width:880px}
+.preferences section{scroll-margin-top:160px;min-width:0}
+.preferences form{margin:14px 0}
+.preferences .pref-language{display:flex;align-items:center;justify-content:space-between;gap:14px;padding-bottom:20px;border-bottom:1px solid var(--edge)}
+.preferences .pref-language select{width:min(55%,260px);margin:0}
+.preferences label{margin:0}
+.preferences .pref-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin:20px 0}
+.preferences .pref-pair :is(input,select){margin:7px 0 0}
+.preferences :is(small,.helptext){color:var(--muted)}
+.preferences .pref-check{display:flex;align-items:center;gap:12px;padding:13px 0;border-bottom:1px solid var(--edge);cursor:pointer}
+.preferences .pref-check input[type=checkbox]{width:18px;height:18px;margin:0;flex:none}
+.preferences .pref-check+button{margin-top:20px}
+.preferences .session-row{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:14px;margin:6px 0;overflow-wrap:anywhere}
 .preferences .session-row form{margin:0}
-.workspace .pref-links{display:flex;flex-wrap:wrap;gap:8px 18px}
-@media(max-width:800px){.workspace .preferences{grid-template-columns:1fr}}
+.preferences details form{max-width:540px}
+.preferences #telegram .account-form{margin-top:24px}
+@media(max-width:600px){
+  .preferences .pref-pair{grid-template-columns:1fr}
+  .workspace main .preferences .pref-links{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 12px}
+  .preferences .pref-links a{text-align:center}
+  .preferences .pref-form>button{width:100%}
+}
 body.workspace[data-size=large]{font-size:17px}
 body.workspace[data-size=small]{font-size:13px}
 .workspace:is([data-size=small],[data-size=large]) :is(.tabs,.account-form,label,.history-table,.station select,.secondary,#rail a){font-size:1em}

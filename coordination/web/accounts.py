@@ -105,7 +105,7 @@ def settings_view(request):
             else:
                 update_session_auth_hash(request, user)
                 messages.success(request, tr('Contraseña actualizada.'))
-                return redirect('settings')
+                return redirect(reverse('settings') + '#security')
     return render(
         request,
         'coordination/settings.html',

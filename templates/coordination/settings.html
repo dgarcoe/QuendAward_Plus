@@ -2,38 +2,77 @@
 {% load i18n tz %}
 {% block content %}
 <h2>{% translate "Configuración" %} · {{ user.username }}</h2>
-<nav class="tabs pref-links">
-  <a href="#operation">{% translate "Operación" %}</a>
-  <a href="#appearance">{% translate "Apariencia" %}</a>
-  <a href="#security">{% translate "Seguridad" %}</a>
-  {% if telegram_enabled %}<a href="#telegram">Telegram</a>{% endif %}
-</nav>
-<div class="settings-grid preferences">
-<section id="operation">
-  <h3>{% translate "Operación" %} · DX Cluster</h3>
-  <form method="post" class="account-form outlined">{% csrf_token %}
-    <input type="hidden" name="section" value="operation">
+<div class="preferences">
+  <nav class="tabs pref-links" aria-label="{% translate 'Configuración' %}">
+    <a href="#appearance">{% translate "Apariencia" %}</a>
+    <a href="#operation">{% translate "Operación" %}</a>
+    <a href="#security">{% translate "Seguridad" %}</a>
+    {% if telegram_enabled %}<a href="#telegram">Telegram</a>{% endif %}
+  </nav>
+
+  <section id="appearance">
+    <form class="pref-language" method="post" action="{% url 'choose-language' %}">
+      {% csrf_token %}
+      <input type="hidden" name="next" value="{{ request.path }}#appearance">
+      {% get_current_language as selected_language %}
+      {% get_available_languages as choices %}
+      <label for="pref-language">{% translate "Idioma" %}</label>
+      <select id="pref-language" name="language" data-change-language>
+        {% for code, name in choices %}
+          <option value="{{ code }}" {% if code == selected_language %}selected{% endif %}>{{ name }}</option>
+        {% endfor %}
+      </select>
+      <noscript><button>{% translate "Aplicar" %}</button></noscript>
+    </form>
+    <form method="post" class="pref-form">
+      {% csrf_token %}
+      <input type="hidden" name="section" value="appearance">
+      {{ appearance.non_field_errors }}
+      <div class="pref-pair">
+        {% for field in appearance %}
+          {% if field.widget_type == 'select' %}
+            <div>{{ field.label_tag }}{{ field }}{{ field.errors }}</div>
+          {% endif %}
+        {% endfor %}
+      </div>
+      {% for field in appearance %}
+        {% if field.widget_type == 'checkbox' %}
+          <label class="pref-check">{{ field }} {{ field.label }}</label>{{ field.errors }}
+        {% endif %}
+      {% endfor %}
+      <button>{% translate "Guardar preferencias" %}</button>
+    </form>
+  </section>
+
+  <section id="operation">
+    <h3>DX Cluster</h3>
     <p>{% translate "Deja el spotter vacío para usar tu indicativo. Puedes editar ambos campos en cada envío." %}</p>
-    {{ operation.as_p }}
-    <button>{% translate "Guardar preferencias" %}</button>
-  </form>
-  <h3>{% translate "Idioma" %}</h3>
-<form class="account-form outlined" method="post" action="{% url 'choose-language' %}">{% csrf_token %}
-<input type="hidden" name="next" value="{{ request.get_full_path }}">
-{% get_current_language as selected_language %}{% get_available_languages as choices %}
-<select aria-label="{% translate 'Idioma' %}" name="language" data-change-language>{% for code, name in choices %}<option value="{{ code }}" {% if code == selected_language %}selected{% endif %}>{{ name }}</option>{% endfor %}</select>
-<noscript><button>{% translate "Aplicar" %}</button></noscript></form>
-</section>
-<section id="appearance">
-  <h3>{% translate "Apariencia" %}</h3>
-  <form method="post" class="account-form outlined">{% csrf_token %}
-    <input type="hidden" name="section" value="appearance">
-    {{ appearance.as_p }}
-    <button>{% translate "Guardar preferencias" %}</button>
-  </form>
-</section>
-<section id="security">
-  <h3>{% translate "Seguridad" %} · QuendAward</h3>
+    <form method="post" class="pref-form">
+      {% csrf_token %}
+      <input type="hidden" name="section" value="operation">
+      {{ operation.non_field_errors }}
+      <div class="pref-pair">
+        {% for field in operation %}
+          <div>{{ field.label_tag }}{{ field }}{{ field.errors }}
+          {% if field.name == 'comment' %}<small id="{{ field.auto_id }}_helptext">{{ field.help_text }}</small>{% endif %}</div>
+        {% endfor %}
+      </div>
+      <button>{% translate "Guardar preferencias" %}</button>
+    </form>
+  </section>
+
+  <section id="security">
+    {% if form %}
+      <details class="outlined" {% if form.errors %}open{% endif %}>
+        <summary>{% translate "Cambiar contraseña" %}</summary>
+        <form method="post">{% csrf_token %}
+          {% if directory %}<p>{% translate "El cambio afecta a todos los servicios que usan esta cuenta de Authentik." %}</p>{% endif %}
+          {{ form.as_p }}
+          <button>{% translate "Cambiar contraseña" %}</button>
+        </form>
+      </details>
+    {% endif %}
+    <h3>QuendAward</h3>
   <p>{% translate "Último acceso" %} · {{ user.last_login|utc|date:"Y-m-d H:i" }} UTC</p>
   <p>{% translate "Cerrar estas sesiones solo afecta a QuendAward." %}</p>
   {% for item in sessions %}
@@ -57,14 +96,20 @@
     <button class="secondary">{% translate "Cerrar las demás sesiones" %}</button>
   </form>
   {% endif %}
-{% if form %}<h2>{% translate "Cambiar contraseña" %}</h2><form method="post" class="account-form outlined">{% csrf_token %}{% if directory %}<p>{% translate "El cambio afecta a todos los servicios que usan esta cuenta de Authentik." %}</p>{% endif %}{{ form.as_p }}<button>{% translate "Cambiar contraseña" %}</button></form>{% endif %}</section>{% if telegram_enabled %}<section id="telegram"><h2>Telegram</h2>
+  </section>
+  {% if telegram_enabled %}
+  <section id="telegram">
+    <h3>Telegram</h3>
 {% if telegram.chat_id %}<p>{% translate "Cuenta vinculada." %}</p>{% endif %}
+<form method="post" action="{% url 'telegram-config' %}">{% csrf_token %}
+{% if telegram.chat_id %}<button class="secondary" name="action" value="unlink">{% translate "Desvincular Telegram" %}</button>
+{% else %}<button name="action" value="link">{% translate "Generar código de vinculación" %}</button>{% endif %}</form>
 <form method="post" class="account-form outlined" action="{% url 'telegram-config' %}">{% csrf_token %}
 <label>{% translate "Indicativo para los avisos" %}<select name="award"><option value="">{% translate "Sin indicativo" %}</option>
 {% for item in telegram_awards %}<option value="{{ item.pk }}" {% if item.pk == telegram.award_id %}selected{% endif %}>{{ item.name }}</option>{% endfor %}</select></label>
-<label><input type="checkbox" name="notifications" {% if telegram.notifications %}checked{% endif %}> {% translate "Recibir reservas y liberaciones de otros operadores" %}</label>
+<label class="pref-check"><input type="checkbox" name="notifications" {% if telegram.notifications %}checked{% endif %}> {% translate "Recibir reservas y liberaciones de otros operadores" %}</label>
 <button name="action" value="preferences">{% translate "Guardar preferencias" %}</button></form>
-<form method="post" action="{% url 'telegram-config' %}">{% csrf_token %}
-{% if telegram.chat_id %}<button name="action" value="unlink">{% translate "Desvincular Telegram" %}</button>
-{% else %}<button name="action" value="link">{% translate "Generar código de vinculación" %}</button>{% endif %}</form>
-</section>{% endif %}</div>{% endblock %}
+  </section>
+  {% endif %}
+</div>
+{% endblock %}
