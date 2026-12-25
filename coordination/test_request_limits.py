@@ -16,7 +16,8 @@ from django.urls import reverse
 from django.utils import timezone
 
 from .models import QSO, Award, Diploma, Operator, QSLCard, RequestCounter
-from .request_limits import consume, render_slot
+from .render_queue import render_slot
+from .request_limits import consume
 
 
 class QuotaTests(TestCase):
@@ -92,6 +93,20 @@ class QuotaTests(TestCase):
         self.assertEqual(self.card.downloads, 1)
         self.assertEqual(self.category.issues.get().downloads, 1)
 
+    def test_contact_removed_while_waiting(self):
+        def remove_contact():
+            QSO.objects.all().delete()
+            return True
+
+        with patch('coordination.qsl.render_slot') as slot:
+            slot.return_value.__enter__.side_effect = remove_contact
+            result = self.client.post(self.qsl, dict(self.query, format='JPEG'))
+            slot.return_value.__enter__.assert_called_once()
+            self.assertNotIn('Content-Disposition', result)
+            self.assertFalse(QSO.objects.exists())
+            self.card.refresh_from_db()
+            self.assertEqual(self.card.downloads, 0)
+
     def test_busy_render_does_not_issue_or_increment(self):
         for module, url, data in [
             ('qsl', self.qsl, {'format': 'JPEG'}),
@@ -132,7 +147,7 @@ class SharedLimitTests(TransactionTestCase):
         with ThreadPoolExecutor(5) as pool:
             self.assertEqual(list(pool.map(attempt, range(5))).count(0), 2)
 
-    @override_settings(PUBLIC_RENDER_SLOTS=1)
+    @override_settings(PUBLIC_RENDER_SLOTS=1, PUBLIC_QUEUE_SECONDS=0.15)
     def test_slot_released_on_error(self):
         ready, done, released, finish = Event(), Event(), Event(), Event()
 

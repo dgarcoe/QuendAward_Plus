@@ -80,13 +80,17 @@ Solo añade las variables que quieras modificar al fichero `.env` principal. Usa
 | LOGIN_IP_LIMIT | 30 | Envíos por IP en 5 minutos |
 | PUBLIC_QUERY_LIMIT | 30 | Consultas por IP en 60 segundos, incluidas las solicitudes de descarga y la verificación de diplomas |
 | PUBLIC_DOWNLOAD_LIMIT | 10 | Solicitudes por IP en 60 segundos, con cupos separados para QSL y diplomas |
-| PUBLIC_RENDER_SLOTS | 2 | Generaciones públicas simultáneas entre ambos tipos de documento. Máximo configurable de 32 |
+| PUBLIC_RENDER_SLOTS | 4 | Generaciones públicas simultáneas entre ambos tipos de documento. Máximo configurable de 32 |
+| PUBLIC_QUEUE_SIZE | 20 | Solicitudes en espera entre QSL y diplomas. Máximo 50 |
+| PUBLIC_QUEUE_SECONDS | 25 | Espera máxima en segundos antes de generar. Máximo 45 |
 
 Los dos formularios de acceso, técnico y de operador, disponen de contadores independientes. Las cuotas se aplican antes de validar las credenciales, también a envíos correctos. Las ventanas empiezan con la primera solicitud. Un rechazo no prolonga la ventana agotada. El acceso externo mediante el flujo OIDC se gestiona en el proveedor.
 
 La consulta pública mantiene además un máximo de 30 envíos por sesión, tipo de documento e indicativo especial cada minuto. El límite de QSL cubre PDF y ambas imágenes. Una solicitud que llega a la cuota de descarga consume un intento incluso si el documento no llega a generarse.
 
 - **HTTP 429** indica que se ha agotado una cuota. La cabecera `Retry-After` indica el tiempo restante en segundos para ese límite.
-- **HTTP 503** con `Retry-After: 3` indica que todas las plazas están ocupadas. Vuelve a solicitar el documento más tarde. No se encola la petición ni se incrementan las estadísticas de descarga.
+- **HTTP 503** con `Retry-After: 3` indica que la cola está llena o se agotó la espera. Se puede reintentar sin que se haya registrado una descarga.
+
+Con las cuatro plazas ocupadas, las siguientes solicitudes esperan por orden de llegada. La descarga comienza automáticamente en la misma petición. Cada espera mantiene un hilo y una conexión a la base de datos. Reserva conexiones para el resto de la web y configura el tiempo de espera del proxy por encima de la espera más el tiempo de generación. La cola solo guarda un número y una caducidad. Las peticiones interrumpidas por un reinicio deben repetirse.
 
 Los procesos web deben compartir la misma configuración y base PostgreSQL. Las plazas usan bloqueos de sesión con conexión directa, incompatibles con un intermediario que cambie de conexión entre transacciones. En SQLite el límite de generaciones es local a cada proceso. Las vistas previas privadas de los gestores quedan fuera de esta cuota.

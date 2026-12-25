@@ -115,8 +115,12 @@ LOGIN_ACCOUNT_LIMIT = positive_limit('LOGIN_ACCOUNT_LIMIT', 15)
 LOGIN_PAIR_LIMIT = positive_limit('LOGIN_PAIR_LIMIT', 5)
 PUBLIC_QUERY_LIMIT = positive_limit('PUBLIC_QUERY_LIMIT', 30)
 PUBLIC_DOWNLOAD_LIMIT = positive_limit('PUBLIC_DOWNLOAD_LIMIT', 10)
-PUBLIC_RENDER_SLOTS = positive_limit('PUBLIC_RENDER_SLOTS', 2)
+PUBLIC_RENDER_SLOTS = positive_limit('PUBLIC_RENDER_SLOTS', 4)
 if PUBLIC_RENDER_SLOTS > 32:
     raise ImproperlyConfigured('PUBLIC_RENDER_SLOTS must not exceed 32')
 TRUST_REAL_IP = os.getenv('TRUST_PROXY', '0') == '1'
 MIDDLEWARE.append('coordination.request_limits.RequestLimits')
+PUBLIC_QUEUE_SIZE = positive_limit('PUBLIC_QUEUE_SIZE', 20)
+PUBLIC_QUEUE_SECONDS = positive_limit('PUBLIC_QUEUE_SECONDS', 25)
+if PUBLIC_QUEUE_SIZE > 50 or PUBLIC_QUEUE_SECONDS > 45:
+    raise ImproperlyConfigured('PUBLIC_QUEUE_SIZE must not exceed 50 or PUBLIC_QUEUE_SECONDS 45')

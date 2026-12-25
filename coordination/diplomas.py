@@ -19,7 +19,8 @@ from django.views.decorators.http import require_http_methods, require_GET
 
 from .award_media import MAX_IMAGE_BYTES, validate_image
 from .models import Award, Diploma, DiplomaIssue
-from .request_limits import render_slot, retry_response
+from .render_queue import render_slot
+from .request_limits import retry_response
 from .public_lookup import Lookup, diploma_path, callsign_award_id, session_delay
 from .diploma_render import render_pdf
 from .qsl_layout import data_uri
@@ -323,6 +324,9 @@ def public(request, callsign=None, pk=None):
                 with render_slot() as acquired:
                     if not acquired:
                         return retry_response(3, status=503)
+                    award.refresh_from_db()
+                    if award.scheduled or not award.qsos.filter(call=call, qso_date=form.cleaned_data['day']).exists():
+                        raise Http404
                     return download(request, award, selected.pk, call, form.cleaned_data['person'])
             rows = list(contacts(award, call))
             totals = counts(rows)

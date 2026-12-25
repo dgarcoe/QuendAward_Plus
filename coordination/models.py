@@ -426,3 +426,8 @@ class RequestCounter(models.Model):
     key = models.CharField(max_length=64, primary_key=True)
     expires_at = models.DateTimeField(db_index=True)
     attempts = models.PositiveIntegerField(default=0)
+
+
+class RenderTicket(models.Model):
+    """The primary key orders waiting downloads. No contact or document data."""
+    expires_at = models.DateTimeField(db_index=True)

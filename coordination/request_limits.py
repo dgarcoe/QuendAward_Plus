@@ -1,16 +1,14 @@
 """Cross-worker quotas and admission control for public document rendering."""
 
 import logging
-from contextlib import contextmanager
 from datetime import timedelta
 from ipaddress import ip_address
 from math import ceil
-from threading import BoundedSemaphore
 from unicodedata import normalize
 
 from django.conf import settings
 from django.contrib.auth.signals import user_login_failed
-from django.db import connection, transaction
+from django.db import transaction
 from django.dispatch import receiver
 from django.http import HttpResponse
 from django.utils import timezone
@@ -21,8 +19,6 @@ from django.utils.translation import gettext as _
 from .models import RequestCounter
 
 logger = logging.getLogger(__name__)
-LOCAL_SLOTS = BoundedSemaphore(settings.PUBLIC_RENDER_SLOTS)
-LOCK_NAMESPACE = 0x51415744
 QSL_ROUTES = {'qsl-public', 'qsl-callsign'}
 DIPLOMA_ROUTES = {'diploma-public', 'diploma-id'}
 
@@ -111,29 +107,3 @@ class RequestLimits(MiddlewareMixin):
                 logger.info('Request quota reached: %s', scope)
                 return retry_response(delay)
         return None
-
-
-@contextmanager
-def render_slot():
-    """PostgreSQL session locks span PDF work without keeping a transaction open."""
-    if connection.vendor != 'postgresql':
-        acquired = LOCAL_SLOTS.acquire(blocking=False)
-        try:
-            yield acquired
-        finally:
-            if acquired:
-                LOCAL_SLOTS.release()
-        return
-    with connection.cursor() as cursor:
-        for index in range(settings.PUBLIC_RENDER_SLOTS):
-            cursor.execute('SELECT pg_try_advisory_lock(%s, %s)', [LOCK_NAMESPACE, index])
-            if cursor.fetchone()[0]:
-                break
-        else:
-            yield False
-            return
-    try:
-        yield True
-    finally:
-        with connection.cursor() as cursor:
-            cursor.execute('SELECT pg_advisory_unlock(%s, %s)', [LOCK_NAMESPACE, index])
