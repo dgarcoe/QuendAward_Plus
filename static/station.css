@@ -141,7 +141,27 @@ body.workspace,body.signin{--rail:214px;--edge:#30363b;--panel:#181c20;--cyan:#8
 .workspace .management-form .field{min-width:0}
 .workspace .management-form .field select[multiple]{min-height:180px}
 .workspace .management-form .form-grid{gap:12px 18px}
-.workspace .management-form .field:is([data-field="managers"],[data-field="members"]){grid-column:span 1}
+.workspace .management-form .field.operator-column{grid-column:span 1}
+.workspace .management-form [data-field="is_restricted"]{grid-column:1/-1;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.workspace .management-form [data-field="is_restricted"] label{margin:0;order:1;cursor:pointer}
+.workspace .management-form [data-field="is_restricted"] :is(p,ul){order:2;flex-basis:100%}
+.workspace .manage-head{border-bottom:1px solid var(--edge);padding-bottom:18px;margin-bottom:22px}
+.workspace .manage-head h1,.workspace .callsign-edit h2{margin:0}
+.callsign-actions,.callsign-edit{display:flex;align-items:center;gap:12px 20px;flex-wrap:wrap}
+.callsign-edit{justify-content:space-between;margin-bottom:15px}
+.callsign-edit strong{font-family:ui-monospace,monospace;overflow-wrap:anywhere}
+.workspace :is(.callsign-actions,.callsign-edit) a{font-size:14px;color:var(--accent);padding-block:8px}
+.workspace .callsign-actions a.new-callsign{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:8px 16px;border:1px solid #408dad;border-radius:4px;background:#24647e;color:white;font-weight:600;text-decoration:none}
+.workspace .new-callsign span{font-size:22px;line-height:1}
+.workspace .callsign-actions a.new-callsign:hover{background:#307c9a}
+#existing-awards{scroll-margin-top:90px}
+.workspace .operator-group legend{padding-inline:6px;font-weight:600}
+.workspace .operator-choices label{overflow-wrap:anywhere}
+@media(max-width:760px){
+  .callsign-actions{width:100%;gap:4px}
+  .callsign-actions .new-callsign{order:-1;width:100%}
+  .callsign-edit{gap:4px}
+}
 .workspace .permission-grid{min-width:0;table-layout:fixed;border-spacing:2px}
 .workspace .permission-grid :is(td,th){min-width:0;padding:2px;font:13px ui-monospace,monospace}
 .workspace .permission-grid .slot-label{min-height:32px}
@@ -198,14 +218,14 @@ body.workspace,body.signin{--rail:214px;--edge:#30363b;--panel:#181c20;--cyan:#8
   .workspace .qso-filters{grid-template-columns:repeat(2,minmax(0,1fr));padding:8px}
   .workspace #qa-report button{font-size:12px;padding:6px}
   .workspace .management-form .form-grid{grid-template-columns:minmax(0,1fr)}
-  .workspace .management-form .field{grid-column:1/-1}
+  .workspace .management-form .form-grid .field{grid-column:1/-1}
 }
 .station select{min-height:36px}
 #rail [data-close-rail]{display:none}
 .drawer #rail [data-close-rail]{display:block;margin:10px 0 0;align-self:flex-end;padding:6px 12px}
 .operator-group{min-width:0;border:1px solid var(--edge);margin:0;padding:12px}
-.operator-choices{max-height:320px;overflow:auto;margin-top:8px}
+div.operator-choices{max-height:320px;overflow:auto;margin-top:8px}
 .operator-choices label{display:flex;align-items:center;gap:8px;padding:6px;margin:0;font:14px ui-monospace,monospace;cursor:pointer}
 .operator-choices label:has(:checked){background:#183c4d}
 .operator-choices label:hover{background:#263b45}
-.workspace .operator-choices input[type=checkbox]{flex-shrink:0}
+.workspace .operator-choices input[type=checkbox]{flex-shrink:0;margin:0}

@@ -77,3 +77,26 @@ class StationTests(TestCase):
         self.client.force_login(Operator.objects.create_user(username='EA2XYZ'))
         other = self.client.get(url, {'revision': changed['revision']}).json()
         self.assertNotIn('own-slot', other['html'])
+
+    def test_creation_is_separate_from_save_and_access_has_its_own_row(self):
+        url = reverse('manage-award', args=[self.award.pk])
+        create = reverse('manage-awards') + '?new=1'
+        self.award.managers.add(self.user)
+        manager = self.client.get(url)
+        self.assertNotContains(manager, 'class="new-callsign"')
+        self.assertNotContains(manager, 'field operator-column')
+        self.assertEqual(self.client.get(create).status_code, 403)
+
+        self.user.is_coordinator = True
+        self.user.save()
+        page = self.client.get(url)
+        html = page.content.decode()
+        self.assertContains(page, f'class="new-callsign" href="{create}"', count=1)
+        self.assertLess(html.index('class="new-callsign"'), html.index('class="management-form"'))
+        self.assertContains(page, 'class="field operator-column"', count=2)
+        self.assertNotContains(page, 'data-field="is_restricted" class="field half"')
+        self.assertContains(page, 'data-filter-options', count=2)
+        new = self.client.get(create)
+        self.assertNotContains(new, 'class="new-callsign"')
+        self.assertContains(new, f'action="{create}"')
+        self.assertContains(new, 'name="name"')
