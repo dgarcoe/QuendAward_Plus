@@ -32,6 +32,7 @@ def validate_modes(value):
 
 class Operator(AbstractUser):
     """Stable numeric identity; username is the operator's callsign."""
+    preferences = models.JSONField(default=dict, blank=True, editable=False)
     authentik_managed = models.BooleanField(default=False)
     language = models.CharField(max_length=2, choices=[("es", "Castellano"), ("gl", "Galego"), ("en", "English")], default="es")
     is_coordinator = models.BooleanField(default=False, help_text="Administración global de diplomas; no concede acceso al panel Django.")

@@ -23,27 +23,36 @@ from .models import Award, DXClusterConfig, DXSpot, Operator, Reservation
 from .services import require_access
 
 
-class SpotForm(forms.Form):
-    spotter = forms.CharField(label='Spotter', max_length=20,
+class SpotDefaults(forms.Form):
+    spotter = forms.CharField(label='Spotter', max_length=20, required=False,
         help_text=tr('Indicativo con el que se inicia sesión en el clúster. Puedes editarlo.'))
-    spotted = forms.CharField(label=tr('Indicativo anunciado'), max_length=20)
-    frequency = forms.DecimalField(label=tr('Frecuencia (kHz)'), min_value=0.1, max_value=999999.9,
-        max_digits=7, decimal_places=1, widget=forms.NumberInput(attrs={'step': '0.1', 'placeholder': '14025.0'}))
+
     comment = forms.CharField(label=tr('Comentario'), max_length=30, required=False,
         help_text=tr('Máximo 30 caracteres ASCII, sin acentos.'))
 
     def clean(self):
         data = super().clean()
         for field in ('spotter', 'spotted'):
-            if field in data:
+            if data.get(field):
                 data[field] = data[field].upper()
                 if not re.fullmatch(r'[A-Z0-9]+(?:[/-][A-Z0-9]+)*', data[field]) or not any(c.isdigit() for c in data[field]):
                     self.add_error(field, 'Introduce un indicativo válido, sin espacios.')
         # Check raw input too: stripping must not hide an injected newline.
         for field in ('spotter', 'spotted', 'comment'):
-            if any(ord(c) < 32 or ord(c) > 126 for c in self.data.get(field, '')):
+            if field in self.fields and any(ord(c) < 32 or ord(c) > 126 for c in self.data.get(field, '')):
                 self.add_error(field, 'Usa caracteres ASCII imprimibles, sin saltos de línea.')
         return data
+
+
+class SpotForm(SpotDefaults):
+    field_order = ['spotter', 'spotted', 'frequency', 'comment']
+    spotted = forms.CharField(label=tr('Indicativo anunciado'), max_length=20)
+    frequency = forms.DecimalField(label=tr('Frecuencia (kHz)'), min_value=0.1, max_value=999999.9,
+        max_digits=7, decimal_places=1, widget=forms.NumberInput(attrs={'step': '0.1', 'placeholder': '14025.0'}))
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields['spotter'].required = True
 
 
 class ConfigForm(forms.ModelForm):
@@ -68,7 +77,7 @@ class ConfigForm(forms.ModelForm):
 
 
 def panel_context(user, award, form=None):
-    return {'dx_form': form or SpotForm(initial={'spotter': user.username, 'spotted': award.name}),
+    return {'dx_form': form or SpotForm(initial={'spotter': user.preferences.get('spotter') or user.username, 'comment': user.preferences.get('comment', ''), 'spotted': award.name}),
             'dx_config': DXClusterConfig.objects.filter(pk=1).first(),
             'dx_reservation': Reservation.objects.filter(award=award, operator=user, ended_at__isnull=True).first(),
             'dx_spots': DXSpot.objects.filter(award=award).select_related('operator')[:5]}

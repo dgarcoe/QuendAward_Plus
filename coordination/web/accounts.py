@@ -13,6 +13,7 @@ from django.views.decorators.debug import sensitive_post_parameters
 from django.views.decorators.http import require_POST
 
 from ..award_access import visible_awards
+from ..preferences import AppearanceForm, active_sessions, close_sessions
 from ..forms import CallsignAuthenticationForm
 from ..models import Operator, TelegramAccount
 from ..passwords import DirectoryPasswordForm
@@ -63,6 +64,26 @@ def logout_view(request):
 @sensitive_post_parameters()
 def settings_view(request):
     data = request.POST if request.method == 'POST' else None
+    from ..dx_cluster import SpotDefaults
+
+    section = request.POST.get('section', 'password')
+    if section == 'sessions':
+        count = close_sessions(request, request.POST.get('target'))
+        messages.success(request, tr('Sesiones cerradas: %(count)s') % {'count': count})
+        return redirect(reverse('settings') + '#security')
+    prefs = request.user.preferences
+    panels = {'operation': SpotDefaults, 'appearance': AppearanceForm}
+    forms = {
+        key: cls(data if section == key else None, initial=prefs) for key, cls in panels.items()
+    }
+    if section in forms:
+        selected = forms[section]
+        if selected.is_valid():
+            request.user.preferences = {**prefs, **selected.cleaned_data}
+            request.user.save(update_fields=['preferences'])
+            messages.success(request, tr('Preferencias guardadas.'))
+            return redirect(reverse('settings') + '#' + section)
+        data = None
     form = None
     if settings.LDAP_ISSUER:
         if (
@@ -90,6 +111,12 @@ def settings_view(request):
         'coordination/settings.html',
         {
             'tab': 'settings',
+            **forms,
+            'sessions': sorted(
+                (info for _, info in active_sessions(request)),
+                key=lambda item: item['last'],
+                reverse=True,
+            ),
             'form': form,
             'directory': bool(settings.LDAP_ISSUER),
             'telegram_enabled': bool(settings.TELEGRAM_BOT_TOKEN),

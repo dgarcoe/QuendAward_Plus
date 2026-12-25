@@ -35,16 +35,22 @@
     if (narrow.matches && open) rail.querySelector('a').focus();
     if (narrow.matches && !open) trigger?.focus();
   }
+  const preference = root.dataset?.collapsed || '0';
+  const railKey = 'qa-rail-' + root.dataset?.operator;
   function initial() {
-    let compact = false;
-    try { compact = localStorage.getItem('qa-compact') === '1'; } catch {}
+    let compact = preference === '1';
+    try {
+      if (location.hash === '#appearance') sessionStorage.removeItem(railKey);
+      const saved = sessionStorage.getItem(railKey);
+      if (saved?.startsWith(preference + ':')) compact = saved.endsWith('1');
+    } catch {}
     display(!narrow.matches && !compact);
   }
   toggles.forEach(t => t.onclick = () => {
     trigger = t;
     display(t.getAttribute('aria-expanded') !== 'true');
     if (!narrow.matches) {
-      try { localStorage.setItem('qa-compact', root.classList.contains('compact') ? '1' : '0'); } catch {}
+      try { sessionStorage.setItem(railKey, preference + ':' + (root.classList.contains('compact') ? '1' : '0')); } catch {}
     }
   });
   shade.onclick = () => display(false);

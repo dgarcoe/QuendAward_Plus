@@ -1856,3 +1856,72 @@ msgstr "Recommended landscape size 1650 × 1050 px. JPG, PNG or GIF up to 10 MB.
 #, python-format
 msgid "La imagen debe ocupar como máximo %(limit)d MB."
 msgstr "The image must be %(limit)d MB or smaller."
+
+msgid "Tema"
+msgstr "Theme"
+
+msgid "Oscuro"
+msgstr "Dark"
+
+msgid "Claro"
+msgstr "Light"
+
+msgid "Según el dispositivo"
+msgstr "Use device theme"
+
+msgid "Tamaño de letra"
+msgstr "Text size"
+
+msgid "Normal"
+msgstr "Normal"
+
+msgid "Pequeño"
+msgstr "Small"
+
+msgid "Grande"
+msgstr "Large"
+
+msgid "Interfaz compacta"
+msgstr "Compact layout"
+
+msgid "Contraer el menú lateral por defecto"
+msgstr "Collapse sidebar by default"
+
+msgid "Tabla de actividad apta para daltonismo"
+msgstr "Colour-blind friendly activity table"
+
+msgid "Sonido al recibir mensajes de chat"
+msgstr "Sound for new chat messages"
+
+msgid "Sesiones cerradas: %(count)s"
+msgstr "Sessions closed: %(count)s"
+
+msgid "Preferencias guardadas."
+msgstr "Preferences saved."
+
+msgid "Apariencia"
+msgstr "Appearance"
+
+msgid "Deja el spotter vacío para usar tu indicativo. Puedes editar ambos campos en cada envío."
+msgstr "Leave the spotter blank to use your callsign. You can edit both fields before sending each spot."
+
+msgid "Último acceso"
+msgstr "Last login"
+
+msgid "Cerrar estas sesiones solo afecta a QuendAward."
+msgstr "Ending these sessions only affects QuendAward."
+
+msgid "Última actividad"
+msgstr "Last activity"
+
+msgid "Sesión actual"
+msgstr "Current session"
+
+msgid "¿Cerrar esta sesión?"
+msgstr "End this session?"
+
+msgid "¿Cerrar todas las demás sesiones?"
+msgstr "End all other sessions?"
+
+msgid "Cerrar las demás sesiones"
+msgstr "End other sessions"

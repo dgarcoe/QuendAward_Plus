@@ -1,0 +1,45 @@
+.workspace .preferences{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}
+.preferences section{scroll-margin-top:85px}
+.preferences section:target h3:first-child{color:var(--cyan)}
+.preferences h3{margin:0 0 10px}
+.preferences .account-form{max-width:none}
+.preferences .account-form p{margin:0 0 12px}
+.preferences input[type=checkbox]{width:auto;display:inline-block;vertical-align:middle}
+.preferences label:has(+ input[type=checkbox]){display:inline}
+.preferences .session-row{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:12px;margin:6px 0;overflow-wrap:anywhere}
+.preferences .session-row form{margin:0}
+.workspace .pref-links{display:flex;flex-wrap:wrap;gap:8px 18px}
+@media(max-width:800px){.workspace .preferences{grid-template-columns:1fr}}
+body.workspace[data-size=large]{font-size:17px}
+body.workspace[data-size=small]{font-size:13px}
+.workspace:is([data-size=small],[data-size=large]) :is(.tabs,.account-form,label,.history-table,.station select,.secondary,#rail a){font-size:1em}
+.workspace[data-dense] :is(.history-table td,.history-table th,.outlined,input,select,textarea,button){padding-block:5px}
+.workspace[data-dense] #rail a{padding-block:6px}
+.workspace[data-dense] #live-matrix td{height:26px}
+[data-accessible] #live-matrix td.free{background:#124a78;color:white}
+[data-accessible] #live-matrix td.occupied{background:#ffbc49;color:#201a10}
+[data-accessible] #live-matrix td.own-slot{background:#692689;color:white;box-shadow:inset 0 0 0 2px white}
+[data-accessible] .slot-key span:first-child:before{background:#2481cb}
+[data-accessible] .slot-key span:nth-child(2):before{background:#ffbc49}
+[data-accessible] .slot-key span:nth-child(3):before{background:#963dc1;outline-color:currentColor}
+
+body.workspace[data-theme=light]{color-scheme:light}
+@media(prefers-color-scheme:light){body.workspace[data-theme=auto]{color-scheme:light}}
+body.workspace:not([data-theme=dark]){
+  --panel:light-dark(#fff,#181c20);--edge:light-dark(#cad4dc,#30363b);
+  --cyan:light-dark(#006491,#8dc6dd);--ink:light-dark(#192e3c,#edf1f4);
+  --soft:light-dark(#445967,#bfccd5);--field:light-dark(#eef3f6,#252b30);
+  background:light-dark(#f5f7f9,#101316);color:var(--ink)
+}
+.workspace:not([data-theme=dark]) :is(#rail,.station,.mobile-dock,.slot-key,.rail-links small,.helptext,.muted,.tabs a:not(.active),.history-table th,.band-matrix th,footer){color:var(--soft)}
+.workspace:not([data-theme=dark]) :is(input,textarea,select,.secondary,dialog){background:var(--field);color:var(--ink);border-color:var(--edge)}
+.workspace:not([data-theme=dark]) :is(#rail,.mobile-dock,.station) a:is(:hover,.active){background:light-dark(#dcecf6,#26333a);color:var(--cyan)}
+.workspace:not([data-theme=dark]) :is(.notice,.errorlist,.chat-widget,.matrix-toolbar,.bar-track){color:#f4f8fa}
+.workspace:not([data-theme=dark]) .chat-widget :is(input,textarea){color:var(--ink)}
+.workspace:not([data-theme=dark]) main{--accent:var(--cyan);--surface:var(--panel);--muted:var(--soft)}
+.workspace:not([data-theme=dark]) :is(#rail .wordmark,.outlined summary,.qso-summary span,.metrics.four span,.chat-rooms a,.chat-widget,.qso-chart-tabs button){color:var(--ink)}
+.workspace:not([data-theme=dark]) :is(.history-table th,.history-table tbody tr:hover,.chat-widget article,.operator-choices label:hover,.operator-choices label:has(:checked),.chat-rooms a[aria-current],.save-bar){background:var(--field);color:var(--ink)}
+.workspace:not([data-theme=dark]) .chat-widget article.self{background:light-dark(#dbedf8,#183c4d)}
+.workspace:not([data-theme=dark]) :is(.permission-grid th,.stats-matrix td,.matrix-toolbar .secondary:hover){color:#fafafa}
+.workspace:not([data-theme=dark]) .matrix-toolbar .secondary:hover{background:#24647e}
+.workspace:not([data-theme=dark]) :is(button,input,select,a):focus-visible{outline-color:var(--cyan)}

@@ -1868,3 +1868,72 @@ msgstr "Recoméndase un fondo horizontal de 1650 × 1050 px. JPG, PNG ou GIF ata
 #, python-format
 msgid "La imagen debe ocupar como máximo %(limit)d MB."
 msgstr "A imaxe debe ocupar como máximo %(limit)d MB."
+
+msgid "Tema"
+msgstr "Tema"
+
+msgid "Oscuro"
+msgstr "Escuro"
+
+msgid "Claro"
+msgstr "Claro"
+
+msgid "Según el dispositivo"
+msgstr "Segundo o dispositivo"
+
+msgid "Tamaño de letra"
+msgstr "Tamaño da letra"
+
+msgid "Normal"
+msgstr "Normal"
+
+msgid "Pequeño"
+msgstr "Pequeno"
+
+msgid "Grande"
+msgstr "Grande"
+
+msgid "Interfaz compacta"
+msgstr "Interface compacta"
+
+msgid "Contraer el menú lateral por defecto"
+msgstr "Contraer o menú lateral por defecto"
+
+msgid "Tabla de actividad apta para daltonismo"
+msgstr "Táboa de actividade apta para daltonismo"
+
+msgid "Sonido al recibir mensajes de chat"
+msgstr "Son ao recibir mensaxes do chat"
+
+msgid "Sesiones cerradas: %(count)s"
+msgstr "Sesións pechadas: %(count)s"
+
+msgid "Preferencias guardadas."
+msgstr "Preferencias gardadas."
+
+msgid "Apariencia"
+msgstr "Aparencia"
+
+msgid "Deja el spotter vacío para usar tu indicativo. Puedes editar ambos campos en cada envío."
+msgstr "Deixa o spotter baleiro para usar o teu indicativo. Podes editar ambos os campos en cada envío."
+
+msgid "Último acceso"
+msgstr "Último acceso"
+
+msgid "Cerrar estas sesiones solo afecta a QuendAward."
+msgstr "Pechar estas sesións só afecta a QuendAward."
+
+msgid "Última actividad"
+msgstr "Última actividade"
+
+msgid "Sesión actual"
+msgstr "Sesión actual"
+
+msgid "¿Cerrar esta sesión?"
+msgstr "Pechar esta sesión?"
+
+msgid "¿Cerrar todas las demás sesiones?"
+msgstr "Pechar todas as demais sesións?"
+
+msgid "Cerrar las demás sesiones"
+msgstr "Pechar as demais sesións"

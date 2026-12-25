@@ -6,6 +6,29 @@
   const status = panel?.querySelector('[data-chat-status]');
   const form = panel?.querySelector('form');
   const badge = tab.querySelector('[data-chat-count]');
+  let previousTotal, audio;
+  if (document.body?.dataset?.sound === '1' && window.AudioContext) {
+    const enable = () => {
+      try {
+        audio ??= new AudioContext();
+        if (audio.state === 'suspended') audio.resume().catch(() => {});
+      } catch {}
+    };
+    document.addEventListener('pointerdown', enable);
+    document.addEventListener('keydown', enable);
+  }
+  function notify(total) {
+    const increased = total > previousTotal;
+    previousTotal = total;
+    if (!increased || audio?.state !== 'running') return;
+    const oscillator = audio.createOscillator(), gain = audio.createGain();
+    oscillator.frequency.value = 740;
+    gain.gain.setValueAtTime(0.04, audio.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.0001, audio.currentTime + 0.13);
+    oscillator.connect(gain).connect(audio.destination);
+    oscillator.start();
+    oscillator.stop(audio.currentTime + 0.14);
+  }
   const open = () => panel && !document.hidden;
   let cursor = log?.lastElementChild?.dataset.id || 'latest';
   let source;
@@ -89,6 +112,7 @@
       if (!response.ok) throw new Error();
       const state = await response.json();
       if (document.hidden) return;
+      notify(state.total);
       badge.textContent = state.total ? String(state.total) : '';
       badge.title = state.total + window.qaTranslate(' mensajes sin leer');
       document.querySelectorAll('[data-room-count]').forEach(node => {

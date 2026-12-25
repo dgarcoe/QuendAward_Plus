@@ -10,6 +10,7 @@ from django.dispatch import receiver
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as tr
 
+from .preferences import device_info
 from .models import Award, Operator, SecurityEvent
 
 actor = ContextVar('audit_actor', default='Sistema')
@@ -53,6 +54,7 @@ def record(kind, user=None, detail='', source=None):
 def started(sender, request, user, **kwargs):
     event = record('login', user, source=user.username)
     if request is not None:
+        request.session['device_info'] = device_info(request)
         now = event.created.timestamp()
         request.session.update({'login_event': event.pk, 'started': now, 'last_activity': now})
 
@@ -92,6 +94,7 @@ class SessionPolicy:
 
     def process_view(self, request, view, args, kwargs):
         if request.user.is_authenticated and request.resolver_match.url_name not in POLLING:
+            request.session['device_info'] = device_info(request)
             request.session['last_activity'] = timezone.now().timestamp()
 
 
