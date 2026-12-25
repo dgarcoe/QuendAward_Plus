@@ -8,7 +8,7 @@
 <a href="?section=hours" {% if section == 'hours' %}class="active" aria-current="page"{% endif %}>{% translate "Activaciones por hora (UTC)" %}</a>
 <a href="?section=recent" {% if section == 'recent' %}class="active" aria-current="page"{% endif %}>{% translate "Activaciones recientes" %}</a>
 </nav>
-<div class="report-links" id="reports"><strong>{% translate "Informes" %}</strong><a href="{% url 'qso-log' award.pk %}#reports">{% translate "Libro de QSOs" %} →</a></div>
+<div class="report-links" id="reports"><strong>{% translate "Informes" %}</strong><a href="{% url 'qso-log' award.pk %}?view=stats#reports">{% translate "Libro de QSOs" %} →</a></div>
 {% if count %}{% include 'coordination/report.html' with report_type='activation' %}{% endif %}
 {% if not count %}<div class="notice info">{% translate "Todavía no hay datos de activaciones finalizadas. Las estadísticas aparecerán cuando los operadores liberen sus bandas." %}</div>
 {% elif section == 'timeline' %}

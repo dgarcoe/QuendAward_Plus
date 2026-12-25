@@ -29,13 +29,24 @@ def qso_log(request, pk):
     operators = Operator.objects.filter(qsos__award=award).distinct().order_by('username')
     if not manager:
         batches = batches.filter(operator=request.user)
-        operators = operators.filter(pk=request.user.pk)
         if request.POST.get('upload_for'):
             raise PermissionDenied
 
-    form = upload_form(request, award, manager, bound=request.method == 'POST')
+    editable = can_change_log(request.user, award)
+    if request.method == 'POST' and not editable:
+        raise PermissionDenied
+    log_view = request.GET.get('view', 'stats' if 'section' in request.GET else 'contacts')
+    if log_view not in ('contacts', 'stats', 'manage'):
+        log_view = 'contacts'
+    if request.method == 'POST':
+        log_view = 'manage'
+    form = (
+        upload_form(request, award, manager, bound=request.method == 'POST')
+        if editable and log_view == 'manage'
+        else None
+    )
     result = None
-    if request.method == 'POST' and form.is_valid():
+    if request.method == 'POST' and form is not None and form.is_valid():
         result = submit_upload(request, award, form)
         if result is None:
             return redirect('qso-log', pk=pk)
@@ -43,7 +54,6 @@ def qso_log(request, pk):
     section = request.GET.get('section', 'timeline')
     if section not in ('timeline', 'matrix', 'bands', 'hours', 'dxcc', 'map'):
         section = 'timeline'
-    qs = scoped_log(request.user, award, request.GET)
     band, mode, operator = (
         request.GET.get('band', ''),
         request.GET.get('mode', ''),
@@ -54,18 +64,35 @@ def qso_log(request, pk):
         request.GET.get('date_to', ''),
         request.GET.get('call', ''),
     )
-    index, stats = log_statistics(qs)
-    page = Paginator(index, 50).get_page(request.GET.get('page'))
-    # Hydrate only the visible page. Reuse the flags already calculated across
-    # the whole award, including contacts hidden by operator and date filters.
-    flags = dict(page.object_list)
-    visible = award.qsos.filter(pk__in=flags)
-    if not manager:
-        visible = visible.filter(operator=request.user)
-    contacts = list(visible.select_related('operator'))
-    for contact in contacts:
-        contact.is_duplicate = flags[contact.pk]
-    page.object_list = contacts
+    export_count = 0
+    page = None
+    batch_page = None
+    if log_view == 'manage':
+        batch_page = Paginator(batches, 20).get_page(request.GET.get('batch_page'))
+    stats = {}
+    if log_view != 'manage':
+        qs = scoped_log(request.user, award, request.GET)
+        index, stats = log_statistics(qs)
+        if log_view == 'contacts':
+            export_count = (
+                len(index)
+                if manager
+                else next(
+                    (
+                        item['count']
+                        for item in stats['charts']['operators']
+                        if item['operator__username'] == request.user.username
+                    ),
+                    0,
+                )
+            )
+            page = Paginator(index, 50).get_page(request.GET.get('page'))
+            # Preserve the duplicate flags calculated across the full award.
+            flags = dict(page.object_list)
+            contacts = list(award.qsos.filter(pk__in=flags).select_related('operator'))
+            for contact in contacts:
+                contact.is_duplicate = flags[contact.pk]
+            page.object_list = contacts
     return render(
         request,
         'coordination/qso_log.html',
@@ -91,8 +118,13 @@ def qso_log(request, pk):
             'pending_batches': batches.filter(job__isnull=False)
             .select_related('job')
             .defer('job__payload'),
-            'batches': batches[:20],
-            'editable_log': can_change_log(request.user, award),
+            'batches': batch_page,
+            'editable_log': editable,
+            'export_count': export_count,
+            'log_view': log_view,
+            'filtered': any(
+                (call, band, mode, operator, date_from, date_to, request.GET.get('qso_status'))
+            ),
             'can_manage': manager,
         },
     )
@@ -101,9 +133,12 @@ def qso_log(request, pk):
 @login_required
 def qso_export(request, pk):
     award = get_object_or_404(Award, pk=pk)
-    require_access(request.user, award)
     response = HttpResponse(
-        export(scoped_log(request.user, award, request.GET).select_related('operator', 'award')),
+        export(
+            scoped_log(request.user, award, request.GET, for_export=True).select_related(
+                'operator', 'award'
+            )
+        ),
         content_type='application/adif',
     )
     response['Content-Disposition'] = f'attachment; filename="{award.name}-qsos.adif"'

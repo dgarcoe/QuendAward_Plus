@@ -41,8 +41,8 @@ class ContactMapTests(TestCase):
         response = self.client.get(url, {'section': 'map'})
         self.assertContains(response, 'data-initial="map"')
         self.assertContains(response, 'data-save="all"')
-        self.assertEqual(response.context['qso_chart_data']['map']['grid'], 1)
-        self.assertNotContains(response, 'JN00')
+        self.assertEqual(response.context['qso_chart_data']['map']['grid'], 2)
+        self.assertContains(response, 'JN00')
         self.client.force_login(manager)
         self.assertEqual(self.client.get(url).context['qso_chart_data']['map']['grid'], 2)
         result = self.client.get(url, {'band': '40m'}).context['qso_chart_data']['map']

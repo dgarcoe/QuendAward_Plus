@@ -57,7 +57,7 @@ class ActivityDuplicates(TestCase):
         page = self.client.get(self.url, {'date_from': '2026-12-02'})
         self.assertEqual(page.context['qso_count'], 1)
         self.assertTrue(page.context['qsos'][0].is_duplicate)
-        self.assertEqual(self.client.get(self.url, {'qso_status': 'valid'}).context['qso_count'], 0)
+        self.assertEqual(self.client.get(self.url, {'qso_status': 'valid'}).context['qso_count'], 1)
         self.assertEqual(
             self.client.get(self.url, {'qso_status': 'duplicate'}).context['qso_count'], 1
         )
@@ -171,8 +171,10 @@ class ActivityDuplicates(TestCase):
         self.assertEqual(page.context['qso_chart_data']['dates'][0]['cumulative'], 53)
         self.client.force_login(self.b)
         page = self.client.get(self.url)
-        self.assertEqual(page.context['qso_count'], 1)
-        self.assertEqual(page.context['charts']['hours'][10]['count'], 0)
+        self.assertEqual(page.context['qso_count'], 53)
+        self.assertEqual(page.context['charts']['hours'][10]['count'], 52)
+        mine = self.client.get(self.url, {'operator': self.b.pk})
+        self.assertEqual(mine.context['qso_count'], 1)
 
     def test_one_ranking_across_pages_and_status_filters(self):
         from django.db import connection

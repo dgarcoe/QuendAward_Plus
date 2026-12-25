@@ -1940,3 +1940,21 @@ msgstr "Pechar as demais sesións"
 
 msgid "Descargar estadísticas completas"
 msgstr "Descargar estatísticas completas"
+
+msgid "Solo lectura"
+msgstr "Só lectura"
+
+msgid "Filtros"
+msgstr "Filtros"
+
+msgid "No hay contactos con estos filtros."
+msgstr "Non hai contactos con estes filtros."
+
+msgid "Descargar mis QSOs (ADIF)"
+msgstr "Descargar os meus QSOs (ADIF)"
+
+msgid "Mis importaciones"
+msgstr "As miñas importacións"
+
+msgid "Puedes consultar todo el libro y gestionar solo tus importaciones."
+msgstr "Podes consultar todo o libro e xestionar só as túas importacións."

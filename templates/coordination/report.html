@@ -1,6 +1,5 @@
 {% load i18n static %}
 <div id="qa-report" data-award="{{ award.name }}" data-section="{{ section }}" data-type="{{ report_type }}"
- data-scope="{% if report_type == 'qso' and not can_manage %}{{ user.username }}{% endif %}"
  data-error="{% translate 'No se pudo generar la imagen. Vuelve a intentarlo.' %}"
  data-map="{% static 'world.svg' %}" data-grid="{% translate 'Locator ADIF' %}" data-dxcc="{% translate 'DXCC aproximado' %}" data-missing="{% translate 'Sin ubicación' %}"
  data-summary="{% translate 'Resumen' %}" data-reset="{% translate 'Vista mundial' %}"
@@ -14,4 +13,4 @@
 <small role="status"></small>
 </div>
 <script src="{% static 'vendor/fflate.js' %}" defer></script>
-<script src="{% static 'report.js' %}?v=2" defer></script>
+<script src="{% static 'report.js' %}?v=3" defer></script>

@@ -1928,3 +1928,21 @@ msgstr "End other sessions"
 
 msgid "Descargar estadísticas completas"
 msgstr "Download full statistics"
+
+msgid "Solo lectura"
+msgstr "Read only"
+
+msgid "Filtros"
+msgstr "Filters"
+
+msgid "No hay contactos con estos filtros."
+msgstr "No contacts match these filters."
+
+msgid "Descargar mis QSOs (ADIF)"
+msgstr "Download my QSOs (ADIF)"
+
+msgid "Mis importaciones"
+msgstr "My imports"
+
+msgid "Puedes consultar todo el libro y gestionar solo tus importaciones."
+msgstr "You can view the entire logbook and manage only your own imports."

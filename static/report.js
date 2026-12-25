@@ -12,7 +12,7 @@
   }
   const metrics=[...document.querySelectorAll(qso?'.qso-summary > div':'.metrics.four > div')].map(row=>
     ['span','strong','small'].map(tag=>row.querySelector(tag)?.textContent.trim() || ''));
-  const scope=[cfg.scope];
+  const scope=[];
   if(qso)scope.push(data.dxcc.filter(row=>row.entity!=='Other / unknown').length+' DXCC');
   const dates=data.dates.map(r=>qso?r.date:r.name);
   scope.push([dates[0],dates.at(-1)].filter((v,i,a)=>v && a.indexOf(v)===i).join(' — ')+' UTC');
@@ -21,7 +21,7 @@
     const params=new URLSearchParams(location.search);
     for(const field of document.querySelectorAll('.qso-filters [name]')){
       const value=params.get(field.name);
-      if(!value || ['section','date_from','date_to'].includes(field.name))continue;
+      if(!value || ['section','view','date_from','date_to'].includes(field.name))continue;
       const option=[...(field.options||[])].find(o=>o.value===value);
       scope.push(option?option.textContent:value);
     }

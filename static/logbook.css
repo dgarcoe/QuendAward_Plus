@@ -500,3 +500,36 @@
 .qso-plot {
   min-height: 260px;
 }
+
+.logbook .log-head,.logbook .log-count {
+  display:flex;
+  align-items:center;
+  gap:8px 18px;
+  flex-wrap:wrap;
+}
+.workspace main .logbook .log-head h2 {margin:0}
+.logbook .log-head {justify-content:space-between}
+.logbook .log-search {border:1px solid var(--edge);border-radius:4px}
+.logbook .log-search summary {cursor:pointer;padding:9px 14px;color:var(--accent)}
+.workspace main .logbook .qso-filters {margin:0;gap:12px;align-items:end;border-bottom:0}
+.logbook .log-count {padding:14px 0;scroll-margin-top:80px;color:var(--muted)}
+.logbook .log-count strong {color:var(--accent)}
+.logbook .log-count a {margin-left:auto;font-size:13px;padding:7px 12px}
+.logbook .history-table {font-variant-numeric:tabular-nums}
+.logbook .history-table td:nth-child(3) {font-weight:bold}
+.logbook .duplicate-label {color:var(--accent);font-size:12px}
+.logbook .qso-import {max-width:760px;margin-bottom:28px}
+.logbook .qso-import .account-form {margin:0}
+.logbook .qso-chart-panel {padding-top:12px}
+.logbook .qso-chart-tabs {margin-top:16px}
+@media(max-width:650px){
+  .workspace main .logbook .log-tabs {gap:4px 12px}
+  .logbook .log-count {font-size:13px;gap:8px 12px}
+  .logbook .log-count a {margin-left:0}
+  .logbook .history-table td {white-space:nowrap}
+}
+.workspace main .logbook details.clear-book {margin-top:32px;border-color:#ac5058}
+.workspace main .logbook .clear-book summary {color:light-dark(#a22732,#ff939a)}
+.logbook .log-search .qso-filters button {min-height:40px}
+.logbook .table-scroll {max-width:100%;overflow-x:auto}
+.logbook .log-search summary:focus-visible {outline-offset:3px}

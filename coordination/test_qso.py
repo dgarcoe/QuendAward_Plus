@@ -24,7 +24,7 @@ class QSOTests(TestCase):
         self.assertEqual((batch.parsed, batch.inserted, batch.invalid), (2, 1, 1))
         self.client.post(self.url, {'file': SimpleUploadedFile('again.adi', ADIF)})
         self.assertEqual(QSO.objects.count(), 1)
-        page = self.client.get(self.url)
+        page = self.client.get(self.url, {'view': 'stats'})
         self.assertContains(page, 'Indicativos únicos')
         self.assertContains(page, 'Actividad por hora (UTC)')
         self.assertEqual(page.context['charts']['hours'][12]['count'], 1)
@@ -93,10 +93,46 @@ class QSOTests(TestCase):
         self.client.force_login(self.user)
         page = self.client.get(self.url)
         self.assertNotContains(page, 'private.adi')
-        self.assertEqual(page.context['qso_count'], 1)
+        self.assertEqual(page.context['qso_count'], 2)
+        self.assertContains(page, 'EA2ABC')
+        self.assertEqual(page.context['export_count'], 1)
+        self.assertNotContains(page, 'plotly-3.3.0.min.js')
+        stats = self.client.get(self.url, {'view':'stats'})
+        self.assertEqual(stats.context['qso_count'], 2)
+        self.assertContains(stats, 'data-save="all"')
+        self.assertNotContains(stats,'data-scope="EA1TEST"')
+        self.assertEqual(self.client.get(self.url, {'operator':self.manager.pk}).context['qso_count'], 1)
+        manage = self.client.get(self.url, {'view':'manage'})
+        self.assertNotContains(manage,'private.adi')
+        self.assertContains(manage,'own.adi')
+        self.assertNotContains(manage,'name="upload_for"')
+        self.assertNotContains(manage,reverse('qso-clear',args=[self.award.pk]))
+        batch = QSOUploadBatch.objects.get(operator=self.manager)
+        delete = reverse('qso-batch-delete',args=[self.award.pk,batch.token])
+        self.assertEqual(self.client.post(delete).status_code,403)
+        self.assertEqual(QSO.objects.count(),2)
         self.assertNotContains(self.client.get(export), 'EA2ABC')
         self.assertNotContains(self.client.get(export, {'operator': self.manager.pk}), 'EA2ABC')
         self.assertEqual(self.client.post(self.url, {'upload_for': self.manager.pk}).status_code, 403)
+
+    def test_own_import_history_is_paginated_and_private(self):
+        for i in range(21):
+            QSOUploadBatch.objects.create(award=self.award, operator=self.user, filename=f'log-{i}.adi',token=uuid.uuid4())
+        QSOUploadBatch.objects.create(award=self.award,operator=self.manager,filename='hidden.adi',token=uuid.uuid4())
+        response = self.client.get(self.url, {'view':'manage','batch_page':2})
+        self.assertContains(response, 'log-0.adi')
+        self.assertNotContains(response, 'hidden.adi')
+        self.assertEqual(response.context['batches'].paginator.count,21)
+
+    def test_restricted_read_access(self):
+        self.award.is_restricted = True
+        self.award.save()
+        for url in (self.url, self.url+'?view=stats', self.url+'?view=manage',
+                    reverse('qso-export',args=[self.award.pk]),reverse('statistics',args=[self.award.pk])):
+            self.assertEqual(self.client.get(url).status_code,403)
+        self.award.members.add(self.user)
+        self.assertEqual(self.client.get(self.url).status_code,200)
+        self.assertEqual(self.client.get(self.url, {'view':'stats'}).status_code,200)
 
     def test_restricted_upload_requires_membership(self):
         self.award.is_restricted = True

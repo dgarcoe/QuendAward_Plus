@@ -4,7 +4,7 @@ from django import forms
 from django.db.models import F, Subquery, Value
 from django.db.models.lookups import In
 
-from .award_access import can_manage
+from .award_access import can_manage, require_access
 from .models import QSO
 
 
@@ -17,9 +17,11 @@ class LogFilters(forms.Form):
     mode = forms.CharField(required=False)
 
 
-def scoped_log(user, award, params):
+def scoped_log(user, award, params, *, for_export=False):
+    """Share displayed rows, but keep the richer ADIF export owner-scoped."""
+    require_access(user, award)
     rows = QSO.objects.filter(award=award)
-    if not can_manage(user, award):
+    if for_export and not can_manage(user, award):
         rows = rows.filter(operator=user)
     filters = LogFilters(params)
     if not filters.is_valid():
