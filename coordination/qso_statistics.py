@@ -99,30 +99,43 @@ def chart_series(bands, modes, operators, dates, hours):
 
 
 def log_statistics(rows):
+    """Return statistics and a compact page index in log order from one ranking."""
     bands, modes, operators = Counter(), Counter(), Counter()
     dates, hours, pairs = Counter(), Counter(), Counter()
     locations = ContactMap()
     entities = defaultdict(Counter)
-    total = duplicates = unique = 0
-    last_call = None
-    # Group by callsign in the stream so each station is resolved once.
-    fields = ['call', 'gridsquare', 'band', 'mode', 'operator__username', 'qso_date', 'time_on']
-    fields.append('is_duplicate')
-    for row in rows.order_by('call').values(*fields).iterator(chunk_size=2000):
-        total += 1
-        duplicates += bool(row.get('is_duplicate'))
-        bands[row['band']] += 1
-        modes[row['mode']] += 1
-        operators[row['operator__username']] += 1
-        dates[row['qso_date']] += 1
-        hours[row['time_on'].hour] += 1
-        pairs[row['band'], row['mode']] += 1
-        if row['call'] != last_call:
-            unique += 1
-            last_call = row['call']
-            entity, prefix = resolve(last_call)
-        locations.add(row['gridsquare'], entity, 1)
+    duplicates = 0
+    stations = set()
+    index = []
+    fields = (
+        'pk',
+        'call',
+        'gridsquare',
+        'band',
+        'mode',
+        'operator__username',
+        'qso_date',
+        'time_on',
+        'is_duplicate',
+    )
+    stream = rows.order_by('-qso_date', '-time_on', '-pk').values_list(*fields)
+    for pk, call, grid, band, mode, operator, day, instant, duplicate in stream.iterator(
+        chunk_size=2000
+    ):
+        index.append((pk, duplicate))
+        duplicates += bool(duplicate)
+        bands[band] += 1
+        modes[mode] += 1
+        operators[operator] += 1
+        dates[day] += 1
+        hours[instant.hour] += 1
+        pairs[band, mode] += 1
+        stations.add(call)
+        entity, prefix = resolve(call)
+        locations.add(grid, entity, 1)
         entities[entity][prefix] += 1
+    total = len(index)
+    unique = len(stations)
     charts = chart_series(bands, modes, operators, dates, hours)
     matrix, matrix_max = band_matrix(pairs)
     dxcc = entity_rows(entities)
@@ -149,7 +162,7 @@ def log_statistics(rows):
         'dxcc': dxcc,
         'map': locations.data(),
     }
-    return {
+    return index, {
         'qso_count': total,
         'valid_count': total - duplicates,
         'duplicate_count': duplicates,

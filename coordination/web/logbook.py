@@ -22,7 +22,8 @@ from ..services import can_change_log, require_log_change
 def qso_log(request, pk):
     award = get_object_or_404(Award, pk=pk)
     require_access(request.user, award)
-    request.session['current_award_id'] = award.pk
+    if request.session.get('current_award_id') != award.pk:
+        request.session['current_award_id'] = award.pk
     manager = can_manage(request.user, award)
     batches = award.qso_batches.select_related('operator')
     operators = Operator.objects.filter(qsos__award=award).distinct().order_by('username')
@@ -42,7 +43,7 @@ def qso_log(request, pk):
     section = request.GET.get('section', 'timeline')
     if section not in ('timeline', 'matrix', 'bands', 'hours', 'dxcc', 'map'):
         section = 'timeline'
-    qs = scoped_log(request.user, award, request.GET).select_related('operator')
+    qs = scoped_log(request.user, award, request.GET)
     band, mode, operator = (
         request.GET.get('band', ''),
         request.GET.get('mode', ''),
@@ -53,12 +54,23 @@ def qso_log(request, pk):
         request.GET.get('date_to', ''),
         request.GET.get('call', ''),
     )
-    page = Paginator(qs, 50).get_page(request.GET.get('page'))
+    index, stats = log_statistics(qs)
+    page = Paginator(index, 50).get_page(request.GET.get('page'))
+    # Hydrate only the visible page. Reuse the flags already calculated across
+    # the whole award, including contacts hidden by operator and date filters.
+    flags = dict(page.object_list)
+    visible = award.qsos.filter(pk__in=flags)
+    if not manager:
+        visible = visible.filter(operator=request.user)
+    contacts = list(visible.select_related('operator'))
+    for contact in contacts:
+        contact.is_duplicate = flags[contact.pk]
+    page.object_list = contacts
     return render(
         request,
         'coordination/qso_log.html',
         {
-            **log_statistics(qs),
+            **stats,
             'award': award,
             'awards': visible_awards(request.user, include_closed=True),
             'tab': 'qso',

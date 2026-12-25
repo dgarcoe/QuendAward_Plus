@@ -1,4 +1,5 @@
 """Offline DXCC lookup using the bundled CTY snapshot (see cty-license.txt)."""
+from functools import lru_cache
 import json
 from pathlib import Path
 import re
@@ -19,6 +20,7 @@ PREFIXES, EXACT = _load()
 UNKNOWN = 'Other / unknown'
 
 
+@lru_cache(maxsize=16384)
 def resolve(callsign):
     call = (callsign or '').strip().upper()
     parts = call.split('/')

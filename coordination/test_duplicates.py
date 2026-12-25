@@ -173,3 +173,23 @@ class ActivityDuplicates(TestCase):
         page = self.client.get(self.url)
         self.assertEqual(page.context['qso_count'], 1)
         self.assertEqual(page.context['charts']['hours'][10]['count'], 0)
+
+    def test_one_ranking_across_pages_and_status_filters(self):
+        from django.db import connection
+        from django.test.utils import CaptureQueriesContext
+
+        self.award.duplicate_rule = 'once'
+        self.award.save()
+        for i in range(52):
+            self.add(self.a, i % 24, day=i // 24 + 1)
+        for status, total, flags in [
+            ('', 52, [True, False]),
+            ('duplicate', 51, [True]),
+            ('valid', 1, [False]),
+        ]:
+            with CaptureQueriesContext(connection) as queries:
+                response = self.client.get(self.url, {'page': 2, 'qso_status': status})
+            page = response.context['qsos']
+            self.assertEqual(page.paginator.count, total)
+            self.assertEqual([row.is_duplicate for row in page], flags)
+            self.assertEqual(sum('ROW_NUMBER()' in q['sql'].upper() for q in queries), 1)
