@@ -1,0 +1,108 @@
+from datetime import timedelta
+
+from django.contrib import messages
+from django.contrib.auth.decorators import login_required
+from django.core.exceptions import PermissionDenied
+from django.db import transaction
+from django.http import HttpResponse
+from django.shortcuts import get_object_or_404, redirect, render
+from django.utils import timezone
+from django.views.decorators.cache import never_cache
+from django.views.decorators.http import require_POST
+
+from ..award_access import can_manage, is_admin, require_access
+from ..forms import AwardForm
+from ..models import BAND_MODES, BANDS, MODES, Award, AwardImage, Operator
+
+
+@login_required
+@never_cache
+@transaction.atomic
+def manage_awards(request, pk=None):
+    if request.method == 'POST':
+        request.user = Operator.objects.select_for_update().get(pk=request.user.pk)
+    global_admin = is_admin(request.user)
+    awards_query = (
+        Award.objects.select_for_update() if request.method == 'POST' else Award.objects.all()
+    )
+    if pk:
+        award = get_object_or_404(awards_query, pk=pk)
+    else:
+        selected = (
+            None if request.GET.get('new') == '1' else request.session.get('current_award_id')
+        )
+        award = get_object_or_404(awards_query, pk=selected) if selected else None
+    if not global_admin and (pk is None or award is None or not can_manage(request.user, award)):
+        raise PermissionDenied
+    if award and award.frozen and request.method == 'POST':
+        raise PermissionDenied
+    form = AwardForm(
+        request.POST if request.method == 'POST' else None, request.FILES or None, instance=award
+    )
+    if award and award.finished:
+        for key in ('name', 'start_date', 'end_date', 'time_zone'):
+            form.fields[key].disabled = True
+    if not global_admin:
+        # Only global coordinators can appoint managers, including themselves.
+        form.fields.pop('managers')
+    if request.method == 'POST' and form.is_valid():
+        award = form.save()
+        messages.success(request, 'Indicativo especial guardado.')
+        return redirect('manage-award', pk=award.pk)
+    awards = Award.objects.all() if global_admin else request.user.managed_awards.all()
+    slot_selection = (
+        form.data.getlist('allowed_slots')
+        if form.is_bound
+        else ([f'{b}|{m}' for b, m in award.allowed_slots] if award and award.allowed_slots else [])
+    )
+    permission_rows = [
+        {
+            'band': band,
+            'cells': [
+                {'mode': mode, 'compatible': mode in BAND_MODES[band], 'value': f'{band}|{mode}'}
+                for mode in MODES
+            ],
+        }
+        for band in BANDS
+    ]
+    return render(
+        request,
+        'coordination/manage.html',
+        {
+            'award': award,
+            'awards': awards.order_by('name'),
+            'form': form,
+            'tab': 'manage',
+            'global_admin': global_admin,
+            'can_manage': bool(award),
+            'has_image': form.has_image,
+            'bands': BANDS,
+            'modes': MODES,
+            'permission_rows': permission_rows,
+            'slot_selection': slot_selection,
+        },
+    )
+
+
+@login_required
+@never_cache
+def award_image(request, pk):
+    award = get_object_or_404(Award, pk=pk)
+    require_access(request.user, award)
+    picture = get_object_or_404(AwardImage, award=award)
+    response = HttpResponse(bytes(picture.data), content_type=picture.content_type)
+    response['X-Content-Type-Options'] = 'nosniff'
+    return response
+
+
+@login_required
+@require_POST
+@transaction.atomic
+def award_review(request, pk):
+    award = get_object_or_404(Award.objects.select_for_update(), pk=pk)
+    action = request.POST.get('review')
+    if not is_admin(request.user) or not award.finished or action not in ('open', 'close'):
+        raise PermissionDenied
+    award.review_until = timezone.now() + timedelta(hours=24) if action == 'open' else None
+    award.save(update_fields=['review_until'])
+    return redirect('manage-award', pk=pk)

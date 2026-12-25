@@ -17,6 +17,7 @@ from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_POST
 
 from .control import require_admin
+from .web.panel import activity_context
 from .dx_transport import send_spot
 from .models import Award, DXClusterConfig, DXSpot, Operator, Reservation
 from .services import require_access
@@ -107,7 +108,6 @@ def submit(request, pk):
     try:
         config, reservation = eligible(request.user, award)
         if not form.is_valid():
-            from .views import activity_context
             context = activity_context(request, award)
             context.update(panel_context(request.user, award, form))
             context['dx_open'] = True
