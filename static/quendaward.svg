@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="100" height="100">
+  <title>QuendAward</title>
+  <style>
+    .tiny { display:none }
+    @media (max-width:22px) {
+      .full { display:none }
+      .tiny { display:inline }
+    }
+  </style>
+  <g fill="none">
+    <g stroke="#007fdc">
+      <path stroke-width="12" d="M89.5 54.45 A42 42 0 1 1 59.58 7.63"/>
+      <path fill="#007fdc" stroke="none" d="M68 85 81 76 99 97H80Z"/>
+      <g stroke-linecap="round">
+        <path stroke-width="5.6" d="M46 90V49"/>
+        <g transform="rotate(-17 46 49)">
+          <path stroke-width="5" d="M19 49H69"/>
+          <path stroke-width="4" class="full" d="M24 36V62 M39 38V60 M53 40V58 M65 42V56"/>
+          <path stroke-width="6" class="tiny" d="M26 36V62 M44 39V59 M62 42V56"/>
+        </g>
+      </g>
+    </g>
+    <g stroke="#e45900">
+      <path stroke-width="12" d="M61.68 8.29 A42 42 0 0 1 89.77 52.39"/>
+      <path stroke-width="4.3" stroke-linecap="round" class="full" d="M64 24 A29 29 0 0 1 76.96 49.52"/>
+    </g>
+  </g>
+</svg>

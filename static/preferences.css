@@ -47,9 +47,16 @@ body.workspace:not([data-theme=dark]){
 .workspace:not([data-theme=dark]) :is(.notice,.errorlist,.chat-widget,.matrix-toolbar,.bar-track){color:#f4f8fa}
 .workspace:not([data-theme=dark]) .chat-widget :is(input,textarea){color:var(--ink)}
 .workspace:not([data-theme=dark]) main{--accent:var(--cyan);--surface:var(--panel);--muted:var(--soft)}
-.workspace:not([data-theme=dark]) :is(#rail .wordmark,.outlined summary,.qso-summary span,.metrics.four span,.chat-rooms a,.chat-widget,.qso-chart-tabs button){color:var(--ink)}
+.workspace:not([data-theme=dark]) :is(.outlined summary,.qso-summary span,.metrics.four span,.chat-rooms a,.chat-widget,.qso-chart-tabs button){color:var(--ink)}
 .workspace:not([data-theme=dark]) :is(.history-table th,.history-table tbody tr:hover,.chat-widget article,.operator-choices label:hover,.operator-choices label:has(:checked),.chat-rooms a[aria-current],.save-bar){background:var(--field);color:var(--ink)}
 .workspace:not([data-theme=dark]) .chat-widget article.self{background:light-dark(#dbedf8,#183c4d)}
 .workspace:not([data-theme=dark]) :is(.permission-grid th,.stats-matrix td,.matrix-toolbar .secondary:hover){color:#fafafa}
 .workspace:not([data-theme=dark]) .matrix-toolbar .secondary:hover{background:#24647e}
 .workspace:not([data-theme=dark]) :is(button,input,select,a):focus-visible{outline-color:var(--cyan)}
+
+/* Keep the brand readable in both system appearances and at larger text sizes. */
+body.workspace #rail a.wordmark{font-size:19px;color:#f4f8fa}
+body.workspace[data-theme=light] #rail a.wordmark{color:#102334}
+@media (prefers-color-scheme:light){
+  body.workspace[data-theme=auto] #rail a.wordmark{color:#102334}
+}

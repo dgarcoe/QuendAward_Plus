@@ -6,7 +6,7 @@ header{background:var(--panel);border-bottom:1px solid var(--edge)}
 .top,.wordmark,.language-picker,.language-picker label,.action-row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 .top{justify-content:space-between;padding:15px 0}
 .wordmark{gap:9px;font-weight:700;font-size:19px;letter-spacing:-.5px}
-.wordmark svg{width:26px;height:26px;color:var(--accent)}
+.wordmark .qa-mark{display:block;flex:none}
 .language-picker label,.muted,small,footer{font-size:14px;color:var(--muted)}
 main{margin-block:clamp(24px,5vw,54px);overflow-wrap:anywhere}
 footer{padding:18px 0;border-top:1px solid var(--edge)}

@@ -12,6 +12,22 @@ class StationTests(TestCase):
         self.other = Award.objects.create(name='EG1B')
         self.client.force_login(self.user)
 
+    def test_brand_across_themes_and_login(self):
+        from django.templatetags.static import static
+        from django.contrib.staticfiles import finders
+
+        self.assertTrue(finders.find('quendaward.svg'))
+        mark = static('quendaward.svg')
+        for theme in ('light', 'dark', 'auto'):
+            self.user.preferences = {'theme': theme, 'collapsed': True, 'size': 'large'}
+            self.user.save(update_fields=['preferences'])
+            response = self.client.get(reverse('award', args=[self.award.pk]))
+            self.assertContains(response, f'data-theme="{theme}"')
+            self.assertContains(response, 'aria-label="QuendAward"')
+            self.assertContains(response, mark, count=2)
+        self.client.logout()
+        self.assertContains(self.client.get(reverse('login')), mark, count=2)
+
     def test_matrix_live_and_initial(self):
         reserve(self.user, self.award.pk, '20m', 'SSB')
         args = [self.award.pk]
