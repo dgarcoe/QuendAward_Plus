@@ -9,13 +9,14 @@
 {% if link %}<a class="qsl-live" href="{{ link }}" target="_blank" rel="noopener">{% translate "Publicada" %} · {% translate "Enlace público" %} ↗</a>
 {% else %}<span class="muted">{% translate "Privada" %}</span>{% endif %}
 </header>
+{% include "coordination/qsl_calendar.html" %}
 {% if sources %}
 <details class="outlined"><summary>{% translate "Duplicar diseño" %}</summary>
 <form method="post">{% csrf_token %}
 <p>{% translate "Se cargarán ambas caras en el editor. Los cambios sin guardar se perderán." %}</p>
 <label>{% translate "Copiar desde" %}<select name="source" required>
 <option value="">—</option>
-{% for item in sources %}<option value="{{ item.pk }}">{{ item.award__name }}</option>{% endfor %}
+{% for item in sources %}<option value="{{ item.pk }}">{{ item.award__name }} · {{ item.title|default:_("General") }}</option>{% endfor %}
 </select></label>
 <button name="action" value="copy">{% translate "Cargar diseño" %}</button>
 </form></details>
@@ -25,7 +26,7 @@
 {% if source %}
 <input type="hidden" name="source" value="{{ source.pk }}">
 <p class="notice info">{{ source.award.name }} → {{ award.name }} · {% translate "Revisa las imágenes y el texto antes de guardar." %}
-<a href="{% url 'qsl-design' award.pk %}">{% translate "Cancelar" %}</a></p>
+<a href="{{ request.get_full_path }}">{% translate "Cancelar" %}</a></p>
 {% endif %}
 {{ form.non_field_errors }}{{ layout.non_field_errors }}
 <nav class="qsl-switch" hidden aria-label="{% translate 'Diseñar y publicar QSL' %}">
@@ -69,6 +70,9 @@
 </section>
 <section id="qsl-public" class="qa-editor">
 <div class="outlined qa-controls">
+{% if card.starts %}
+<p>{% translate "El título y logotipo públicos se configuran en la QSL general. Activa también las descargas de la general para abrir la página." %}</p>
+{% else %}
 <h3>{% translate "Personalizar página pública" %}</h3>
 <p><label>{{ form.public_title.label }} {{ form.public_title }}</label>{{ form.public_title.errors }}</p>
 <p><label>{{ form.public_description.label }} {{ form.public_description }}</label>{{ form.public_description.errors }}</p>
@@ -76,16 +80,18 @@
 <p><label>{{ form.logo.label }} · JPG, PNG, GIF (5 MB) {{ form.logo }}</label>{{ form.logo.errors }}</p>
 <p><label>{{ form.reset_logo }} {{ form.reset_logo.label }}</label>{{ form.reset_logo.errors }}</p>
 <button type="submit" class="secondary" name="action" value="preview_public" formtarget="_blank">{% translate "Vista previa" %} ↗</button>
+{% endif %}
 </div>
 <div class="outlined qa-controls">
 <h3>{% translate "Descargas" %}</h3>
+{% if card.starts %}<p class="notice info">{% translate "Con diseños especiales publicados, una fecha válida permite consultar todas las QSL de ese corresponsal en la actividad." %}</p>{% endif %}
 <p><label>{{ form.enabled }} {{ form.enabled.label }}</label></p>
 <p class="muted small">{% translate "Al publicar, cualquiera con el enlace, el indicativo y la fecha UTC podrá descargar la tarjeta, incluso después de finalizar la actividad." %}</p>
 {% if link %}<p><a href="{{ link }}" style="overflow-wrap:anywhere" target="_blank" rel="noopener">{{ link }}</a></p>{% endif %}
 </div>
 </section>
 <div class="save-bar qsl-save">
-<button type="submit" name="action" value="save" data-published="{% if link %}1{% else %}0{% endif %}"
+<button type="submit" name="action" value="save" data-published="{% if card.enabled %}1{% else %}0{% endif %}"
  data-save="{% translate 'Guardar cambios' %}" data-publish="{% translate 'Guardar y publicar' %}" data-withdraw="{% translate 'Guardar y retirar' %}">{% translate "Guardar cambios" %}</button>
 <button type="submit" class="secondary" name="action" value="preview_pdf" formtarget="_blank">{% translate "Vista previa" %} · PDF ↗</button>
 </div>

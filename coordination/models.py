@@ -364,7 +364,21 @@ class QSLCard(models.Model):
     public_logo = models.BinaryField(blank=True, default=bytes)
     front_artwork = models.BinaryField(blank=True, default=bytes)
     layout = models.JSONField(default=dict, blank=True)
-    award = models.OneToOneField(Award, on_delete=models.CASCADE)
+    award = models.ForeignKey(Award, on_delete=models.CASCADE, related_name='qsl_cards')
+    title = models.CharField(max_length=80, blank=True)
+    starts = models.DateField(null=True, blank=True)
+    ends = models.DateField(null=True, blank=True)
+    cumulative = models.BooleanField(default=False)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=['award'], condition=models.Q(starts=None),
+                                    name='qsl_one_general'),
+            models.CheckConstraint(condition=(
+                models.Q(starts=None, ends=None, cumulative=False) |
+                models.Q(starts__isnull=False, ends__isnull=False, ends__gte=models.F('starts'))
+            ), name='qsl_valid_period'),
+        ]
     token = models.UUIDField(default=uuid.uuid4, unique=True, editable=False)
     enabled = models.BooleanField(_("Permitir descargas públicas"), default=False)
     include_duplicates = models.BooleanField(_("Incluir duplicados de actividad"), default=False)

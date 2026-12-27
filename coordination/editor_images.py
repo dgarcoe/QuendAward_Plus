@@ -42,13 +42,16 @@ def _etag(request, pk, kind, category):
         raise PermissionDenied
     if kind == 'diploma' and category:
         raw = get_object_or_404(award.diplomas.only('artwork'), pk=category).artwork
+    elif category and kind in ('front', 'back'):
+        field = _FIELDS[kind]
+        raw = getattr(get_object_or_404(award.qsl_cards.only(field), pk=category), field)
     elif category:
         raise Http404
     elif kind in ('paper', 'card'):
         raw = b''
     elif kind in ('front', 'back', 'logo'):
         field = _FIELDS[kind]
-        raw = getattr(get_object_or_404(QSLCard.objects.only(field), award=award), field)
+        raw = getattr(get_object_or_404(QSLCard.objects.only(field), award=award, starts=None), field)
     else:
         raise Http404
     if not raw and kind not in ('paper', 'card'):

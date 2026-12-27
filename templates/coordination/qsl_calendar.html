@@ -1,0 +1,28 @@
+{% load i18n %}
+<section class="outlined">
+<header class="manage-head"><h3>{% translate "Diseños de QSL" %}</h3>
+<span>{{ card.title|default:_("General") }} · {% if card.enabled %}{% translate "Publicada" %}{% else %}{% translate "Borrador" %}{% endif %}</span></header>
+{% if specials %}
+<div class="table-scroll"><table class="history-table">
+<thead><tr><th>{% translate "Diseño" %}</th><th>UTC</th><th>{% translate "Estado" %}</th><th>{% translate "Descargas" %}</th></tr></thead>
+<tbody><tr><td><a href="{% url 'qsl-design' award.pk %}">{% translate "General" %}</a></td><td>{% translate "Predeterminada" %}</td><td>{{ general.enabled|yesno:_("Publicada,Privada") }}</td><td>{{ general.downloads }}</td></tr>
+{% for item in specials %}
+<tr><td><a href="?design={{ item.pk }}">{{ item.title }} · {% translate "Editar" %}</a></td>
+<td>{{ item.starts|date:"Y-m-d" }}{% if item.ends != item.starts %} – {{ item.ends|date:"Y-m-d" }}{% endif %}{% if item.cumulative %} + {% translate "General" %}{% endif %}</td>
+<td>{% if item.enabled %}{% translate "Publicada" %}{% else %}{% translate "Borrador" %}{% endif %}</td><td>{{ item.downloads }}</td></tr>
+{% endfor %}</tbody></table></div>
+{% endif %}
+{% if card.starts %}
+<details {% if period.errors %}open{% endif %}><summary>{{ card.title }} · {% translate "Editar fechas y modalidad" %}</summary>
+<form method="post">{% csrf_token %}{{ period.as_p }}
+<button name="action" value="period">{% translate "Guardar fechas" %}</button></form>
+<form method="post" data-confirm="{% translate '¿Eliminar este diseño y su historial de descargas? Los contactos se conservan.' %}">{% csrf_token %}
+<input type="hidden" name="action" value="delete"><button class="secondary">{% translate "Eliminar diseño" %}</button></form>
+</details>
+{% endif %}
+<details {% if duplicate.errors %}open{% endif %}><summary>+ {% translate "Nuevo diseño por fecha" %}</summary>
+<p>{% translate "Se copiarán las dos caras guardadas del diseño seleccionado en un borrador. Deja Hasta en blanco para un solo día. Las fechas incluyen ambos extremos." %}</p>
+<form method="post">{% csrf_token %}{{ duplicate.as_p }}
+<button name="action" value="duplicate">{% translate "Crear borrador" %}</button></form>
+</details>
+</section>

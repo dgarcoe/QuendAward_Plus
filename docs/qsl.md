@@ -28,7 +28,7 @@ En **Gestionar indicativos especiales**, selecciona un indicativo guardado y pul
 2. Ajusta la posición del bloque de datos. Reserva espacio para cuatro filas. Vista previa abre un ejemplo ficticio en otra pestaña sin publicar los cambios.
 3. Por defecto solo se confirman contactos válidos según la regla de duplicados del libro completo. Puedes incluir los repetidos. Los cambios en las reglas afectan a futuras descargas.
 4. Activa las descargas, guarda y comparte el enlace generado. Para retirarlo, desmarca la opción y guarda. La publicación es independiente de las fechas y del acceso restringido de operadores.
-5. Comprueba en una ventana privada el indicativo completo (incluido /P, si procede) y el día UTC. Cada página permite descargar hasta cuatro contactos del mismo día en JPG o PDF. El contador registra respuestas de descarga, incluidas repeticiones.
+5. Comprueba en una ventana privada el indicativo completo (incluido /P, si procede) y el día UTC. Cada página permite descargar hasta cuatro contactos del mismo diseño en JPG o PDF. El contador registra respuestas de descarga, incluidas repeticiones.
 
 ![Ejemplo ficticio](qsl-example.jpg)
 
@@ -61,3 +61,27 @@ En **Diseñar y publicar QSL**, los gestores del indicativo y los administradore
 - **Estadísticas de descargas** muestra el total histórico, el reparto por formato desde la actualización y las descargas diarias de los últimos 30 días UTC. Cada PDF cuenta una vez y cada JPG cuenta por separado. Se incluyen repeticiones. No cuentan consultas ni vistas previas. Los contadores diarios no almacenan indicativos de corresponsales ni direcciones IP.
 - **Duplicar diseño** aparece si gestionas otra actividad con una QSL guardada. Abre el destino, selecciona el origen y pulsa **Cargar diseño**. Se reemplaza el borrador del editor. Revisa los indicativos impresos en las imágenes antes de guardar. La copia incluye ambas caras, posiciones, estilos y agradecimiento. El enlace, la publicación, la regla de duplicados, los contadores y la personalización pública pertenecen al destino. Para descartar el borrador pulsa **Cancelar**.
 - **Personalizar página pública** permite añadir un título, una descripción de hasta 1200 caracteres y un logotipo de hasta 5 MB. Prueba **Vista previa** antes de guardar. Los campos son opcionales y se muestran a cualquier visitante si se habilitan las descargas. La descripción admite saltos de línea y se representa como texto plano.
+
+## Diseños por fecha UTC
+
+La migración 0038 conserva la tarjeta existente como general, con su enlace y estadísticas.
+En Indicativos → QSL, guarda primero las dos caras y abre **Nuevo diseño por fecha** en
+el diseño que quieras copiar. Pon un nombre, indica Desde y deja Hasta vacío para un
+solo día. Los dos extremos se incluyen y se reservan incluso en borrador. No pueden solaparse.
+
+La copia comienza en privado, con contadores a cero. Personaliza sus caras y activa sus
+descargas en Página pública. La general controla la apertura del enlace común y su identidad
+visual. Si se retira la general, se cierra toda la página. Si se retira una especial,
+los contactos de esas fechas vuelven a la general. Eliminar una especial borra su historial
+de descargas, sin modificar los QSOs.
+
+Por defecto los contactos de la fecha especial solo figuran en esa tarjeta. Marca
+**Incluir también estos QSOs en la general** para que aparezcan en ambas. Cada diseño
+aplica su ajuste de duplicados sobre el libro completo. Las reglas se evalúan al consultar,
+también para los contactos importados antes de configurar los diseños.
+
+Sin especiales publicadas se conserva la consulta limitada al día indicado. Con especiales
+publicadas, un contacto disponible en la fecha introducida da acceso a todas las tarjetas
+de ese indicativo de corresponsal en la actividad, con sus fechas, horas y reportes.
+Ejemplo: con contactos el 22, 23 y 24 y una especial exclusiva del 23, la general incluye
+22 y 24. En modo acumulable incluye los tres. Comprueba los dos resultados antes de difundir el enlace.

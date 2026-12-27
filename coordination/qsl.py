@@ -24,12 +24,13 @@ from django.views.decorators.http import require_http_methods
 from PIL import Image, ImageOps
 
 from .award_media import MAX_IMAGE_BYTES, validate_image
-from .models import Award, QSLCard, QSLDownloadDay, QSO
+from .models import Award, QSLCard, QSLDownloadDay
 from .services import can_manage, is_admin
 
 from .render_queue import render_slot
 from .request_limits import retry_response
 from .public_lookup import Lookup, callsign_award_id, diploma_path, session_delay, public_path
+from .qsl_periods import Period, available_cards, change_period
 from .qsl_render import SIZE, background, draw_card
 
 PER_CARD = 4
@@ -135,10 +136,27 @@ def design(request, pk):
     cards = QSLCard.objects.filter(award=award)
     if request.method == 'GET' or request.POST.get('action') == 'layers':
         cards = lightweight(cards, 'front_artwork', 'artwork', 'public_logo')
-    card = cards.first() or QSLCard(award=award)
-    link = request.build_absolute_uri(public_path(card)) if card.enabled else ''
+    general = cards.filter(starts=None).first() or QSLCard(award=award)
+    selected = request.GET.get('design')
+    card = general
+    if selected is not None:
+        if not re.fullmatch(r'[0-9]{1,18}', selected):
+            raise Http404
+        card = get_object_or_404(cards, pk=selected, starts__isnull=False)
+    link = request.build_absolute_uri(public_path(general)) if general.enabled else ''
     action = request.POST.get('action')
-    sources = QSLCard.objects.exclude(award=award)
+    period = Period(initial={key: getattr(card, key) for key in Period.base_fields})
+    duplicate = Period(prefix='new')
+    if action in ('duplicate', 'period', 'delete'):
+        if action == 'duplicate':
+            duplicate = Period(request.POST, prefix='new')
+        else:
+            period = Period(request.POST)
+        changed = change_period(award, card, action, duplicate if action == 'duplicate' else period)
+        if changed is not None:
+            messages.success(request, _('Diseños actualizados.'))
+            return redirect(request.path + (f'?design={changed}' if changed else ''))
+    sources = QSLCard.objects.exclude(pk=card.pk)
     if not is_admin(request.user):
         sources = sources.filter(award__managers=request.user)
     source = None
@@ -155,7 +173,7 @@ def design(request, pk):
             attrs += ('front_artwork', 'artwork')
         for attr in attrs:
             setattr(card, attr, getattr(source, attr))
-    submitted = request.method == 'POST' and action != 'copy'
+    submitted = request.method == 'POST' and action not in ('copy', 'duplicate', 'period', 'delete')
     editing = submitted and 'editor' in request.POST
     layout = Layout(request.POST if editing else None, initial=defaults(card))
     form = Design(request.POST if submitted else None, request.FILES or None, instance=card)
@@ -171,7 +189,7 @@ def design(request, pk):
             card.save(update_fields=['public_title', 'public_description', 'public_logo', 'enabled', 'front_artwork', 'artwork', 'include_duplicates', 'horizontal', 'vertical', 'layout']
                       if card.pk else None)
             messages.success(request, _('QSL guardada.'))
-            return redirect('qsl-design', pk=pk)
+            return redirect(request.get_full_path())
     sample = [SimpleNamespace(qso_date=date(2026, 1, 1), time_on=time(12+i, 30),
                               band=band, mode=mode, rst_sent=rst, rst_rcvd=rst)
               for i, (band, mode, rst) in enumerate([('20m', 'SSB', '59'), ('40m', 'CW', '599')])]
@@ -188,8 +206,8 @@ def design(request, pk):
     plain = image_url(award, 'card')
     if request.method == 'GET':
         layers = sample_layers('qsl', style, make_layers)
-        front = image_url(award, 'front') if card.pk and card.front_artwork_bytes else plain
-        back = image_url(award, 'back') if card.pk and card.artwork_bytes else plain
+        front = image_url(award, 'front', card.pk if selected else 0) if card.pk and card.front_artwork_bytes else plain
+        back = image_url(award, 'back', card.pk if selected else 0) if card.pk and card.artwork_bytes else plain
         logo = image_url(award, 'logo') if card.pk and card.public_logo_bytes else ''
     else:
         # Unsaved drafts can differ from the stored artwork.
@@ -199,7 +217,9 @@ def design(request, pk):
         back = data_uri(background(award, card.artwork), 'JPEG') if card.artwork else plain
     return render(request, 'coordination/qsl_design.html', dict(
         award=award, form=form, card=card, link=link, layout=layout, layers=layers,
-        sources=sources.order_by('award__name').values('pk', 'award__name'), source=source,
+        period=period, duplicate=duplicate, general=general,
+        specials=cards.exclude(starts=None).order_by('starts').values('pk','title','starts','ends','enabled','downloads','cumulative'),
+        sources=sources.order_by('award__name').values('pk', 'award__name', 'title'), source=source,
         stats=download_stats(card), logo=logo, front=front, background=back, plain=plain, tab='manage'))
 
 
@@ -214,12 +234,12 @@ def public(request, token=None, callsign=None):
         lookup = {'award_id': award_id}
     else:
         lookup = {'token': token}
+    lookup['starts'] = None
     card = get_object_or_404(QSLCard.objects.select_related('award').defer('artwork', 'front_artwork'),
                              enabled=True, **lookup)
     if card.award.scheduled:
         raise Http404
     form = Lookup(request.POST if request.method == 'POST' else None)
-    page = None
     if delay := session_delay(request, 'qsl', card.token):
         return retry_response(delay)
     if form.is_valid():
@@ -234,24 +254,33 @@ def public(request, token=None, callsign=None):
                                          pk=card.pk, enabled=True, **lookup)
                 if card.award.scheduled:
                     raise Http404
-            rows = QSO.objects.filter(award=card.award, call=call, qso_date=form.cleaned_data['day'])
-            if not card.include_duplicates and card.award.duplicate_rule != 'none':
-                duplicates = QSO.activity_duplicates(card.award).filter(call=call)
-                rows = rows.exclude(pk__in=duplicates.values('pk'))
-            page = Paginator(rows.order_by('time_on', 'pk'), PER_CARD).get_page(request.POST.get('page'))
-            if page and downloading:
-                data = draw_card(card, call, page, page.number, page.paginator.num_pages, fmt)
-        if page and downloading:
-            record_download(card, fmt)
-            response = HttpResponse(data, content_type='application/pdf' if fmt == 'PDF' else 'image/jpeg')
-            ext = {'PDF': 'pdf', 'FRONT': 'front.jpg', 'JPEG': 'back.jpg'}[fmt]
-            response['Content-Disposition'] = f'attachment; filename="QSL-{call.replace("/", "-")}-{page.number}.{ext}"'
-            return response
-    return public_page(request, card, form, page)
+            choices = available_cards(card, call, form.cleaned_data['day'])
+            requested = request.POST.get('design')
+            groups = []
+            for item, rows in choices:
+                if downloading and requested and requested != str(item.pk):
+                    continue
+                paginator = Paginator(rows, PER_CARD)
+                if not paginator.count:
+                    continue
+                number = request.POST.get('page') if requested in (None, str(item.pk)) else 1
+                page = paginator.get_page(number)
+                groups.append((item, page))
+            if not downloading or not groups:
+                return public_page(request, card, form, groups=groups)
+            item, page = groups[0]
+            data = draw_card(item, call, page, page.number, page.paginator.num_pages, fmt)
+        record_download(item, fmt)
+        response = HttpResponse(data, content_type='application/pdf' if fmt == 'PDF' else 'image/jpeg')
+        ext = {'PDF': 'pdf', 'FRONT': 'front.jpg', 'JPEG': 'back.jpg'}[fmt]
+        suffix = f"-{item.pk}" if item.starts else ""
+        response['Content-Disposition'] = f'attachment; filename="QSL-{call.replace("/", "-")}{suffix}-{page.number}.{ext}"'
+        return response
+    return public_page(request, card, form)
 
 
-def public_page(request, card, form, page=None, preview=False):
+def public_page(request, card, form, groups=None, preview=False):
     diplomas_url = diploma_path(card.award) if not preview and card.award.diplomas.filter(enabled=True).exists() else ''
     return render(request, 'coordination/qsl_public.html', dict(diplomas_url=diplomas_url,
         award=card.award, logo=logo_uri(card), public_title=card.public_title,
-        public_description=card.public_description, form=form, preview=preview, page=page, searched=page is not None))
+        public_description=card.public_description, form=form, preview=preview, groups=groups, searched=groups is not None))
