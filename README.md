@@ -1,6 +1,10 @@
-# 🎙️ QuendAward Plus
+<p align="center">
+  <img src="static/quendaward.svg" width="104" height="104" alt="QuendAward">
+</p>
 
-**Special callsign coordination for amateur radio teams**
+<h1 align="center">QuendAward Plus</h1>
+
+<p align="center"><strong>Special callsign coordination for amateur radio teams</strong></p>
 
 When several operators share a special callsign, QuendAward Plus shows who is on each band and mode. Reserve a free slot, announce your activity and add your contacts to the event logbook.
 
