@@ -24,7 +24,7 @@ Plus is the Django edition of [QuendAward](https://github.com/dgarcoe/QuendAward
 | 🔒 Reservations | Confirm a reservation, switch slots or release your position. Each operator can hold one slot per special callsign. |
 | 🏆 Special callsigns | Set event dates, managers, members, artwork, QRZ links and permitted band/mode combinations. |
 | 🏆 [Award certificates](docs/diplomas.md) | Choose QSO counts or points and set a target for each category. Visitors can check progress and download numbered PDFs with QR verification. |
-| ✉️ [Electronic QSL](docs/qsl.md) | Design both sides of a card and let contacts download JPG or PDF confirmations by callsign and UTC date. |
+| ✉️ [Electronic QSL](docs/qsl.md) | Publish two-sided QSL cards for the whole event or specific UTC dates. Track JPG and PDF downloads per design. |
 | 📋 QSO logbook | Import ADIF files in the background, track progress, apply configurable duplicate rules and export filtered contacts. |
 | 📈 Statistics | Compare operating time by operator, band and mode. Explore QSO totals, UTC activity and DXCC entities. |
 | 🌍 [Contact map and reports](docs/informes.md) | Explore Maidenhead locations and estimated DXCC positions. Download individual charts as PNG or the complete set as a ZIP file. |
@@ -134,6 +134,26 @@ Use the sidebar to move between sections. On mobile, open the menu to switch vie
 3. **Manager:** check the event dates, access list and allowed cells in the band plan.
 4. **Operator:** select the callsign, choose a free cell and confirm. Switching to another free cell releases your previous slot for that callsign.
 5. **After operating:** release the slot and upload your ADIF file. Check the logbook for contacts and the activation statistics for operating time.
+
+## ✉️ Date-specific QSL cards
+
+Keep one general card for the event and add special designs for individual days or date ranges. All cards share the same public link. The **UTC date of each QSO** determines which card it appears on, even for contacts imported before you created the design.
+
+1. Open the special callsign’s **QSL** editor and save both sides of the general card.
+2. Select **New date-specific design** to copy the saved artwork and layout into a private draft. Enter a name and a start date. Leave the end date blank for one day. Ranges include both dates and cannot overlap, even in drafts.
+3. Choose whether the special contacts also appear on the general card. Edit the artwork, preview the PDF and save.
+4. Enable downloads on the general card to open the public page, then enable each special design you want to publish. Test the link in a private browser window.
+
+For example, a station works the event on June 22, 23 and 24. June 23 has an anniversary card.
+
+| Mode | General card | Anniversary card |
+| --- | --- | --- |
+| Exclusive (default) | June 22 and 24 | June 23 |
+| Cumulative | June 22, 23 and 24 | June 23 |
+
+**Public lookup and privacy.** With only the general card published, visitors see contacts for the date they enter. Once a special design is published, anyone who knows the callsign and one eligible QSO date can view all available cards for that callsign across the event, including contact dates, times and signal reports.
+
+Existing cards keep their public links and download history as the general design after migration `0038_qsl_periods`. See the [QSL guide](docs/qsl.md) for duplicate handling, download statistics and how to withdraw a design.
 
 ## 🌍 Languages
 
