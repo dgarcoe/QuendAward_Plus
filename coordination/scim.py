@@ -11,6 +11,7 @@ from django.views.decorators.cache import never_cache
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_http_methods
 
+from .identity_access import operator_links
 from .models import ExternalIdentity, Operator, Reservation
 from .services import close_active
 from .security import actor, record
@@ -67,8 +68,7 @@ def users(request, pk=None):
     if not compare_digest(request.headers.get('Authorization', '').encode(), f'Bearer {token}'.encode()):
         return error(401, 'Unauthorized')
     actor.set("SCIM")
-    links = ExternalIdentity.objects.filter(issuer=(settings.LDAP_ISSUER or settings.OIDC_ISSUER),
-        operator__is_staff=False, operator__is_superuser=False).select_related('operator')
+    links = operator_links(settings.LDAP_ISSUER or settings.OIDC_ISSUER)
     try:
         if request.method == 'GET':
             managed = links.filter(operator__authentik_managed=True)

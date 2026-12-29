@@ -10,7 +10,7 @@ from django.utils import timezone
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET
 
-from .models import ExternalIdentity
+from .identity_access import login_links
 
 
 def client():
@@ -50,8 +50,8 @@ def callback(request):
         claims = None
     identity = None
     if claims and claims.get('iss') == settings.OIDC_ISSUER and claims.get('sub'):
-        identity = ExternalIdentity.objects.select_related('operator').filter(
-            issuer=settings.OIDC_ISSUER, subject=claims['sub'], operator__is_active=True,
+        identity = login_links(settings.OIDC_ISSUER, managed_only=False).filter(
+            subject=claims['sub'],
         ).first()
     if identity is None or not isinstance(claims.get('exp'), int):
         from .security import record
@@ -74,9 +74,8 @@ class IdentityMiddleware:
             logout(request)
         elif identity and (
             request.session.get('oidc_expiry', 0) <= timezone.now().timestamp()
-            or not ExternalIdentity.objects.filter(
-                pk=identity, operator_id=request.user.pk, operator__is_active=True,
-                issuer=settings.OIDC_ISSUER,
+            or not login_links(settings.OIDC_ISSUER, managed_only=False).filter(
+                pk=identity, operator_id=request.user.pk,
             ).exists()
         ):
             logout(request)

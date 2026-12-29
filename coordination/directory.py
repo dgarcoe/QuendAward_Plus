@@ -9,7 +9,7 @@ from django.contrib.auth.backends import ModelBackend
 from ldap3 import BASE, NONE, Connection, Server, Tls
 from ldap3.core.exceptions import LDAPException
 
-from .models import ExternalIdentity, Operator
+from .identity_access import login_links
 
 
 def verify(name, password, subject):
@@ -41,24 +41,24 @@ class DirectoryBackend(ModelBackend):
     def authenticate(self, request, username=None, password=None, **kwargs):
         if not username or not password or (request and request.path_info.startswith('/admin/')):
             return None
-        link = ExternalIdentity.objects.select_related('operator').filter(
-            issuer=settings.LDAP_ISSUER, operator__username=username.strip().upper(),
-            operator__authentik_managed=True, operator__is_active=True,
-            operator__is_staff=False, operator__is_superuser=False).first()
+        link = login_links(settings.LDAP_ISSUER, managed_only=True).filter(
+            operator__username=username.strip().upper()
+        ).first()
         if link and verify(link.operator.username, password, link.subject):
             return link.operator
 
     def get_user(self, user_id):
-        return Operator.objects.filter(pk=user_id, is_active=True, authentik_managed=True,
-            is_staff=False, is_superuser=False, externalidentity__issuer=settings.LDAP_ISSUER).first()
+        link = login_links(settings.LDAP_ISSUER, managed_only=True).filter(operator_id=user_id).first()
+        return link.operator if link else None
 
 
 class TechnicalBackend(ModelBackend):
+    def user_can_authenticate(self, user):
+        return super().user_can_authenticate(user) and user.is_staff and not user.authentik_managed
+
     def authenticate(self, request, **credentials):
         if request and request.path_info.startswith('/admin/'):
-            user = super().authenticate(request, **credentials)
-            if user and user.is_staff and not user.authentik_managed:
-                return user
+            return super().authenticate(request, **credentials)
 
 
 class TechnicalSessionMiddleware:

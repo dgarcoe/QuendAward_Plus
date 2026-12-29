@@ -130,3 +130,33 @@ coverage report
 SQLite omite pruebas de bloqueo. Para reproducir la suite completa utiliza un PostgreSQL de pruebas con permiso para crear bases y un broker MQTT aislado en el puerto 1883. Define `POSTGRES_HOST`, `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD` y `CHAT_MQTT_HOST` antes de iniciar Django. El [flujo de CI](../.github/workflows/tests.yml) muestra la configuración.
 
 Las [pruebas de integración](../coordination/test_workflows.py) usan sesiones separadas del cliente Django y ejecutan el procesador de lotes en el mismo proceso. Las pruebas del despliegue simulan Git y Docker. Para validar el proxy, los contenedores y la autenticación real sigue la [guía de mantenimiento](mantenimiento.md).
+
+## Identidades y permisos
+
+`identity_access.py` centraliza los vínculos externos de operadores. El emisor debe coincidir y las cuentas técnicas de Django (`is_staff` o `is_superuser`) quedan fuera de LDAP, OIDC y SCIM. Antes de actualizar una instalación OIDC, revisa los vínculos manuales de esas cuentas. Mantén una cuenta técnica local separada para `/admin/` y usa `is_coordinator` para la administración funcional de QuendAward.
+
+LDAP exige una cuenta activa gestionada por Authentik. OIDC también acepta vínculos manuales verificados de operadores activos. Ambos comprueban de nuevo la elegibilidad al recuperar la sesión. SCIM puede localizar operadores inactivos para reactivarlos. La gestión del acceso por indicativo permanece en `award_access.py`.
+
+Para una futura integración con Wagtail, configura el acceso del sitio por separado. Conserva los permisos de edición del blog en Wagtail y los de coordinación y gestión de indicativos en QuendAward. No uses el correo ni el indicativo para asociar automáticamente cuentas entre servicios.
+
+## Revisión de arquitectura y rendimiento
+
+La revisión de las importaciones directas de nivel superior no encontró ciclos entre los módulos de producción de `coordination`. Quedan fuera las importaciones dinámicas y locales. El análisis de funciones de más de ocho líneas no encontró cuerpos idénticos entre funciones de nivel superior. Estas comprobaciones no detectan todas las duplicidades semánticas.
+
+Para comprobar que los núcleos siguen funcionando sin instalar Django, ejecuta desde la raíz del proyecto:
+
+```sh
+python -S -m unittest coordination.test_reservation_core coordination.test_import_core coordination.test_logbook_core coordination.test_diploma_core coordination.test_document_core
+```
+
+Para repetir la medición usa `python manage.py test coordination.benchmark_log` en un entorno de pruebas. El ensayo usa 500 corresponsales y dos contactos diarios por corresponsal en la misma banda y modo. La mitad de los registros son repeticiones a efectos de puntuación. La clasificación incluye cuatro categorías. Se descarta la primera ejecución y se toma la mediana de las cinco restantes.
+
+| Cálculo | 1.000 QSOs | 10.000 QSOs | Consultas SQL por ejecución |
+| --- | ---: | ---: | ---: |
+| Estadísticas del libro | 15,29 ms | 126,34 ms | 1 |
+| Clasificación general | 6,24 ms | 47,82 ms | 1 |
+| Evaluación de una categoría para un corresponsal | 3,71 ms | 4,02 ms | 1 |
+
+Medidas locales con PostgreSQL 17 y un único proceso. Se excluyen el navegador, la red externa, la generación de documentos y la carga concurrente. Las estadísticas y la clasificación recorren el libro. Conviene repetir la medición con datos representativos antes de introducir caché. Los tiempos no representan límites de producción.
+
+La prueba OIDC muestra un aviso de obsolescencia de `authlib.jose` con la versión fijada de Authlib. Revisa las excepciones de validación de tokens antes de migrar a Authlib 2.
