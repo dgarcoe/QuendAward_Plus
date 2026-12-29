@@ -17,11 +17,15 @@ class LanguageTests(TestCase):
 
     def test_guest_login_and_web_preference(self):
         self.client.post(reverse('choose-language'), {'language': 'en', 'next': reverse('login')})
-        self.assertContains(self.client.get(reverse('login')), 'Operator login')
+        login = self.client.get(reverse('login'))
+        self.assertContains(login, 'Operator login')
+        self.assertNotContains(login, 'language-picker')
+        self.assertNotContains(login, 'name="language"')
         self.client.post(reverse('login'), {'username': self.user.username, 'password': 'pw'})
         self.user.refresh_from_db()
         self.assertEqual(self.user.language, 'en')
         page = self.client.get(reverse('award', args=[self.award.pk]))
+        self.assertContains(page, 'language-picker')
         self.assertContains(page, 'Select an available slot')
         self.assertContains(page, 'Your existing reservation')
         self.assertEqual(command(42, '/lang gl'), 'Idioma actualizado.')

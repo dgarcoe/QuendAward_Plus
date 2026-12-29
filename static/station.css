@@ -61,6 +61,11 @@ body.workspace,body.signin{--rail:214px;--edge:#30363b;--panel:#181c20;--cyan:#8
 .signin .app-shell{max-width:450px;margin:8vh auto}
 .signin .brand{align-items:center;gap:12px;margin:32px 0}
 .signin .brand h1{font-size:21px;line-height:1.25}
+@media (min-width:768px){
+  .signin .app-header{display:grid;justify-content:center;grid-template-columns:min(960px,calc(100vw - 96px))}
+  .signin .brand{justify-content:center}
+  .signin .brand h1{font-size:clamp(21px,2.1vw,26px);text-wrap:balance}
+}
 .signin .login-form{background:var(--panel);padding:22px}
 .signin .login-form button.primary{width:100%;background:#286785;border-color:#4889ab}
 @media(max-width:1050px){

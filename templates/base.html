@@ -7,13 +7,11 @@
 {% block page_assets %}{% endblock %}
 <script src="{% static 'app.js' %}" defer></script>
 {% if user.is_authenticated %}<script src="{% static 'live-updates.js' %}?v=2" defer></script>{% endif %}
-<script src="{% static 'chat.js' %}?v=3" defer></script><link rel="stylesheet" href="{% static 'station.css' %}?v=4">
+<script src="{% static 'chat.js' %}?v=3" defer></script><link rel="stylesheet" href="{% static 'station.css' %}?v=5">
 {% if user.is_authenticated %}<link rel="stylesheet" href="{% static 'preferences.css' %}?v=4"><script defer src="{% static 'station.js' %}?v=4"></script>{% endif %}</head>
 <body {% if user.is_authenticated %}data-theme="{{ user.preferences.theme|default:'dark' }}" data-size="{{ user.preferences.size|default:'normal' }}" data-operator="{{ user.pk }}" data-collapsed="{{ user.preferences.collapsed|yesno:'1,0' }}" data-sound="{{ user.preferences.sound|yesno:'1,0' }}" {% if user.preferences.dense %}data-dense{% endif %} {% if user.preferences.accessible %}data-accessible{% endif %}{% endif %} class="{% if user.is_authenticated %}workspace{% else %}signin{% endif %}">
 {% if user.is_authenticated %}{% include 'coordination/station.html' with award=award|default:navigation_award %}{% endif %}
 <main data-section="{{ tab }}" class="app-shell {% if not user.is_authenticated %}login-shell{% endif %}">
-{% if not user.is_authenticated %}<header class="app-header"><form class="language-picker" method="post" action="{% url 'choose-language' %}">{% csrf_token %}
-<input type="hidden" name="next" value="{{ request.get_full_path }}">
-{% get_available_languages as languages %}<label>{% translate "Idioma" %} <select name="language">{% for code, name in languages %}<option value="{{ code }}" {% if code == current_language %}selected{% endif %}>{{ name }}</option>{% endfor %}</select></label>
-<noscript><button class="secondary">{% translate "Aplicar" %}</button></noscript></form><a class="brand" href="{% url 'dashboard' %}"><img class="qa-mark" src="{% static 'quendaward.svg' %}" width="52" height="52" alt=""><h1>{% translate "QuendAward: Coordinación de Operadores para Indicativos Especiales" %}</h1></a></header>{% endif %}
+{% if not user.is_authenticated %}<header class="app-header">
+  <a class="brand" href="{% url 'dashboard' %}"><img class="qa-mark" src="{% static 'quendaward.svg' %}" width="52" height="52" alt=""><h1>{% translate "QuendAward: Coordinación de Operadores para Indicativos Especiales" %}</h1></a></header>{% endif %}
 {% for message in messages %}<div class="notice {{ message.tags }}" role="status">{{ message }}</div>{% endfor %}{% block content %}{% endblock %}</main><dialog id="action-confirm" aria-labelledby="confirm-title"><h2 id="confirm-title">{% translate "Confirmar operación" %}</h2><p id="confirm-text"></p><form method="dialog" class="dialog-actions"><button value="cancel" class="secondary" autofocus>{% translate "Cancelar" %}</button><button value="confirm">{% translate "Confirmar" %}</button></form></dialog><footer>QuendAward Plus</footer></body></html>
