@@ -23,7 +23,7 @@
 <form class="language-picker" method="post" action="{% url 'choose-language' %}">{% csrf_token %}
 <input type="hidden" name="next" value="{{ request.get_full_path }}">
 {% get_available_languages as languages %}<label>{% translate "Idioma" %} <select name="language">{% for code, name in languages %}<option value="{{ code }}" {% if code == current_language %}selected{% endif %}>{{ name }}</option>{% endfor %}</select></label>
-<noscript><button class="secondary">{% translate "Aplicar" %}</button></noscript></form><form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="secondary">{% translate "Cerrar sesión" %}</button></form>
+<noscript><button class="secondary">{% translate "Aplicar" %}</button></noscript></form>
 </div>
 </aside>
 <header class="station">
@@ -33,6 +33,16 @@
 {% elif award %}<a href="{% url 'award' award.pk %}">{{ award.name }}</a>{% endif %}
 <time id="utc-clock">--:--:-- UTC</time>
 <a class="secondary notification-link" href="{% url 'announcements' %}" data-notifications-url="{% url 'notifications' %}" aria-label="{% translate 'Anuncios' %} · {{ unread_announcements }}" ><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 17h14l-2-4V9a5 5 0 0 0-10 0v4zM10 20h4"/></svg> <span data-unread-count>{{ unread_announcements }}</span></a>
-<a class="profile-link" href="{% url 'settings' %}">{{ user.username }}</a>
+<details class="account-menu">
+  <summary aria-label="{{ user.username }}">
+    <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>
+    <span>{{ user.username }}</span>
+  </summary>
+  <div>
+    <strong>{{ user.username }}</strong>
+    <a href="{% url 'settings' %}">{% translate "Configuración" %}</a>
+    <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="secondary">{% translate "Cerrar sesión" %}</button></form>
+  </div>
+</details>
 </header>
 <nav class="mobile-dock"><button class="rail-toggle" aria-expanded="false" aria-controls="rail"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M3 12h18M3 18h18"/></svg><span>{% translate "Más" %}</span></button></nav>

@@ -55,7 +55,17 @@
   });
   shade.onclick = () => display(false);
   rail.querySelector('[data-close-rail]').onclick = () => display(false);
+  const account = document.querySelector('.account-menu');
+  function closeOutside(event) {
+    if (account?.open && !account.contains(event.target)) account.open = false;
+  }
+  document.addEventListener('click', closeOutside);
+  document.addEventListener('focusin', closeOutside);
   document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && account?.open) {
+      account.open = false;
+      account.querySelector('summary').focus();
+    }
     if (e.key === 'Escape' && !shade.hidden) display(false);
   });
   narrow.addEventListener('change', initial);

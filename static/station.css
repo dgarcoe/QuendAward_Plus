@@ -81,7 +81,7 @@ body.workspace,body.signin{--rail:214px;--edge:#30363b;--panel:#181c20;--cyan:#8
 .mobile-dock :is(a,button){position:relative;flex:1;display:flex;flex-direction:column;align-items:center;font-size:10px;gap:3px;padding:9px 0}
 .mobile-dock a span+span{position:absolute;top:3px;right:6px;color:#ff979f}
 .station{height:52px;padding:0 8px;gap:5px;font-size:12px}
-.station .profile-link,#live-matrix td button span{display:none}
+#live-matrix td button span{display:none}
 .station select{font-size:12px;padding:6px}
 .workspace .app-shell{padding:0 8px;margin:10px auto 20px}
 .activity-heading h1{font-size:19px}
@@ -237,3 +237,22 @@ div.operator-choices{max-height:320px;overflow:auto;margin-top:8px}
 .operator-choices label:has(:checked){background:#183c4d}
 .operator-choices label:hover{background:#263b45}
 .workspace .operator-choices input[type=checkbox]{flex-shrink:0;margin:0}
+
+.station .account-menu{position:relative;margin:0;flex:none}
+.account-menu summary{align-items:center;gap:8px;padding:9px 5px;border-radius:4px}
+.account-menu summary::-webkit-details-marker{display:none}
+.account-menu summary::after{content:"";width:6px;height:6px;margin:-3px 2px 0 0;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:rotate(45deg)}
+.account-menu[open] summary::after{transform:rotate(225deg);margin-top:3px}
+.account-menu summary span{max-width:20vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.account-menu summary svg,.account-menu strong{display:none}
+.account-menu>div{position:absolute;z-index:50;right:0;top:calc(100% + 6px);width:190px;padding:5px;border:1px solid var(--edge);background:var(--panel);border-radius:6px;box-shadow:0 6px 20px #0003;font:14px/1.5 Arial,sans-serif}
+.account-menu form{margin:4px 0 0;border-top:1px solid var(--edge);padding-top:4px}
+.station .account-menu :is(a,button){display:block;width:100%;text-align:left;color:inherit;background:transparent;border:0;padding:10px 12px;font:inherit;border-radius:4px}
+.station .account-menu :is(a,button,summary):hover,.account-menu[open] summary{background:var(--edge)}
+@media(max-width:600px){
+  .account-menu summary span{display:none}
+  .account-menu summary svg,.account-menu strong{display:block}
+  .account-menu strong{padding:8px 12px;overflow-wrap:anywhere}
+  .station .award-selector,.station .selector-row,.station select{min-width:0}
+  .station select{max-width:min(100%,29vw)}
+}

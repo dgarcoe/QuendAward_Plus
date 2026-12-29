@@ -12,6 +12,18 @@ class StationTests(TestCase):
         self.other = Award.objects.create(name='EG1B')
         self.client.force_login(self.user)
 
+    def test_account_menu_logout(self):
+        page = self.client.get(reverse('award', args=[self.award.pk]))
+        action = f'action="{reverse("logout")}"'
+        self.assertContains(page, action, count=1)
+        menu = page.content.decode().split('<details class="account-menu">')[1].split('</details>')[0]
+        self.assertIn(self.user.username, menu)
+        self.assertIn(f'href="{reverse("settings")}"', menu)
+        self.assertIn(f'method="post" {action}', menu)
+        self.assertIn('csrfmiddlewaretoken', menu)
+        self.client.post(reverse('logout'))
+        self.assertNotIn('_auth_user_id', self.client.session)
+
     def test_brand_across_themes_and_login(self):
         from django.templatetags.static import static
         from django.contrib.staticfiles import finders
