@@ -9,7 +9,7 @@ QuendAward Plus es una aplicación Django con vistas HTML, JavaScript sin compil
 | Enrutamiento | `config/urls.py` | `coordination/urls.py` mantiene los nombres públicos. Las rutas UUID de QSL preceden a las de indicativo. |
 | Inicio de sesión y cuenta | `web/accounts.py` | `directory.py`, `oidc.py`, `scim.py`, `passwords.py` |
 | Visibilidad y edición | `web/awards.py` | `award_access.py` decide permisos. `activity_policy.py` calcula fechas y combinaciones permitidas. |
-| Actividad y reservas | `web/activity.py`, `web/panel.py`, `web/reservations.py` | `services.py` serializa los cambios. Telegram usa los mismos servicios. |
+| Actividad y reservas | `web/activity.py`, `web/panel.py`, `web/reservations.py` | `services.py` mantiene la interfaz compartida con Telegram. El módulo `reservations/` contiene las reglas y el adaptador de Django. |
 | Libro y exportación | `web/logbook.py` | `qso_filters.py`, `qso_statistics.py`, `adif.py` |
 | Importación | `qso_upload.py` | `qso_import.py` y `management/commands/qso_worker.py` |
 | Diplomas | `diplomas.py` | `diploma_settings.py`, `diploma_validation.py`, `diploma_rules.py`, `diploma_scoring.py` |
@@ -17,6 +17,27 @@ QuendAward Plus es una aplicación Django con vistas HTML, JavaScript sin compil
 | Chat y avisos | `chat.py`, `announcements.py` | Django guarda los mensajes. MQTT notifica cambios a los clientes conectados. |
 
 Las rutas de módulos de la tabla son relativas a `coordination/`, salvo `config/urls.py`. El archivo `views.py` conserva importaciones anteriores. Añade las vistas nuevas al módulo de su función y enlázalas desde `coordination/urls.py`.
+
+## Reservas
+
+La web y Telegram llaman a `services.reserve` y `services.release`. Cada canal gestiona
+sus formularios o confirmaciones. El servicio vuelve a comprobar los permisos y el
+estado de la reserva dentro de una transacción.
+
+- `reservations/domain.py` define la casilla, comprueba el estado operativo y el plan
+  de bandas, y decide quién puede liberar. El calendario y el cálculo del plan siguen
+  en `activity_policy.py`.
+- `reservations/application.py` comprueba la disponibilidad antes de pedir el cambio.
+  El puerto `Reservations` limita la operación al operador y al indicativo ya autorizados.
+- `reservations/django_adapter.py` bloquea operador e indicativo en ese orden, traduce
+  errores y realiza el cambio atómico. El cierre y la apertura comparten instante.
+  El historial, el mensaje de chat y la cola de Telegram se revierten si falla la escritura.
+  La notificación MQTT se programa al confirmar la transacción.
+
+Para probar las reglas sin instalar Django, ejecuta
+`python -S -m unittest coordination.test_reservation_core` desde la raíz.
+Para verificar la reversión de los cambios y los bloqueos simultáneos, usa PostgreSQL
+y ejecuta `python manage.py test coordination.test_reservation_adapter coordination.tests.ConcurrentReservationTests`.
 
 ## Reglas que deben mantenerse
 

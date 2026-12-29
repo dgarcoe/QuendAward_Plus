@@ -5,6 +5,7 @@ from django.db.models import Q
 from django.utils import timezone
 
 from .models import Award, Operator
+from .reservations.domain import may_release
 
 
 def active_user(user):
@@ -16,7 +17,11 @@ def is_admin(user):
 
 
 def can_release(user, reservation):
-    return active_user(user) and (user.pk == reservation.operator_id or is_admin(user))
+    return may_release(
+        active=active_user(user),
+        owner=user.pk == reservation.operator_id,
+        administrator=is_admin(user),
+    )
 
 
 def can_manage(user, award):

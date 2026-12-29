@@ -1,86 +1,22 @@
-from django.core.exceptions import PermissionDenied, ValidationError
-from django.db import IntegrityError, transaction
-from django.utils import timezone
-from .models import Award, Operator, Reservation
+"""Compatibility imports for existing callers and logbook permissions."""
+
+from django.core.exceptions import PermissionDenied
+
 from .award_access import (
-    can_access as can_access, can_manage, can_release, is_admin as is_admin, require_access,
+    can_access as can_access,
+    can_manage as can_manage,
+    can_release as can_release,
+    is_admin as is_admin,
+    require_access as require_access,
 )
-
-
-def activity_message(row, actor, verb):
-    from .chat import notify_room
-    from .models import ChatMessage
-    text = f'{actor.username} ha {verb} {row.band} en {row.mode}'
-    if actor.pk != row.operator_id:
-        text += f' (reserva de {row.operator.username})'
-    from .telegram import queue_activity
-    message = ChatMessage.objects.create(award_id=row.award_id, operator=actor, system=True, content=text + '.',
-        activity={'name': actor.username, 'reserved': verb == 'reservado', 'band': row.band,
-                  'mode': row.mode, 'owner': row.operator.username if actor.pk != row.operator_id else ''})
-    queue_activity(message)
-    notify_room(row.award_id)
-
-
-@transaction.atomic
-def close_active(rows, actor, ended_at=None):
-    for row in rows.filter(ended_at__isnull=True).order_by('award_id', 'pk'):
-        award = Award.objects.select_for_update().get(pk=row.award_id)
-        if award.finished:
-            close_expired(award)
-            continue
-        if Reservation.objects.filter(pk=row.pk, ended_at__isnull=True).update(
-                ended_at=ended_at or timezone.now(), released_by=actor):
-            activity_message(row, actor, 'liberado')
-
-
-@transaction.atomic
-def reserve(user, award_id, band, mode):
-    # Lock in the same order as release: operator then award.
-    user = Operator.objects.select_for_update().get(pk=user.pk)
-    award = Award.objects.select_for_update().get(pk=award_id)
-    require_access(user, award)
-    if not award.operating:
-        raise ValidationError("El diploma está inactivo.")
-    if not award.allows(band, mode):
-        raise ValidationError("Combinación de banda y modo no habilitada.")
-    # Match the original: check the destination before releasing the old slot.
-    if Reservation.objects.filter(award=award, band=band, mode=mode, ended_at__isnull=True).exists():
-        raise ValidationError("Esta banda y modo ya están ocupados.")
-    try:
-        with transaction.atomic():
-            now = timezone.now()
-            close_active(Reservation.objects.filter(award=award, operator=user), user, ended_at=now)
-            row = Reservation.objects.create(award=award, operator=user, band=band, mode=mode, started_at=now)
-            activity_message(row, user, "reservado")
-            return row
-    except IntegrityError:
-        raise ValidationError("Esta banda y modo ya están ocupados.") from None
-
-
-@transaction.atomic
-def release(user, reservation_id):
-    user = Operator.objects.select_for_update().get(pk=user.pk)
-    row = Reservation.objects.get(pk=reservation_id)
-    Award.objects.select_for_update().get(pk=row.award_id)
-    if not can_release(user, row):
-        raise PermissionDenied("No puedes liberar esta reserva.")
-    # Conditional update is idempotent and keeps the original audit information.
-    close_active(Reservation.objects.filter(pk=row.pk), user)
-
-
-@transaction.atomic
-def release_own(user):
-    user = Operator.objects.select_for_update().get(pk=user.pk)
-    close_active(Reservation.objects.filter(operator=user), user)
-
-
-def close_expired(award):
-    """Close at midnight in the activity time zone even if the worker woke up later."""
-    from django.db.models.functions import Greatest
-    if award.finished:
-        cutoff = award.closing_time
-        Reservation.objects.filter(award=award, ended_at__isnull=True).update(
-            ended_at=Greatest('started_at', cutoff))
+from .reservations.django_adapter import (
+    activity_message as activity_message,
+    close_active as close_active,
+    close_expired as close_expired,
+    release as release,
+    release_own as release_own,
+    reserve as reserve,
+)
 
 
 def can_change_log(user, award):
