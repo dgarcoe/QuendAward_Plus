@@ -10,7 +10,7 @@ QuendAward Plus es una aplicación Django con vistas HTML, JavaScript sin compil
 | Inicio de sesión y cuenta | `web/accounts.py` | `directory.py`, `oidc.py`, `scim.py`, `passwords.py` |
 | Visibilidad y edición | `web/awards.py` | `award_access.py` decide permisos. `activity_policy.py` calcula fechas y combinaciones permitidas. |
 | Actividad y reservas | `web/activity.py`, `web/panel.py`, `web/reservations.py` | `services.py` mantiene la interfaz compartida con Telegram. El módulo `reservations/` contiene las reglas y el adaptador de Django. |
-| Libro y exportación | `web/logbook.py` | `qso_filters.py`, `qso_statistics.py`, `adif.py` |
+| Libro y exportación | `web/logbook.py` | `logbook/`, `qso_filters.py`, `qso_statistics.py`, `adif.py` |
 | Importación | `qso_upload.py` | `qso_import.py` y `management/commands/qso_worker.py` |
 | Diplomas | `diplomas.py` | `diploma_settings.py`, `diploma_validation.py`, `diploma_rules.py`, `diploma_scoring.py` |
 | Documentos públicos | `public_lookup.py`, `qsl.py`, `diplomas.py` | `qsl_layout.py` y `diploma_layout.py` definen capas. Los módulos `*_render.py` generan los archivos. |
@@ -38,6 +38,16 @@ Para probar las reglas sin instalar Django, ejecuta
 `python -S -m unittest coordination.test_reservation_core` desde la raíz.
 Para verificar la reversión de los cambios y los bloqueos simultáneos, usa PostgreSQL
 y ejecuta `python manage.py test coordination.test_reservation_adapter coordination.tests.ConcurrentReservationTests`.
+
+## Repeticiones en el libro de QSOs
+
+La restricción `unique_qso_import` evita insertar dos veces el mismo contacto del mismo operador en un indicativo especial. Compara corresponsal, fecha, hora, banda y modo. Cambiar la regla de puntuación conserva los registros importados.
+
+`logbook/domain.py` define qué contactos se consideran repetidos en toda la actividad. Cuando se puntúa por modo y está habilitada la agrupación, se utiliza la familia definida en `scoring_modes.py`. Por ejemplo, USB y LSB cuentan como SSB y conservan su modo original en el ADIF.
+
+`QSO.activity_duplicates(award)` delega en `logbook/django_adapter.py`. La consulta ordena por fecha, hora e identificador. Para filtrar por operador, fecha o página, usa los identificadores de repetidos como subconsulta sobre el libro completo del indicativo. Si filtras antes, podrías dar por válido un contacto porque el primero quedó fuera de la vista.
+
+Ejecuta `python -S -m unittest coordination.test_logbook_core` para comprobar las reglas sin Django y `python manage.py test coordination.test_duplicates` para verificar el cálculo SQL y los filtros.
 
 ## Reglas que deben mantenerse
 

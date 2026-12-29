@@ -212,27 +212,9 @@ class QSO(models.Model):
     @classmethod
     def activity_duplicates(cls, award):
         """Rank the full award before applying operator visibility or search filters."""
-        from django.db.models import Window
-        from django.db.models.functions import RowNumber
+        from .logbook.django_adapter import activity_duplicates
 
-        keys = {
-            'band_mode': ['band', 'mode'],
-            'daily_band_mode': ['qso_date', 'band', 'mode'],
-            'daily_band': ['qso_date', 'band'],
-            'daily': ['qso_date'],
-            'once': [],
-        }
-        if award.duplicate_rule == 'none':
-            return cls.objects.none()
-        partition = ['call', *keys[award.duplicate_rule]]
-        if award.group_scoring_modes and award.diploma_rates and 'mode' in partition:
-            from .scoring_modes import scoring_mode_expression
-
-            partition[partition.index('mode')] = scoring_mode_expression()
-        return cls.objects.filter(award=award).order_by().annotate(
-            position=Window(RowNumber(), partition_by=partition,
-                            order_by=['qso_date', 'time_on', 'pk'])
-        ).filter(position__gt=1)
+        return activity_duplicates(cls.objects, award)
 
     award = models.ForeignKey(Award, on_delete=models.PROTECT, related_name='qsos')
     operator = models.ForeignKey(Operator, on_delete=models.PROTECT, related_name='qsos')

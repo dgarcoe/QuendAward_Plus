@@ -28,6 +28,18 @@ class ActivityDuplicates(TestCase):
             batch_id=uuid4(),
         )
 
+    def test_sql_families_match_scoring(self):
+        from .logbook.django_adapter import scoring_mode_expression
+        from .scoring_modes import scoring_mode
+
+        for hour, mode in enumerate(
+            ['USB', 'LSB', 'CWR', 'PSK31', 'BPSK63', 'QPSK125', 'FT4', 'FT8']
+        ):
+            self.add(self.a, hour, mode=mode)
+        rows = QSO.objects.annotate(family=scoring_mode_expression())
+        for row in rows:
+            self.assertEqual(row.family, scoring_mode(row.mode))
+
     def test_rules(self):
         self.add(self.b, 12)
         self.add(self.a, 10)
