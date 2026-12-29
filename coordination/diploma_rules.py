@@ -1,11 +1,11 @@
 """Category rules applied after the award-wide duplicate policy."""
 from collections import Counter
-from itertools import groupby
 
 from django import forms
 from django.utils.translation import gettext_lazy as _
 
-from .diploma_scoring import rate, score, shared, system, target_field
+from . import diploma_scoring as scoring
+from .diploma_scoring import counts as counts, shared
 from .dxcc import UNKNOWN, resolve
 from .models import BANDS, MODES, QSO
 
@@ -117,11 +117,6 @@ def contacts(award, call=None):
     return rows.order_by('call').values_list('call', 'qso_date', 'band', 'mode')
 
 
-def counts(rows):
-    return dict(minimum=len(rows), bands=len({r[2] for r in rows}), modes=len({r[3] for r in rows}),
-                pairs=len({r[2:] for r in rows}), days=len({r[1] for r in rows}))
-
-
 def matrix(rows):
     pairs = Counter(r[2:] for r in rows)
     bands = list(dict.fromkeys(BANDS + sorted({b for b, m in pairs})))
@@ -137,60 +132,46 @@ def applies(area, call):
     return entity != UNKNOWN and area == ('es' if entity in SPAIN else 'eu' if entity in EUROPE else 'dx')
 
 
+def _criteria(category):
+    return scoring.Criteria(
+        name=category.name,
+        minimum=category.minimum,
+        bands=category.bands,
+        modes=category.modes,
+        pairs=category.pairs,
+        days=category.days,
+        points=category.points,
+        per_qso=category.per_qso,
+        per_day=category.per_day,
+        per_pair=category.per_pair,
+        ranking=category.ranking,
+        rules=dict(category.rules),
+        required=tuple(required(category.rules, BANDS + MODES)),
+    )
+
+
+def _localized(result):
+    result['missing'] = [(LABELS[key], amount) for key, amount in result['missing']]
+    return result
+
+
 def evaluate(category, call, rows):
-    rules = category.rules
-    applicable = applies(rules.get('area'), call)
-    selected = [r for r in rows if applicable and
-                rules.get('valid_from', '') <= r[1].isoformat() <= rules.get('valid_to', '9999-12-31')]
-    totals = counts(selected)
-    points = score(category, selected, totals)
-    missing = []
-    ratios = [int(applicable)]
-    for key, value in dict(totals, points=points).items():
-        target = getattr(category, key)
-        if value < target:
-            missing.append((LABELS[key], target - value))
-            ratios.append(value / target)
-    needed = required(rules, BANDS + MODES)
-    worked = {s for r in selected for s in r[2:]}
-    pending = [s for s in needed if s not in worked]
-    if needed:
-        ratios.append((len(needed) - len(pending)) / len(needed))
-    return dict(call=call, points=points, applicable=applicable, pending=pending, missing=missing,
-                percent=int(100 * min(ratios)), earned=applicable and not missing and not pending, **totals)
+    rates = category.award.diploma_rates if category.rules.get('system') == 'shared' else {}
+    return _localized(scoring.evaluate(_criteria(category), call, rows, rates=rates, applies=applies))
 
 
 def leaderboard(category):
-    rows = contacts(category.award).iterator()
-    board = []
-    for call, group in groupby(rows, key=lambda row: row[0]):
-        result = evaluate(category, call, group)
-        if result['minimum']:
-            board.append(result)
-    return rank_board(board)
+    award = category.award
+    board = scoring.leaderboard(
+        _criteria(category), contacts(award).iterator(), rates=award.diploma_rates, applies=applies
+    )
+    return [_localized(result) for result in board]
 
 
 def award_leaderboard(award, categories):
-    # Shared thresholds are comparable. Legacy requirements are evaluated independently.
-    field = target_field(system(award))
-    levels = sorted((c for c in categories if shared(c)), key=lambda c: (-getattr(c, field), c.name))
-    legacy = [c for c in categories if not shared(c)]
-    board = []
-    for call, group in groupby(contacts(award).iterator(), key=lambda row: row[0]):
-        rows = list(group)
-        points = sum(rate(award.diploma_rates, r[3]) for r in rows) if award.diploma_rates else len(rows)
-        highest = next((getattr(c, field) for c in levels if points >= getattr(c, field)), None)
-        earned = [c.name for c in levels if getattr(c, field) == highest]
-        earned.extend(c.name for c in legacy if evaluate(c, call, rows)['earned'])
-        board.append(dict(call=call, minimum=len(rows), points=points, earned=earned))
-    return rank_board(board)
-
-
-def rank_board(board):
-    board.sort(key=lambda row: (-row['points'], row['call']))
-    previous = None
-    for i, row in enumerate(board, 1):
-        if previous != row['points']:
-            position, previous = i, row['points']
-        row['position'] = position
-    return board
+    return scoring.award_leaderboard(
+        [_criteria(category) for category in categories],
+        contacts(award).iterator(),
+        rates=award.diploma_rates,
+        applies=applies,
+    )

@@ -49,6 +49,14 @@ La restricción `unique_qso_import` evita insertar dos veces el mismo contacto d
 
 Ejecuta `python -S -m unittest coordination.test_logbook_core` para comprobar las reglas sin Django y `python manage.py test coordination.test_duplicates` para verificar el cálculo SQL y los filtros.
 
+## Puntuación y concesión de diplomas
+
+`diploma_rules.py` consulta los QSOs válidos, convierte cada categoría en un objeto `Criteria` y traduce los requisitos pendientes para la interfaz. Proporciona al motor la función que comprueba la zona DXCC del corresponsal.
+
+`diploma_scoring.py` calcula los puntos, el progreso, el derecho a diploma y las clasificaciones sin consultar Django. La clasificación general muestra el nivel compartido más alto alcanzado y evalúa por separado las categorías con reglas propias. Para calcularla, entrega los contactos ordenados por indicativo. El motor procesa un corresponsal cada vez.
+
+La emisión y la descarga en `diplomas.py` siguen usando la misma evaluación que la consulta pública. Los cambios en las reglas se pueden probar con `python -S -m unittest coordination.test_diploma_core`.
+
 ## Reglas que deben mantenerse
 
 - **Reservas.** Bloquea primero el operador y después el indicativo. Comprueba el destino antes de liberar la casilla anterior. Un gestor de indicativo necesita además permisos de administrador global para liberar una reserva ajena.
