@@ -1,7 +1,7 @@
 {% extends "base.html" %}{% load i18n static %}
 {% block content %}
 <link rel="stylesheet" href="{% static 'qsl.css' %}?v=4">
-<script defer src="{% static 'qsl.js' %}?v=5"></script>
+<script defer src="{% static 'qsl.js' %}?v=6"></script>
 {% include 'coordination/award_nav.html' with area='qsl' %}
 <script defer src="{% static 'qsl-sections.js' %}"></script>
 <header class="manage-head qsl-heading">
@@ -66,8 +66,8 @@
 <details data-panel="{{ key }}" {% if forloop.first or layout.errors %}open{% endif %}><summary>{{ title }}</summary>
 <div class="qa-fields">{% for field in fields %}<label {% if field.name == 'note_text' or 'opacity' in field.name %}class="wide"{% endif %}>{{ field.label }} {{ field }}{{ field.errors }}</label>{% endfor %}</div></details>
 {% endfor %}
-<p><label>{{ form.include_duplicates }} {{ form.include_duplicates.label }}</label></p>
 </div></div>
+<p><label>{{ form.include_duplicates }} {{ form.include_duplicates.label }}</label></p>
 </section>
 <section id="qsl-public" class="qa-editor">
 <div class="outlined qa-controls">

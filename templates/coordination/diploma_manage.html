@@ -2,7 +2,7 @@
 {% block content %}
 {% if form %}
 <link rel="stylesheet" href="{% static 'qsl.css' %}?v=3">
-<script defer src="{% static 'qsl.js' %}?v=5"></script>
+<script defer src="{% static 'qsl.js' %}?v=6"></script>
 {% endif %}
 <link rel="stylesheet" href="{% static 'diploma.css' %}?v=2">
 {% include 'coordination/award_nav.html' with area='diplomas' %}
@@ -63,7 +63,7 @@
 {% if use_shared %}
 <input type="hidden" name="shared_method" value="{{ method }}">
 <p><label for="id_target">{% if method == 'points' %}{% translate "Puntos mínimos" %}{% else %}{% translate "QSOs válidos" %}{% endif %}</label>
-<input id="id_target" type="number" min="1" max="2147483647" required name="target" value="{{ target|unlocalize }}">{{ target_errors }}</p>
+<input id="id_target" type="number" min="1" max="2147483647" required name="target" value="{{ target|unlocalize }}">{{ target_errors|default:"" }}</p>
 <p class="muted">{{ award.get_duplicate_rule_display }} (UTC){% if award.diploma_rates %}{% for mode, value in award.diploma_rates.items %} · {{ mode }} × {{ value }}{% endfor %}{% endif %}</p>
 {% else %}
 <p class="notice info">{% translate "Esta categoría conserva sus reglas anteriores y no usa la tabla de puntos común." %}</p>
@@ -107,9 +107,6 @@
 </section>
 {% endif %}
 <h3>{% translate "Diseño del diploma" %}</h3>
-<p>{{ form.image.label_tag }} {{ form.image }}{{ form.image.errors }}</p>
-<p class="muted">JPG, PNG, GIF · 2100 × 1485 px · 5 MB</p>
-<p><label>{{ form.reset }} {{ form.reset.label }}</label></p>
 {{ layout.non_field_errors }}
 {% include "coordination/design_layers.html" %}
 <div class="qa-editor">
@@ -124,6 +121,10 @@
 <p id="qa-error" role="alert" hidden>{% translate "No se pudo actualizar la vista previa." %}</p>
 </div>
 <div class="outlined qa-controls">
+<p>{{ form.image.label_tag }} {{ form.image }}{{ form.image.errors }}</p>
+<p class="muted">JPG, PNG, GIF · 2100 × 1485 px · 5 MB</p>
+<p><label>{{ form.reset }} {{ form.reset.label }}</label></p>
+
 <label>{{ layout.heading_text.label }} {{ layout.heading_text }}</label>{{ layout.heading_text.errors }}
 <p><label>{{ layout.panel }} {{ layout.panel.label }}</label></p>
 <p><label>{{ layout.divider }} {{ layout.divider.label }}</label></p>

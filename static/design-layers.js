@@ -26,13 +26,79 @@
     const sheet = {items:initial.filter(it=>it.face===face)};
     sheets.push(sheet);
     const tools = template.content.firstElementChild.cloneNode(true);
-    const find = sel => tools.querySelector(sel);
+    const editor = stage.closest('.qa-editor');
+    const find = sel => tools.querySelector(sel) || editor.querySelector(sel);
     const list = find('[data-list]'), error = find('[data-error]');
     const controls = [...tools.querySelectorAll('[data-key]')];
     const viewport = document.createElement('div');
     viewport.className = 'ot-viewport';
+    editor.classList.add('ot-editor');
+    const original = editor.querySelector('.qa-controls');
+    const sections = [...original.querySelectorAll('[data-panel]')];
+    find('[data-key=x]').max=width;
+    find('[data-key=y]').max=height;
+    const expand = find('[data-expand]');
+    if(document.fullscreenEnabled && editor.requestFullscreen){
+      expand.hidden=false;
+      expand.onclick=async()=>{
+        if(document.fullscreenElement===editor) await document.exitFullscreen();
+        else await editor.requestFullscreen().catch(()=>{expand.hidden=true;});
+      };
+      editor.addEventListener('fullscreenchange',()=>{
+        const full=document.fullscreenElement===editor;
+        expand.firstElementChild.hidden=full;
+        expand.lastElementChild.hidden=!full;
+        expand.setAttribute('aria-pressed',String(full));
+      });
+    }
+    const background = find('[data-background]');
+    const blocks = [...stage.querySelectorAll('.qa-layer')];
+    const baseButtons = new Map();
+    const toolbar = find('.ot-toolbar');
+    const dock = find('.ot-dock');
     stage.before(tools, viewport);
     viewport.append(stage);
+    original.before(dock);
+    const settings = document.createElement('div');
+    settings.className = 'ot-settings';
+    settings.append(...original.childNodes);
+    original.append(settings);
+    dock.append(original);
+    const buttonFor = section => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'secondary';
+      button.textContent = section.querySelector('summary').textContent.trim();
+      button.onclick = () => selectBase(section);
+      baseButtons.set(section, button);
+      return button;
+    };
+    for(const section of sections){
+      background.before(buttonFor(section));
+      original.append(section);
+    }
+    let base = sections.find(s=>s.querySelector('.errorlist')) || null;
+    function selectBase(section){
+      if(loading) return;
+      base = section;
+      select(-1);
+    }
+    background.onclick = () => selectBase(null);
+    original.addEventListener('invalid', event => selectBase(event.target.closest('[data-panel]')), true);
+    function showBase(active){
+      original.hidden = !active;
+      settings.hidden = !active || !!base;
+      background.setAttribute('aria-pressed',String(active && !base));
+      for(const section of sections){
+        const current = active && section===base;
+        section.hidden = !current;
+        section.open = current;
+        baseButtons.get(section).setAttribute('aria-pressed',String(current));
+      }
+      for(const block of blocks){
+        block.classList.toggle('ot-selected', active && base?.dataset.panel===block.dataset.key);
+      }
+    }
     const el = document.createElement('canvas');
     stage.append(el);
     const canvas = new fabric.Canvas(el,{width,height,enableRetinaScaling:false,
@@ -43,14 +109,19 @@
     new ResizeObserver(resize).observe(stage);
     resize();
     const zoom = find('[data-zoom]');
-    function magnify(){ stage.style.width = (tools.open?+zoom.value:1)*100+'%'; resize(); }
-    zoom.onchange=magnify;
-    tools.ontoggle=()=>{
-      stage.classList.toggle('ot-editing',tools.open);
-      if(!tools.open) canvas.discardActiveObject().requestRenderAll();
-      else if(sheet.items.length) select(sheet.items.length-1);
-      magnify();
-    };
+    zoom.onchange=()=>{stage.style.width = +zoom.value*100+'%'; resize();};
+    // Fabric covers the original blocks. Forward a drag only when no overlay was hit.
+    stage.addEventListener('pointerdown', e=>{
+      if(loading || !e.isPrimary || e.button!==0 || !blocks.length) return;
+      if(canvas.findTarget(e)) return;
+      const block = document.elementsFromPoint(e.clientX,e.clientY).find(node=>blocks.includes(node));
+      if(!block) return;
+      const section = sections.find(s=>s.dataset.panel===block.dataset.key);
+      if(!section) return;
+      e.stopPropagation();
+      selectBase(section);
+      block.dispatchEvent(new CustomEvent('qa-drag',{detail:e}));
+    },true);
     let selected=-1, loading=false, delay;
     const history=[structuredClone(sheet.items)];
     let cursor=0;
@@ -63,15 +134,27 @@
     }
     function panel(){
       const item=sheet.items[selected];
-      find('[data-count]').textContent='· '+sheet.items.length;
+      find('[data-count]').textContent=sheet.items.length;
       find('[data-do=undo]').disabled=!cursor;
       find('[data-do=redo]').disabled=cursor===history.length-1;
-      list.replaceChildren(new Option('—','-1'));
+      const scroll = list.scrollTop;
+      const focused=list.contains(document.activeElement);
+      list.replaceChildren();
       sheet.items.forEach((v,i)=>{
-        const title=v.kind==='text'?v.text:find('[value="'+v.kind+'"]')?.textContent || find('[data-do=image]').textContent;
-        list.add(new Option((i+1)+' · '+title.slice(0,32)+(v.locked?' 🔒':''),String(i)));
+        const title=v.kind==='text'?v.text:find('[value="'+v.kind+'"]')?.textContent || find('[data-do=image]').textContent.slice(2);
+        const row=document.createElement('button');
+        row.type='button';
+        row.className='secondary';
+        row.textContent=(v.locked?'🔒 ':'')+(title || '—');
+        row.title=row.textContent;
+        row.dataset.kind=v.kind;
+        row.setAttribute('aria-pressed',String(selected===i));
+        row.onclick=()=>select(i);
+        list.prepend(row);
       });
-      list.value=String(selected);
+      list.scrollTop=scroll;
+      if(focused)list.querySelector('[aria-pressed=true]')?.focus({preventScroll:true});
+      showBase(!item);
       find('[data-props]').hidden=!item;
       if(!item)return;
       find('[data-words]').hidden=item.kind!=='text';
@@ -81,7 +164,7 @@
         field.disabled=item.locked;
         if(field!==document.activeElement && field.dataset.key in item)field.value=item[field.dataset.key];
       }
-      for(const btn of tools.querySelectorAll('[data-props] button'))btn.disabled=item.locked && btn.dataset.do!=='clone';
+      for(const btn of dock.querySelectorAll('[data-props] button'))btn.disabled=item.locked && btn.dataset.do!=='clone';
     }
     function select(i){
       if(loading)return;
@@ -91,7 +174,7 @@
       canvas.requestRenderAll();
       panel();
     }
-    list.onchange=()=>select(+list.value);
+
     for(const event of ['selection:created','selection:updated','selection:cleared']){
       canvas.on(event,()=>{if(!loading){selected=canvas.getObjects().indexOf(canvas.getActiveObject());panel();}});
     }
@@ -119,14 +202,15 @@
     }
     async function redraw(index=-1){
       loading=true;
-      tools.inert=true;
+      dock.inert=true;
+      toolbar.inert=true;
       error.hidden=true;
       try{
         const objects=await Promise.all(sheet.items.map(bitmap));
         canvas.clear();
         objects.forEach((obj,i)=>{apply(obj,sheet.items[i]);canvas.add(obj);});
       }catch{error.hidden=false;index=-1;}
-      finally{loading=false;tools.inert=false;select(index);}
+      finally{loading=false;dock.inert=false;toolbar.inert=false;select(index);}
     }
     async function refresh(item,obj){
       if(!obj || item.kind!=='text')return;
@@ -198,20 +282,25 @@
       field.oninput=()=>{
         if(field.type==='number' && (!field.value || !field.validity.valid))return;
         const item=sheet.items[selected],obj=canvas.item(selected);
-        if(!item || !obj)return;
+        if(!item || !obj || item.locked)return;
         item[field.dataset.key]=['number','range'].includes(field.type)?+field.value:field.value;
         apply(obj,item);canvas.requestRenderAll();sync();
         clearTimeout(delay);delay=setTimeout(()=>refresh(item,obj),230);
       };
-      field.onchange=remember;
+      field.onchange=()=>{
+        if(field.type==='number' && (!field.value || !field.validity.valid)){
+          field.value=sheet.items[selected]?.[field.dataset.key] ?? '';
+        }
+        remember();
+      };
     }
     find('[data-lock]').onchange=e=>{
       const item=sheet.items[selected];item.locked=e.target.checked;
       apply(canvas.item(selected),item);canvas.requestRenderAll();remember();
     };
-    tools.onclick=e=>{
+    editor.addEventListener("click",e=>{
       const cmd=e.target.dataset.do;
-      if(!cmd || loading)return;
+      if(!cmd || loading || e.target.disabled)return;
       const items=sheet.items, it=items[selected];
       if(cmd==='image')return file.click();
       if(cmd==='text')return add('text');
@@ -219,17 +308,24 @@
         cursor+=cmd==='undo'?-1:1;
         sheet.items=structuredClone(history[cursor]);sync();return redraw(sheet.items.length-1);
       }
-      if(!it)return;
+      if(!it || (it.locked && cmd!=='clone'))return;
       if(cmd==='clone')return append({...it,x:Math.min(width,it.x+30),y:Math.min(height,it.y+30),locked:false});
       if(cmd==='center'){it.x=width/2;it.y=Math.round(height/2);}
-      else{
+      else if(['raise','lower','delete'].includes(cmd)){
         items.splice(selected,1);
         if(cmd==='raise'){items.push(it);selected=items.length-1;}
         if(cmd==='lower'){items.unshift(it);selected=0;}
         if(cmd==='delete')selected=-1;
       }
       remember();redraw(selected);
-    };
+    });
+    editor.addEventListener('keydown',e=>{
+      if(loading || e.target.closest('input,textarea,select,[contenteditable]'))return;
+      if((e.ctrlKey || e.metaKey) && e.key.toLowerCase()==='z'){
+        e.preventDefault();
+        find(e.shiftKey?'[data-do=redo]':'[data-do=undo]').click();
+      }
+    });
     if(face==='diploma')form.elements.namedItem('name')?.addEventListener('change',()=>redraw(selected));
     redraw();
   }

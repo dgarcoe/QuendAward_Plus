@@ -1,20 +1,67 @@
-.overlay-tools{padding:.65rem .85rem;margin:.5rem 0}
-.overlay-tools summary{cursor:pointer;font-weight:600}
-.overlay-tools .ot-row{display:flex;align-items:center;flex-wrap:wrap;gap:.45rem;margin:.5rem 0}
-.overlay-tools .ot-row[hidden],.overlay-tools [hidden]{display:none!important}
-.overlay-tools .ot-row :is(input,button,label,select,textarea){margin:0;width:auto;max-width:100%;min-height:0;font-size:.88rem}
-.overlay-tools .ot-row :is(button,select){padding:.4rem .55rem}
-.overlay-tools .ot-row label{display:flex;align-items:center;gap:.35rem}
-.overlay-tools input[type=number]{width:5rem}
-.overlay-tools input[type=color]{width:2.7rem;height:2rem;padding:2px}
-.overlay-tools textarea{flex:1 1 12rem;padding:.4rem}
-.overlay-tools [data-list]{flex:1 1 9rem;min-width:0}
-.overlay-tools [data-error]{color:#e45900}
+.ot-editor{--ot-active:color-mix(in srgb,var(--cyan) 17%,var(--panel))}
+.ot-editor>div:first-child{min-width:0;position:sticky;top:12px}
+.ot-toolbar,.ot-row,.ot-base{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.ot-toolbar{justify-content:space-between;padding:9px;background:var(--panel);border:1px solid var(--edge);border-radius:7px 7px 0 0}
+.ot-editor :is(.ot-row,.ot-base,[data-list]) :is(button,input,select,textarea,label){
+ margin:0;width:auto;min-width:0;max-width:100%;min-height:0;font-size:13px
+}
+.ot-editor :is(.ot-row,.ot-base,[data-list]) :is(button,select){
+ background:var(--panel);color:inherit;border:1px solid var(--edge);padding:7px 9px;line-height:1.35
+}
+.ot-editor :is(.ot-row,.ot-base,[data-list]) button:not(:disabled):hover,
+.ot-editor :is(.ot-base,[data-list]) button[aria-pressed=true]{
+ background:var(--ot-active);border-color:var(--cyan)
+}
+.ot-editor .ot-row button:disabled{opacity:.42;cursor:default}
+.ot-editor .ot-row label{display:flex;align-items:center;gap:5px}
+.ot-editor .ot-row input[type=number]{width:75px;padding:6px}
+.ot-editor .ot-row input[type=color]{width:42px;height:34px;padding:2px}
+.ot-editor .ot-row textarea{flex:1 0 100%;padding:8px;resize:vertical}
+.ot-editor .ot-row input[type=range]{width:110px}
+.ot-editor .ot-row [data-do=delete]{color:light-dark(#ad252b,#ff9393)}
+.ot-editor .ot-row [data-do=text],.ot-editor .ot-row [data-do=image]{font-weight:600;background:var(--ot-active)}
+.ot-editor [hidden]{display:none!important}
+.ot-editor [data-error]{color:#e45900}
 .ot-front{position:relative;aspect-ratio:11/7;overflow:hidden;background:#0b2037}
 .ot-front #qa-front{width:100%!important}
-.ot-viewport{overflow:auto;max-height:75vh}
-.ot-viewport .canvas-container{position:absolute!important;inset:0;pointer-events:none;z-index:3}
+.ot-viewport{overflow:auto;max-height:70vh;background:#252a30;border:1px solid var(--edge);padding:12px;border-top:0;border-radius:0 0 7px 7px}
+.ot-viewport .canvas-container{position:absolute!important;inset:0;z-index:3}
 .ot-viewport .canvas-container canvas{max-width:none!important}
-.ot-viewport .ot-editing .canvas-container{pointer-events:auto}
-.ot-viewport:not(:has(.ot-editing)){max-height:none;overflow:hidden}
-.qa-preview:has(.overlay-tools[open]){position:static}
+.ot-selected{outline:2px dashed #6dd9ef;outline-offset:-2px}
+.ot-dock{background:var(--panel);border:1px solid var(--edge);border-radius:7px;min-width:0;padding:12px}
+.ot-heading{font-size:14px;font-weight:650;display:flex;justify-content:space-between;margin-bottom:9px}
+.ot-heading [data-count]{color:var(--cyan)}
+.ot-dock [data-list]{display:grid;gap:3px;max-height:185px;overflow:auto;grid-template-columns:minmax(0,1fr)}
+.ot-dock [data-list]:empty::before{content:'—';opacity:.6}
+.ot-editor [data-list] button{text-align:left;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.ot-dock [data-kind]::before{content:'▭';display:inline-block;width:25px;color:var(--cyan)}
+.ot-dock [data-kind=text]::before{content:'T';font:bold 16px Georgia,serif}
+.ot-dock [data-kind=image]::before{content:'▧'}
+.ot-dock [data-kind=ellipse]::before{content:'◯'}
+.ot-dock [data-kind=line]::before{content:'╱'}
+.ot-dock .ot-base,.ot-dock [data-title]{border-top:1px solid var(--edge);margin-top:12px;padding-top:12px}
+.ot-dock .ot-row+.ot-row{margin-top:12px}
+.workspace .ot-dock .qa-controls{border:0;padding:0;margin:0}
+.ot-dock .qa-controls details{margin:0;border:none;padding:0}
+.ot-dock .qa-controls summary{padding:6px 0}
+.ot-dock .qa-controls .qa-fields{padding:8px 0}
+.ot-settings{overflow-wrap:anywhere}
+.ot-settings input{max-width:100%}
+@media(max-width:900px){
+ .workspace .ot-editor{grid-template-columns:minmax(0,1fr)}
+ .ot-editor>div:first-child{position:static}
+ .ot-viewport{padding:5px;max-height:55vh}
+ .ot-dock [data-list]{max-height:125px}
+ .ot-editor .ot-row select{max-width:100%}
+}
+.ot-editor:fullscreen{background:var(--panel);padding:16px;overflow:auto;align-content:start}
+.ot-editor:fullscreen .ot-viewport{max-height:calc(100dvh - 175px)}
+.ot-editor:fullscreen .ot-dock{max-height:calc(100dvh - 32px);overflow:auto}
+.ot-editor .ot-row button.secondary,.ot-editor .ot-dock button.secondary{margin:0;width:auto;font-size:13px;text-align:left;min-height:32px}
+.ot-editor .ot-dock [data-list] button.secondary{width:100%}
+.ot-editor .ot-dock button.secondary[aria-pressed=true]{border-color:var(--cyan);background:var(--ot-active);box-shadow:inset 3px 0 var(--cyan)}
+.ot-editor .ot-dock .ot-base button{flex:auto}
+@media(max-width:600px){
+ .ot-editor:fullscreen{padding:6px}
+ .ot-editor .ot-row button.secondary{min-height:38px}
+}

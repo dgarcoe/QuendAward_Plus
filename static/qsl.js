@@ -62,12 +62,14 @@
     if (layer.complete) resize();
     place(layer);
     let start;
-    layer.addEventListener('pointerdown', e => {
+    function beginDrag(e) {
       if (!e.isPrimary || e.button !== 0) return;
       layer.setPointerCapture(e.pointerId);
       start = {id:e.pointerId, x:e.clientX, y:e.clientY, left:+x.value, top:+y.value};
       form.querySelector('[data-panel="' + key + '"]').open = true;
-    });
+    }
+    layer.addEventListener('pointerdown', beginDrag);
+    layer.addEventListener('qa-drag', event => beginDrag(event.detail));
     layer.addEventListener('pointermove', e => {
       if (!start || e.pointerId !== start.id) return;
       const rect = stage.getBoundingClientRect();
