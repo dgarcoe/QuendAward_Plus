@@ -46,33 +46,75 @@ submm 300000 7500000
 
 
 def parse(text):
-    if '<eoh>' in text.lower(): text = re.split(r'<eoh>', text, flags=re.I, maxsplit=1)[1]
+    """Compatibility iterator for callers constructing individual QSOs."""
+    for row in records(text):
+        yield {**row, 'batch_id': uuid.uuid4()}
+
+
+def records(text):
+    """Yield validated contact data without persistence identifiers."""
+    if '<eoh>' in text.lower():
+        text = re.split(r'<eoh>', text, flags=re.I, maxsplit=1)[1]
     for raw in re.split(r'<eor\s*/?>', text, flags=re.I):
-        fields = {}
-        pos = 0
-        while True:
-            match = re.search(r'<([^:>]+):(\d+)(?::[^>]*)?>', raw[pos:], re.I)
-            if not match: break
-            start = pos + match.end(); length = int(match.group(2)); end = start + length
-            if end > len(raw): break
-            fields[match.group(1).lower()] = raw[start:end].strip(); pos = end
-        call = fields.get('call','').upper()
-        d, t = fields.get('qso_date',''), fields.get('time_on','')
-        if not call or len(d) != 8 or not d.isdigit() or len(t) < 4 or not t[:4].isdigit(): continue
-        band = fields.get('band','').lower()
-        try: freq = Decimal(fields.get('freq','')) if fields.get('freq') else None
-        except InvalidOperation: freq = None
-        if freq is not None and (not freq.is_finite() or not 0 < freq < 10000000):
-            freq = None
-        if not band and freq:
-            band = next((name for name, low, high in _BAND_RANGES if low <= freq <= high), '')
-        mode = fields.get('submode') or fields.get('mode','')
-        if not band or not mode: continue
-        try:
-            qso_date = date(int(d[:4]),int(d[4:6]),int(d[6:])); time_on = time(int(t[:2]),int(t[2:4]),int(t[4:6]) if len(t) >= 6 else 0)
-        except ValueError:
-            continue
-        yield {'call': call, 'band': band, 'mode': mode.upper(), 'qso_date': qso_date, 'time_on': time_on, 'frequency': freq, 'rst_sent': fields.get('rst_sent',''), 'rst_rcvd': fields.get('rst_rcvd',''), 'name': fields.get('name',''), 'qth': fields.get('qth',''), 'gridsquare': fields.get('gridsquare','').upper(), 'comment': fields.get('comment', fields.get('notes','')), 'batch_id': uuid.uuid4()}
+        row = normalize_contact(read_fields(raw))
+        if row is not None:
+            yield row
+
+
+def read_fields(raw):
+    fields = {}
+    pos = 0
+    while True:
+        match = re.search(r'<([^:>]+):(\d+)(?::[^>]*)?>', raw[pos:], re.I)
+        if not match:
+            break
+        start = pos + match.end()
+        length = int(match.group(2))
+        end = start + length
+        if end > len(raw):
+            break
+        fields[match.group(1).lower()] = raw[start:end].strip()
+        pos = end
+    return fields
+
+
+def normalize_contact(fields):
+    call = fields.get('call', '').upper()
+    d, t = fields.get('qso_date', ''), fields.get('time_on', '')
+    if not call or len(d) != 8 or not d.isdigit() or len(t) < 4 or not t[:4].isdigit():
+        return None
+    band = fields.get('band', '').lower()
+    try:
+        freq = Decimal(fields.get('freq', '')) if fields.get('freq') else None
+    except InvalidOperation:
+        freq = None
+    if freq is not None and (not freq.is_finite() or not 0 < freq < 10000000):
+        freq = None
+    if not band and freq:
+        band = next((name for name, low, high in _BAND_RANGES if low <= freq <= high), '')
+    mode = fields.get('submode') or fields.get('mode', '')
+    if not band or not mode:
+        return None
+    try:
+        qso_date = date(int(d[:4]), int(d[4:6]), int(d[6:]))
+        time_on = time(int(t[:2]), int(t[2:4]), int(t[4:6]) if len(t) >= 6 else 0)
+    except ValueError:
+        return None
+    return {
+        'call': call,
+        'band': band,
+        'mode': mode.upper(),
+        'qso_date': qso_date,
+        'time_on': time_on,
+        'frequency': freq,
+        'rst_sent': fields.get('rst_sent', ''),
+        'rst_rcvd': fields.get('rst_rcvd', ''),
+        'name': fields.get('name', ''),
+        'qth': fields.get('qth', ''),
+        'gridsquare': fields.get('gridsquare', '').upper(),
+        'comment': fields.get('comment', fields.get('notes', '')),
+    }
+
 
 def export(rows):
     out = ['ADIF export from QuendAward Plus', '<adif_ver:5>3.1.4', '<eoh>']

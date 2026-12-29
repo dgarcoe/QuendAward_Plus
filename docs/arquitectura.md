@@ -39,6 +39,16 @@ Para probar las reglas sin instalar Django, ejecuta
 Para verificar la reversión de los cambios y los bloqueos simultáneos, usa PostgreSQL
 y ejecuta `python manage.py test coordination.test_reservation_adapter coordination.tests.ConcurrentReservationTests`.
 
+## Importación ADIF
+
+`adif.py` lee los campos y normaliza cada contacto. Si falta la banda, intenta deducirla de la frecuencia. La función `records` entrega los datos del contacto sin identificadores de almacenamiento.
+
+`logbook/importing.py` procesa los bytes de una subida pequeña de una vez o los de una tarea en bloques de 500 registros. El adaptador de escritura recibe los contactos válidos y devuelve cuántos se insertaron. La diferencia se contabiliza como duplicados de importación.
+
+`qso_import.py` asigna el identificador de lote y delega los conflictos en la restricción única de la base de datos. El trabajador guarda los contactos, los contadores y la posición en bytes en la misma transacción. Si falla una escritura, puede reanudar desde el último bloque confirmado.
+
+Ejecuta `python -S -m unittest coordination.test_import_core` para probar el procesamiento sin Django.
+
 ## Repeticiones en el libro de QSOs
 
 La restricción `unique_qso_import` evita insertar dos veces el mismo contacto del mismo operador en un indicativo especial. Compara corresponsal, fecha, hora, banda y modo. Cambiar la regla de puntuación conserva los registros importados.

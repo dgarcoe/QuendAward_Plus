@@ -8,7 +8,7 @@ from django.utils.translation import gettext as tr
 from .award_access import eligible_operators
 from .forms import ADIFUploadForm
 from .models import Award, QSOImportJob, QSOUploadBatch
-from .qso_import import ASYNC_THRESHOLD, END, insert_records
+from .qso_import import ASYNC_THRESHOLD, insert_records
 from .services import require_log_change
 
 
@@ -41,5 +41,5 @@ def submit_upload(request, award, form):
         if len(raw) >= ASYNC_THRESHOLD:
             QSOImportJob.objects.create(batch=batch, payload=raw, size=len(raw))
             return None
-        insert_records(batch, raw, sum(1 for _ in END.finditer(raw)))
+        insert_records(batch, raw)
         return batch
