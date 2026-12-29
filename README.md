@@ -106,7 +106,7 @@ Link your account under **Settings → Telegram**. Try `/blocks`, `/myblocks`, `
 
 For the native callsign/password form and independent sessions, use [LDAPS and SCIM](docs/ldap.md). The optional Compose override runs a private LDAP outpost.
 
-Local accounts work by default. Optional OIDC handles sign-in and SCIM provisions or deactivates operators. Existing callsigns require a verified identity link. Permissions remain in Plus.
+Local accounts work by default. Optional OIDC handles sign-in and SCIM provisions or deactivates operators. Existing callsigns require a verified identity link. Permissions remain in Plus. Keep a separate local staff account for Django administration at `/admin/`. External operator sign-in excludes staff and superusers. Use the coordinator role for application-wide management.
 
 The [standalone Authentik deployment](compose.authentik.yaml) has its own database. Follow the [SSO and provisioning guide](docs/authentik.md) to connect Plus or add a second application such as Wagtail.
 
@@ -161,7 +161,21 @@ Existing cards keep their public links and download history as the general desig
 
 ## 🌍 Languages
 
-English, Español and Galego. Choose a language on the login screen or in the header. Telegram uses the same operator preference.
+English, Español and Galego. After signing in, choose your language in the navigation menu. Telegram uses the same operator preference.
+
+## 🧩 Architecture
+
+QuendAward Plus is a **modular Django monolith**. It uses hexagonal architecture selectively where business rules benefit from independent tests. Django handles HTTP, permissions, transactions and persistence. The web app and background workers share PostgreSQL.
+
+For example, the web interface and Telegram use the same reservation rules. The Django adapter locks the relevant records and commits the change. Both entry points enforce the same one-slot-per-operator rule.
+
+| Area | Where to start |
+| --- | --- |
+| Reservations | [Domain rules](coordination/reservations/domain.py), [use case](coordination/reservations/application.py) and [Django adapter](coordination/reservations/django_adapter.py) |
+| Logbook | [ADIF processing](coordination/logbook/importing.py) and [activity duplicate rules](coordination/logbook/domain.py). Exact import conflicts are handled separately by the database. |
+| Diplomas and QSLs | [Scoring and eligibility](coordination/diploma_scoring.py), [document delivery](coordination/documents/application.py) and [issue storage](coordination/documents/django_adapter.py) |
+| External services | Independent transports for [Telegram](coordination/telegram_transport.py), [MQTT](coordination/mqtt_transport.py) and [DX Cluster](coordination/dx_transport.py) |
+| Access | [External identities](coordination/identity_access.py) and [special callsign permissions](coordination/award_access.py) |
 
 ## 📁 Project structure
 
@@ -189,4 +203,4 @@ The legacy importer covers operators, callsigns, membership, reservations, activ
 
 ## 🤝 Contributing
 
-Issues and pull requests are welcome. Run the [Django checks and tests](docs/operacion.md#validación) before submitting changes. Use PostgreSQL to exercise concurrent reservations.
+Issues and pull requests are welcome. Run the [Django checks and tests](docs/operacion.md#validación) before submitting changes. Use PostgreSQL to exercise concurrent reservations and an isolated MQTT broker for live chat tests. The [development guide](docs/arquitectura.md) also explains how to test the core rules without Django and run the optional logbook benchmark with 1,000 and 10,000 QSOs.
