@@ -7,7 +7,7 @@ from .design_layers import overlay
 from .diploma_layout import background, defaults, layers
 
 
-def render_pdf(category, issue, person, url):
+def compose_page(category, issue, person, url):
     page = background(category.artwork)
     style = defaults(category)
     pen = ImageDraw.Draw(page, 'RGBA')
@@ -33,6 +33,11 @@ def render_pdf(category, issue, person, url):
             points=result['points'],
         ),
     )
+    return page
+
+
+def render_pdf(category, issue, person, url):
+    page = compose_page(category, issue, person, url)
     buf = BytesIO()
     page.save(buf, 'PDF', resolution=180, quality=95)
     return buf.getvalue()

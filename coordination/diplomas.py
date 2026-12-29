@@ -8,7 +8,7 @@ from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
 from django.db import transaction
 from django.core.paginator import Paginator
-from django.db.models import Count, F, Max, Sum, Value, Window
+from django.db.models import Count, F, Sum, Value, Window
 from django.db.models.functions import Concat, Rank
 from django.http import Http404, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
@@ -24,6 +24,8 @@ from .models import Award, Diploma, DiplomaIssue
 from .render_queue import render_slot
 from .request_limits import retry_response
 from .public_lookup import Lookup, diploma_path, callsign_award_id, session_delay
+from .documents.application import issue_diploma
+from .documents.django_adapter import record_diploma, reserve_issue
 from .diploma_render import render_pdf
 from .qsl_layout import data_uri
 from .diploma_layout import SIZE, Layout, defaults, background, layers
@@ -343,33 +345,14 @@ def edit_category(request, award, category_id):
         award=award, advanced=advanced, original_system=original_system, form=form, tab='manage'))
 
 
-@transaction.atomic
-def reserve_issue(award_id, category_id, call):
-    """Allocate one stable number per callsign, including retries after PDF failures."""
-    award = Award.objects.select_for_update().get(pk=award_id)
-    if award.scheduled:
-        raise Http404
-    # Serialize numbering per category and recheck the published rules on POST.
-    category = get_object_or_404(Diploma.objects.select_for_update(), award=award,
-                                 pk=category_id, enabled=True)
-    category.award = award
-    result = evaluate(category, call, contacts(award, call))
-    if not result['earned']:
-        raise PermissionDenied
-    issue = category.issues.filter(call=call).first()
-    if not issue:
-        last = category.issues.aggregate(last=Max('serial'))['last'] or 0
-        issue = category.issues.create(call=call, serial=last + 1)
-    issue.result = result
-    return category, issue
-
-
 def download(request, award, category_id, call, person):
-    category, issue = reserve_issue(award.pk, category_id, call)
-    # Rendering may take seconds. Never hold the activity lock while encoding a PDF.
-    response = certificate(request, category, issue, person)
-    category.issues.filter(pk=issue.pk).update(downloads=F('downloads') + 1)
-    response['Content-Disposition'] = f'attachment; filename="Diploma-{category.pk}-{issue.serial:05d}.pdf"'
+    response, filename = issue_diploma(
+        award.pk, category_id, call,
+        reserve=reserve_issue,
+        render=lambda category, issue: certificate(request, category, issue, person),
+        record=record_diploma,
+    )
+    response['Content-Disposition'] = f'attachment; filename="{filename}"'
     return response
 
 

@@ -57,6 +57,14 @@ Ejecuta `python -S -m unittest coordination.test_logbook_core` para comprobar la
 
 La emisión y la descarga en `diplomas.py` siguen usando la misma evaluación que la consulta pública. Los cambios en las reglas se pueden probar con `python -S -m unittest coordination.test_diploma_core`.
 
+## Emisión de documentos
+
+`documents/application.py` define las caras y los formatos de QSL, los nombres de descarga y la secuencia de emisión del diploma. Las vistas gestionan la cola y la respuesta HTTP. La composición de imágenes y la codificación siguen en `qsl_render.py` y `diploma_render.py`.
+
+`documents/django_adapter.py` comprueba la elegibilidad bajo bloqueo y reserva un número estable antes de generar el PDF. La transacción termina antes del renderizado. Si falla, el siguiente intento reutiliza el número. Los contadores registran documentos generados correctamente, sin confirmar la recepción por el navegador. Las vistas previas omiten el registro.
+
+Ejecuta `python -S -m unittest coordination.test_document_core` para probar formatos y reintentos sin Django. Para comprobar los bloqueos usa PostgreSQL y `python manage.py test coordination.test_diploma_transactions`.
+
 ## Reglas que deben mantenerse
 
 - **Reservas.** Bloquea primero el operador y después el indicativo. Comprueba el destino antes de liberar la casilla anterior. Un gestor de indicativo necesita además permisos de administrador global para liberar una reserva ajena.

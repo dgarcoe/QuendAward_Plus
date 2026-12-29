@@ -11,8 +11,6 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
 from django.core.paginator import Paginator
-from django.db import transaction
-from django.db.models import F
 from django.utils import timezone
 from django.http import Http404, HttpResponse, JsonResponse
 from .design_layers import overlay_preview, read_layers
@@ -25,7 +23,9 @@ from django.views.decorators.http import require_http_methods
 from PIL import Image, ImageOps
 
 from .award_media import MAX_IMAGE_BYTES, validate_image
-from .models import Award, QSLCard, QSLDownloadDay
+from .documents.application import FORMATS, card_filename
+from .documents.django_adapter import record_download
+from .models import Award, QSLCard
 from .services import can_manage, is_admin
 
 from .render_queue import render_slot
@@ -102,14 +102,6 @@ def logo_uri(card):
     if card.public_logo:
         return 'data:image/png;base64,' + base64.b64encode(card.public_logo).decode()
     return ''
-
-
-@transaction.atomic
-def record_download(card, fmt):
-    field = {'PDF': 'pdf', 'FRONT': 'front', 'JPEG': 'back'}[fmt]
-    QSLCard.objects.filter(pk=card.pk).update(downloads=F('downloads') + 1)
-    daily, _created = QSLDownloadDay.objects.get_or_create(card=card, day=timezone.now().date())
-    QSLDownloadDay.objects.filter(pk=daily.pk).update(**{field: F(field) + 1})
 
 
 def download_stats(card):
@@ -256,7 +248,7 @@ def public(request, token=None, callsign=None):
     if form.is_valid():
         call = form.cleaned_data['call'].upper()
         fmt = request.POST.get('format')
-        downloading = fmt in ('JPEG', 'FRONT', 'PDF')
+        downloading = fmt in FORMATS
         with render_slot() if downloading else nullcontext(True) as acquired:
             if not acquired:
                 return retry_response(3, status=503)
@@ -282,10 +274,9 @@ def public(request, token=None, callsign=None):
             item, page = groups[0]
             data = draw_card(item, call, page, page.number, page.paginator.num_pages, fmt)
         record_download(item, fmt)
-        response = HttpResponse(data, content_type='application/pdf' if fmt == 'PDF' else 'image/jpeg')
-        ext = {'PDF': 'pdf', 'FRONT': 'front.jpg', 'JPEG': 'back.jpg'}[fmt]
-        suffix = f"-{item.pk}" if item.starts else ""
-        response['Content-Disposition'] = f'attachment; filename="QSL-{call.replace("/", "-")}{suffix}-{page.number}.{ext}"'
+        response = HttpResponse(data, content_type=FORMATS[fmt].content_type)
+        filename = card_filename(call, item.pk if item.starts else None, page.number, fmt)
+        response['Content-Disposition'] = f'attachment; filename="{filename}"'
         return response
     return public_page(request, card, form)
 

@@ -3,6 +3,7 @@
 from io import BytesIO
 from PIL import Image, ImageDraw, ImageFont, ImageOps
 
+from .documents.application import FORMATS
 from .design_layers import overlay
 from .qsl_layout import SIZES, defaults, paint
 
@@ -86,14 +87,15 @@ def draw_card(card, call, rows, number, pages, fmt='JPEG'):
     out = BytesIO()
     total = rows.paginator.count if hasattr(rows, 'paginator') else len(rows)
     values = dict(call=call, station=card.award.name, total=total)
-    if fmt in ('FRONT', 'PDF'):
-        front = overlay(background(card.award, card.front_artwork), card.layout, 'front', values)
-    if fmt == 'FRONT':
-        canvas = front
-    else:
-        canvas = overlay(back_face(card, call, rows, number, pages), card.layout, 'back', values)
+    faces = []
+    for side in FORMATS[fmt].faces:
+        if side == 'front':
+            canvas = background(card.award, card.front_artwork)
+        else:
+            canvas = back_face(card, call, rows, number, pages)
+        faces.append(overlay(canvas, card.layout, side, values))
     if fmt == 'PDF':
-        front.save(out, 'PDF', save_all=True, append_images=[canvas], quality=94, resolution=300)
+        faces[0].save(out, 'PDF', save_all=True, append_images=faces[1:], quality=94, resolution=300)
     else:
-        canvas.save(out, 'JPEG', quality=94, dpi=(300, 300))
+        faces[0].save(out, 'JPEG', quality=94, dpi=(300, 300))
     return out.getvalue()
