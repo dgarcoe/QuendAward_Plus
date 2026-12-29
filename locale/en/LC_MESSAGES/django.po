@@ -2101,3 +2101,55 @@ msgid ""
 msgstr ""
 "When special designs are published, one valid date grants access to all "
 "cards for that callsign in this event."
+
+msgid "Capas personalizadas"
+msgstr "Custom layers"
+
+msgid "Imagen"
+msgstr "Image"
+
+msgid "Campo dinámico"
+msgstr "Dynamic field"
+
+msgid "Forma"
+msgstr "Shape"
+
+msgid "Rectángulo"
+msgstr "Rectangle"
+
+msgid "Elipse"
+msgstr "Ellipse"
+
+msgid "Línea"
+msgstr "Line"
+
+msgid "Rehacer"
+msgstr "Redo"
+
+msgid "Color"
+msgstr "Color"
+
+msgid "Opacidad"
+msgstr "Opacity"
+
+msgid "Centrar"
+msgstr "Center"
+
+msgid "Al frente"
+msgstr "Bring to front"
+
+msgid "Al fondo"
+msgstr "Send to back"
+
+msgid "Bloquear"
+msgstr "Lock"
+
+msgid ""
+"Cierra las capas para mover los bloques originales. Las guías se desactivan "
+"con Alt."
+msgstr ""
+"Close the layer panel to move the original blocks. Hold Alt to disable "
+"snapping."
+
+msgid "Revisa las capas. Máximo 32 elementos y 1,8 MB en conjunto."
+msgstr "Check your layers. Up to 32 items and 1.8 MB combined."

@@ -15,6 +15,7 @@ from django.db import transaction
 from django.db.models import F
 from django.utils import timezone
 from django.http import Http404, HttpResponse, JsonResponse
+from .design_layers import overlay_preview, read_layers
 from .editor_images import image_url, lightweight, sample_layers
 from .qsl_layout import Layout, SIZES, defaults, paint, data_uri
 from django.shortcuts import get_object_or_404, redirect, render
@@ -133,6 +134,8 @@ def design(request, pk):
     award = get_object_or_404(Award, pk=pk)
     if not can_manage(request.user, award):
         raise PermissionDenied
+    if request.POST.get('action') == 'overlay':
+        return overlay_preview(request, award, diploma=False)
     cards = QSLCard.objects.filter(award=award)
     if request.method == 'GET' or request.POST.get('action') == 'layers':
         cards = lightweight(cards, 'front_artwork', 'artwork', 'public_logo')
@@ -177,12 +180,20 @@ def design(request, pk):
     editing = submitted and 'editor' in request.POST
     layout = Layout(request.POST if editing else None, initial=defaults(card))
     form = Design(request.POST if submitted else None, request.FILES or None, instance=card)
+    overlays = card.layout.get('overlays', [])
+    if editing and action != 'layers':
+        try:
+            overlays = read_layers(request, card.layout, diploma=False)
+        except forms.ValidationError as exc:
+            layout.add_error(None, exc)
     if action == 'layers':
         if not editing or not layout.is_valid():
             return JsonResponse({'errors': layout.errors}, status=400)
     elif submitted and form.is_valid() and (not editing or layout.is_valid()):
         if editing:
-            card.layout = layout.cleaned_data
+            card.layout = dict(layout.cleaned_data)
+            if overlays:
+                card.layout['overlays'] = overlays
         if action == 'preview_public':
             return public_page(request, card, Lookup(), preview=True)
         if action == 'save':
@@ -216,7 +227,7 @@ def design(request, pk):
         front = data_uri(background(award, card.front_artwork), 'JPEG') if card.front_artwork else plain
         back = data_uri(background(award, card.artwork), 'JPEG') if card.artwork else plain
     return render(request, 'coordination/qsl_design.html', dict(
-        award=award, form=form, card=card, link=link, layout=layout, layers=layers,
+        award=award, form=form, card=card, link=link, layout=layout, overlays=overlays, layers=layers,
         period=period, duplicate=duplicate, general=general,
         specials=cards.exclude(starts=None).order_by('starts').values('pk','title','starts','ends','enabled','downloads','cumulative'),
         sources=sources.order_by('award__name').values('pk', 'award__name', 'title'), source=source,

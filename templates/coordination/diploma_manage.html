@@ -2,7 +2,7 @@
 {% block content %}
 {% if form %}
 <link rel="stylesheet" href="{% static 'qsl.css' %}?v=3">
-<script defer src="{% static 'qsl.js' %}?v=4"></script>
+<script defer src="{% static 'qsl.js' %}?v=5"></script>
 {% endif %}
 <link rel="stylesheet" href="{% static 'diploma.css' %}?v=2">
 {% include 'coordination/award_nav.html' with area='diplomas' %}
@@ -111,6 +111,7 @@
 <p class="muted">JPG, PNG, GIF · 2100 × 1485 px · 5 MB</p>
 <p><label>{{ form.reset }} {{ form.reset.label }}</label></p>
 {{ layout.non_field_errors }}
+{% include "coordination/design_layers.html" %}
 <div class="qa-editor">
 <div class="qa-preview">
 <label><input type="checkbox" checked id="qa-snap"> {% translate "Guías de alineación" %} · {% translate "Alt para mover libremente" %}</label>

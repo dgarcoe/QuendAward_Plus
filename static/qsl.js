@@ -81,6 +81,7 @@
   async function refresh() {
     pending = new AbortController();
     const data = new FormData(form);
+    data.delete('overlays');
     data.delete('image');
     data.delete('front');
     data.delete('logo');

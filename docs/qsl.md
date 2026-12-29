@@ -85,3 +85,24 @@ publicadas, un contacto disponible en la fecha introducida da acceso a todas las
 de ese indicativo de corresponsal en la actividad, con sus fechas, horas y reportes.
 Ejemplo: con contactos el 22, 23 y 24 y una especial exclusiva del 23, la general incluye
 22 y 24. En modo acumulable incluye los tres. Comprueba los dos resultados antes de difundir el enlace.
+
+## Capas personalizadas
+
+En Anverso o Reverso abre **Capas personalizadas** y añade texto multilínea,
+imágenes, rectángulos, elipses o líneas. Las dos caras se editan por separado.
+Selecciona una capa en la imagen o en la lista, arrástrala y usa los tiradores
+para cambiar el tamaño y el ángulo. Alt suspende el ajuste al centro y a los bordes.
+Cierra el panel para mover los bloques originales. Las capas personalizadas se dibujan
+sobre estos bloques. Al frente y Al fondo cambian el orden entre las capas nuevas.
+
+En un texto puedes combinar palabras con `{call}` (corresponsal), `{station}`
+(indicativo especial) y `{total}` (contactos incluidos en esa tarjeta, sumando sus páginas).
+Por ejemplo, escribe «Gracias, {call}» y revisa el resultado en Vista previa PDF.
+El editor usa datos de ejemplo. Guarda antes de cambiar de diseño.
+
+Usa PNG transparente para firmas o escudos. Se admiten JPG, PNG y GIF estático
+hasta 10 MB por archivo. El navegador reduce la imagen a 1200 px por lado como máximo.
+Las dos caras admiten en conjunto 32 capas adicionales y 1,8 MB de datos codificados.
+El historial de deshacer y rehacer es independiente por cara y dura hasta recargar el editor.
+Los datos proceden del diseño guardado al duplicarlo. El editor utiliza Fabric.js 6.9.1
+distribuido localmente bajo [licencia MIT](../static/vendor/fabric-LICENSE.txt).

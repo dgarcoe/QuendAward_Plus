@@ -1,0 +1,51 @@
+{% load i18n static %}
+<link rel="stylesheet" href="{% static 'design-layers.css' %}">
+<script defer src="{% static 'vendor/fabric-6.9.1.min.js' %}"></script>
+<script defer src="{% static 'design-layers.js' %}"></script>
+{{ overlays|json_script:"overlay-data" }}
+<template id="overlay-tools">
+<details class="overlay-tools outlined">
+<summary>{% translate "Capas personalizadas" %} <span data-count></span></summary>
+<div class="ot-row">
+<button type="button" data-do="text">+ {% translate "Texto" %}</button>
+<button type="button" data-do="image">+ {% translate "Imagen" %}</button>
+<input hidden data-file type="file" accept="image/png,image/jpeg,image/gif">
+<select data-field aria-label="{% translate 'Campo dinámico' %}">
+<option value="">+ {% translate "Campo dinámico" %}</option>
+<option value="call">{% translate "Corresponsal" %}</option><option value="station">{% translate "Indicativo especial" %}</option>
+<option value="total">{% translate "QSOs totales" %}</option>
+{% if not card %}<option value="person">{% translate "Nombre" %}</option><option value="category">{% translate "Categoría" %}</option>
+<option value="serial">{% translate "Número" %}</option><option value="date">{% translate "Fecha" %}</option><option value="points">{% translate "Puntos" %}</option>{% endif %}
+</select>
+<select data-shape aria-label="{% translate 'Forma' %}"><option value="">+ {% translate "Forma" %}</option>
+<option value="rect">{% translate "Rectángulo" %}</option><option value="ellipse">{% translate "Elipse" %}</option><option value="line">{% translate "Línea" %}</option></select>
+</div>
+<div class="ot-row">
+<select data-list aria-label="{% translate 'Capas personalizadas' %}"></select>
+<button type="button" data-do="undo">{% translate "Deshacer" %}</button>
+<button type="button" data-do="redo">{% translate "Rehacer" %}</button>
+<label>Zoom <select data-zoom><option value="1">100%</option><option value="1.5">150%</option><option value="2">200%</option></select></label>
+</div>
+<div data-props hidden>
+<div class="ot-row" data-words>
+<textarea rows="2" maxlength="350" data-key="text" aria-label="{% translate 'Texto' %}"></textarea>
+<select data-key="font" aria-label="{% translate 'Tipografía' %}"><option value="regular">Sans</option><option value="sans">Sans Bold</option><option value="serif">Serif</option><option value="mono">Mono</option></select>
+<label>px <input type="number" min="8" max="240" data-key="size"></label>
+</div>
+<div class="ot-row">
+<input type="color" data-key="color" aria-label="{% translate 'Color' %}">
+<label>{% translate "Opacidad" %} <input type="range" min="0" max="100" data-key="opacity"></label>
+<label>° <input type="number" min="-360" max="360" data-key="angle"></label>
+<button type="button" data-do="center">{% translate "Centrar" %}</button>
+<button type="button" data-do="raise">{% translate "Al frente" %}</button>
+<button type="button" data-do="lower">{% translate "Al fondo" %}</button>
+</div>
+<div class="ot-row">
+<label><input type="checkbox" data-lock> {% translate "Bloquear" %}</label>
+<button type="button" data-do="clone">{% translate "Duplicar" %}</button>
+<button type="button" data-do="delete">{% translate "Eliminar" %}</button>
+</div></div>
+<small>{% translate "Cierra las capas para mover los bloques originales. Las guías se desactivan con Alt." %}</small>
+<p role="alert" hidden data-error>{% translate "Revisa las capas. Máximo 32 elementos y 1,8 MB en conjunto." %}</p>
+</details>
+</template>

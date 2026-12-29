@@ -1,7 +1,7 @@
 {% extends "base.html" %}{% load i18n static %}
 {% block content %}
 <link rel="stylesheet" href="{% static 'qsl.css' %}?v=4">
-<script defer src="{% static 'qsl.js' %}?v=4"></script>
+<script defer src="{% static 'qsl.js' %}?v=5"></script>
 {% include 'coordination/award_nav.html' with area='qsl' %}
 <script defer src="{% static 'qsl-sections.js' %}"></script>
 <header class="manage-head qsl-heading">
@@ -29,6 +29,7 @@
 <a href="{{ request.get_full_path }}">{% translate "Cancelar" %}</a></p>
 {% endif %}
 {{ form.non_field_errors }}{{ layout.non_field_errors }}
+{% include "coordination/design_layers.html" %}
 <nav class="qsl-switch" hidden aria-label="{% translate 'Diseñar y publicar QSL' %}">
 <button type="button" class="secondary" aria-controls="qsl-front">{% translate "Anverso" %}</button>
 <button type="button" class="secondary" aria-controls="qsl-back">{% translate "Reverso" %}</button>

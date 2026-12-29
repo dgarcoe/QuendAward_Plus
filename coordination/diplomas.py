@@ -17,6 +17,7 @@ from django.utils.translation import gettext as _, gettext_lazy
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods, require_GET
 
+from .design_layers import overlay_preview, read_layers
 from .editor_images import image_url, lightweight, sample_layers
 from .award_media import MAX_IMAGE_BYTES, validate_image
 from .models import Award, Diploma, DiplomaIssue
@@ -221,6 +222,8 @@ def edit_category(request, award, category_id):
         request.method == 'GET' and not category_id and not duplicate and request.GET.get('new') != '1'
     ):
         return category_list(request, award)
+    if request.POST.get('action') == 'overlay':
+        return overlay_preview(request, award, diploma=True)
     designs = award.diplomas.all()
     if request.method == 'GET' or request.POST.get('action') == 'layers':
         designs = lightweight(designs, 'artwork')
@@ -297,9 +300,17 @@ def edit_category(request, award, category_id):
         elif data.get('system') == 'custom':
             category.rules['system'] = 'custom'
     form = DiplomaForm(data, request.FILES or None, instance=category)
+    overlays = category.layout.get('overlays', [])
+    if editor and action != 'layers':
+        try:
+            overlays = read_layers(request, category.layout, diploma=True)
+        except forms.ValidationError as exc:
+            layout.add_error(None, exc)
     if form.is_valid() and advanced.is_valid() and (not editor or layout.is_valid()):
         if editor:
-            category.layout = layout.cleaned_data
+            category.layout = dict(layout.cleaned_data)
+            if overlays:
+                category.layout['overlays'] = overlays
         if action == 'preview':
             return certificate(request, category, sample, 'María López')
         if request.POST.get('action') != 'save':
@@ -328,7 +339,7 @@ def edit_category(request, award, category_id):
     return render(request, 'coordination/diploma_manage.html', dict(
         sources=sources.order_by('award__name', 'name').values('pk', 'award__name', 'name'),
         original=original, method=method, use_shared=use_shared, target=target,
-        target_errors=form.errors.get(target_field(method)), source=source, layout=layout, layers=preview, art=art, plain=plain,
+        target_errors=form.errors.get(target_field(method)), source=source, layout=layout, overlays=overlays, layers=preview, art=art, plain=plain,
         award=award, advanced=advanced, original_system=original_system, form=form, tab='manage'))
 
 
@@ -342,12 +353,14 @@ def reserve_issue(award_id, category_id, call):
     category = get_object_or_404(Diploma.objects.select_for_update(), award=award,
                                  pk=category_id, enabled=True)
     category.award = award
-    if not evaluate(category, call, contacts(award, call))['earned']:
+    result = evaluate(category, call, contacts(award, call))
+    if not result['earned']:
         raise PermissionDenied
     issue = category.issues.filter(call=call).first()
     if not issue:
         last = category.issues.aggregate(last=Max('serial'))['last'] or 0
         issue = category.issues.create(call=call, serial=last + 1)
+    issue.result = result
     return category, issue
 
 

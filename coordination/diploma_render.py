@@ -3,6 +3,7 @@
 from io import BytesIO
 from PIL import ImageDraw
 
+from .design_layers import overlay
 from .diploma_layout import background, defaults, layers
 
 
@@ -16,6 +17,22 @@ def render_pdf(category, issue, person, url):
         pen.line((650, 710, 1450, 710), fill='#f6cc82', width=3)
     for key, layer in layers(style, category.award.name, category.name, issue, person, url):
         page.paste(layer, (style[key + '_x'], style[key + '_y']), layer)
+    result = getattr(issue, 'result', {'minimum': 12, 'points': 85})
+    overlay(
+        page,
+        style,
+        'diploma',
+        dict(
+            call=issue.call,
+            station=category.award.name,
+            category=category.name,
+            person=person,
+            serial=f'{issue.serial:05d}',
+            date=issue.issued_at.strftime('%Y-%m-%d'),
+            total=result['minimum'],
+            points=result['points'],
+        ),
+    )
     buf = BytesIO()
     page.save(buf, 'PDF', resolution=180, quality=95)
     return buf.getvalue()

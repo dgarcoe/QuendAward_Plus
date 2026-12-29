@@ -1,0 +1,20 @@
+.overlay-tools{padding:.65rem .85rem;margin:.5rem 0}
+.overlay-tools summary{cursor:pointer;font-weight:600}
+.overlay-tools .ot-row{display:flex;align-items:center;flex-wrap:wrap;gap:.45rem;margin:.5rem 0}
+.overlay-tools .ot-row[hidden],.overlay-tools [hidden]{display:none!important}
+.overlay-tools .ot-row :is(input,button,label,select,textarea){margin:0;width:auto;max-width:100%;min-height:0;font-size:.88rem}
+.overlay-tools .ot-row :is(button,select){padding:.4rem .55rem}
+.overlay-tools .ot-row label{display:flex;align-items:center;gap:.35rem}
+.overlay-tools input[type=number]{width:5rem}
+.overlay-tools input[type=color]{width:2.7rem;height:2rem;padding:2px}
+.overlay-tools textarea{flex:1 1 12rem;padding:.4rem}
+.overlay-tools [data-list]{flex:1 1 9rem;min-width:0}
+.overlay-tools [data-error]{color:#e45900}
+.ot-front{position:relative;aspect-ratio:11/7;overflow:hidden;background:#0b2037}
+.ot-front #qa-front{width:100%!important}
+.ot-viewport{overflow:auto;max-height:75vh}
+.ot-viewport .canvas-container{position:absolute!important;inset:0;pointer-events:none;z-index:3}
+.ot-viewport .canvas-container canvas{max-width:none!important}
+.ot-viewport .ot-editing .canvas-container{pointer-events:auto}
+.ot-viewport:not(:has(.ot-editing)){max-height:none;overflow:hidden}
+.qa-preview:has(.overlay-tools[open]){position:static}

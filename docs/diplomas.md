@@ -95,3 +95,18 @@ La actividad se abre a las 00:00 del primer día. Antes se pueden preparar dise�
 La fecha de fin incluye el día completo en la zona elegida. Sin fecha de fin no hay cierre automático. Desde las 00:00 del día siguiente se bloquean las reservas, el libro, la configuración del indicativo y las categorías. El proceso de importación cierra las reservas pendientes con la hora de corte. El cierre también afecta a actividades anteriores con fecha vencida. Las consultas, verificaciones y descargas siguen disponibles.
 
 En **Gestionar indicativos especiales**, un administrador general puede abrir una revisión de 24 horas y cerrarla antes. Los gestores y administradores pueden corregir el libro y las reglas durante la revisión. Los cambios pueden modificar clasificaciones y verificaciones anteriores. Las reservas siguen cerradas. Las importaciones en curso se detienen entre bloques de 500 registros y se reanudan al abrir la revisión. Los bloques ya guardados siguen contando.
+
+## Capas personalizadas del diploma
+
+Abre una categoría y despliega **Capas personalizadas** sobre la vista previa.
+Añade una firma en PNG transparente o un texto como «{call} · {total} QSOs · {points} puntos».
+El selector Campo dinámico inserta el dato en el texto seleccionado o crea otra capa.
+También puedes usar `{person}` (nombre opcional), `{station}`, `{category}`, `{serial}`
+y `{date}` (fecha de emisión UTC). Los puntos y el recuento corresponden a la evaluación
+de la categoría al generar el PDF. La vista previa muestra valores de ejemplo.
+
+Usa el selector de capas para localizar objetos superpuestos. Puedes girarlos, cambiar
+su opacidad, centrarlos, bloquearlos o duplicarlos. Cierra el panel para volver a mover
+los campos originales y el QR. Deja libre el código de verificación. Comprueba el PDF
+y guarda la categoría. El [editor de QSL](qsl.md#capas-personalizadas) comparte los
+mismos controles y límites para las capas adicionales.

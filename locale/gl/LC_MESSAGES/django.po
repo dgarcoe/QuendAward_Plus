@@ -2116,3 +2116,55 @@ msgid ""
 msgstr ""
 "Con deseños especiais publicados, unha data válida permite consultar todas "
 "as QSL dese correspondente na actividade."
+
+msgid "Capas personalizadas"
+msgstr "Capas personalizadas"
+
+msgid "Imagen"
+msgstr "Imaxe"
+
+msgid "Campo dinámico"
+msgstr "Campo dinámico"
+
+msgid "Forma"
+msgstr "Forma"
+
+msgid "Rectángulo"
+msgstr "Rectángulo"
+
+msgid "Elipse"
+msgstr "Elipse"
+
+msgid "Línea"
+msgstr "Liña"
+
+msgid "Rehacer"
+msgstr "Refacer"
+
+msgid "Color"
+msgstr "Cor"
+
+msgid "Opacidad"
+msgstr "Opacidade"
+
+msgid "Centrar"
+msgstr "Centrar"
+
+msgid "Al frente"
+msgstr "Á fronte"
+
+msgid "Al fondo"
+msgstr "Ao fondo"
+
+msgid "Bloquear"
+msgstr "Bloquear"
+
+msgid ""
+"Cierra las capas para mover los bloques originales. Las guías se desactivan "
+"con Alt."
+msgstr ""
+"Pecha as capas para mover os bloques orixinais. As guías desactívanse con "
+"Alt."
+
+msgid "Revisa las capas. Máximo 32 elementos y 1,8 MB en conjunto."
+msgstr "Revisa as capas. Máximo 32 elementos e 1,8 MB en conxunto."
