@@ -52,6 +52,18 @@ class TelnetReader:
         raise ClusterError('Respuesta del clúster demasiado larga.')
 
 
+def classify_reply(spot, response):
+    """Treat an echo or prompt without an explicit confirmation as uncertain."""
+    if re.search(r'invalid|denied|fail|sorry|not allowed|error|duplicate|not permitted|not authorized', response, re.I):
+        return 'failed', 'El clúster rechazó el spot. Revisa los datos y permisos del spotter.'
+    # A prompt or echoed command alone does not prove acceptance.
+    matching_spot = re.search(
+        rf'DX de\s+{re.escape(spot.spotter)}\s*:\s*{re.escape(f"{spot.frequency:.1f}")}\s+{re.escape(spot.spotted)}\b', response, re.I)
+    if matching_spot or re.search(r'\bspot\s+(?:added|accepted|sent)\b', response, re.I):
+        return 'confirmed', 'El clúster confirmó el spot.'
+    return 'unknown', 'Comando enviado, sin confirmación explícita. Comprueba el clúster antes de repetir.'
+
+
 def send_spot(config, spot, password=''):
     """Return confirmed/failed/unknown; a timeout after DX is not a rejection."""
     sent = False
@@ -74,14 +86,7 @@ def send_spot(config, spot, password=''):
             sent = True
             sock.sendall((command + '\r\n').encode('ascii'))
             response = reader.read_prompt()
-            if re.search(r'invalid|denied|fail|sorry|not allowed|error|duplicate|not permitted|not authorized', response, re.I):
-                return 'failed', 'El clúster rechazó el spot. Revisa los datos y permisos del spotter.'
-            # A prompt or echoed command alone does not prove acceptance.
-            matching_spot = re.search(
-                rf'DX de\s+{re.escape(spot.spotter)}\s*:\s*{re.escape(f"{spot.frequency:.1f}")}\s+{re.escape(spot.spotted)}\b', response, re.I)
-            if matching_spot or re.search(r'\bspot\s+(?:added|accepted|sent)\b', response, re.I):
-                return 'confirmed', 'El clúster confirmó el spot.'
-            return 'unknown', 'Comando enviado, sin confirmación explícita. Comprueba el clúster antes de repetir.'
+            return classify_reply(spot, response)
     except (OSError, ClusterError, UnicodeError) as exc:
         if sent:
             return 'unknown', 'Envío sin confirmar. Comprueba el clúster antes de repetir.'

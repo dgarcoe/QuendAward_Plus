@@ -1,9 +1,6 @@
 from django.utils.translation import gettext as tr
-import asyncio
-import logging
 import os
 
-import aiomqtt
 from asgiref.sync import async_to_sync
 from django.contrib.auth.decorators import login_required
 from django.db import transaction
@@ -17,6 +14,7 @@ from django.views.decorators.http import require_POST
 
 from datetime import timedelta
 from django.utils import timezone
+from .mqtt_transport import changes, publish
 from .models import ChatRevision, Award, ChatMessage, ChatRead, SharedChatRoom
 from .services import is_admin, require_access
 
@@ -59,21 +57,9 @@ def unread_counts(user, labels):
     return {str(row['award_id'] or row['shared_id']): row['total'] for row in counts}
 
 
-def topic(pk):
-    return f'quendaward/chat/{pk}/changed'
-
-
-async def publish(pk):
-    try:
-        async with aiomqtt.Client(BROKER, timeout=2) as client:
-            await client.publish(topic(pk), b'1', qos=1)
-    except aiomqtt.MqttError:
-        logging.getLogger(__name__).warning('Aviso MQTT pendiente de sincronización para %s', pk)
-
-
 def notify_room(pk):
     if BROKER:
-        transaction.on_commit(lambda: async_to_sync(publish)(pk), robust=True)
+        transaction.on_commit(lambda: async_to_sync(publish)(BROKER, pk), robust=True)
 
 
 def revision(pk):
@@ -188,16 +174,7 @@ def events(request, pk):
         return JsonResponse({"error": "MQTT no configurado"}, status=503)
     keys = rooms(request.user)
 
-    async def stream():
-        try:
-            async with aiomqtt.Client(BROKER, timeout=3) as client:
-                await client.subscribe([(topic(key), 0) for key in keys])
-                yield b'data: sync\n\n'
-                async with asyncio.timeout(45):
-                    async for _ in client.messages:
-                        yield b'data: sync\n\n'
-        except (aiomqtt.MqttError, TimeoutError):
-            pass
-    response = StreamingHttpResponse(stream(), content_type='text/event-stream')
+    stream = changes(BROKER, keys, signal=b'data: sync\n\n')
+    response = StreamingHttpResponse(stream, content_type='text/event-stream')
     response['X-Accel-Buffering'] = 'no'
     return response

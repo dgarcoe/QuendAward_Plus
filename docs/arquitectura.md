@@ -75,6 +75,16 @@ La emisión y la descarga en `diplomas.py` siguen usando la misma evaluación qu
 
 Ejecuta `python -S -m unittest coordination.test_document_core` para probar formatos y reintentos sin Django. Para comprobar los bloqueos usa PostgreSQL y `python manage.py test coordination.test_diploma_transactions`.
 
+## Integraciones externas
+
+Los tres adaptadores de red funcionan sin cargar Django. La aplicación decide quién puede actuar y cuándo se confirma una transacción.
+
+- `telegram_transport.py` ejecuta las peticiones HTTP y traduce los errores a `BotError`. El comando `telegram_bot` conserva la configuración, el cursor y la política de reintentos.
+- `mqtt_transport.py` publica una señal de cambio y escucha las salas que recibe. `chat.py` calcula las salas autorizadas, publica tras confirmar la escritura y transforma las señales en eventos SSE. El contenido de los mensajes permanece en la base de datos.
+- `dx_transport.py` gestiona Telnet. `classify_reply` distingue confirmación, rechazo y respuesta incierta. El eco del comando no confirma un spot. `dx_cluster.py` conserva la autorización y registra el intento antes del envío para evitar repeticiones.
+
+Ejecuta `python -m unittest coordination.test_transports` con las dependencias instaladas para probar los adaptadores sin tráfico externo. Para probar el chat entre sesiones, configura `CHAT_MQTT_HOST` con un broker aislado y ejecuta `python manage.py test coordination.test_chat`.
+
 ## Reglas que deben mantenerse
 
 - **Reservas.** Bloquea primero el operador y después el indicativo. Comprueba el destino antes de liberar la casilla anterior. Un gestor de indicativo necesita además permisos de administrador global para liberar una reserva ajena.

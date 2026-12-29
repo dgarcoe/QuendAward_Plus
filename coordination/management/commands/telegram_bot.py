@@ -1,9 +1,6 @@
-import json
 import logging
 import time
 from datetime import timedelta
-from urllib.error import HTTPError, URLError
-from urllib.request import Request, urlopen
 
 from django.conf import settings
 from django.core.management.base import BaseCommand, CommandError
@@ -13,33 +10,13 @@ from django.utils import timezone, translation
 from coordination.models import TelegramCursor, TelegramDelivery
 from coordination.services import can_access
 from coordination.telegram import command
+from coordination.telegram_transport import BotError, request_bot
 
 logger = logging.getLogger(__name__)
 
 
-class BotError(Exception):
-    def __init__(self, status, delay=10):
-        self.status = status
-        self.delay = delay
-
-
 def api(method, **params):
-    request = Request(f'https://api.telegram.org/bot{settings.TELEGRAM_BOT_TOKEN}/{method}',
-                      data=json.dumps(params).encode(), headers={'Content-Type': 'application/json'})
-    try:
-        with urlopen(request, timeout=15) as response:
-            result = json.load(response)
-    except HTTPError as exc:
-        try:
-            delay = json.load(exc).get('parameters', {}).get('retry_after', 10)
-        except (ValueError, AttributeError):
-            delay = 10
-        raise BotError(exc.code, delay) from None
-    except (TimeoutError, URLError, OSError, ValueError):
-        raise BotError(0) from None
-    if not result.get('ok'):
-        raise BotError(result.get('error_code', 0))
-    return result['result']
+    return request_bot(settings.TELEGRAM_BOT_TOKEN, method, **params)
 
 
 def handle_update(update):
