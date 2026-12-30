@@ -250,7 +250,7 @@ def edit_category(request, award, category_id):
             return JsonResponse({'errors': layout.errors}, status=400)
         name = request.POST.get('name', category.name)[:60] or _('Categoría')
         return JsonResponse({k: data_uri(img) for k, img in layers(
-            layout.cleaned_data, award.name, name, sample, 'María López')})
+            layout.cleaned_data, award.name, name, sample, 'María López', preview=True)})
 
     use_shared = shared(category)
     method = system(award)
@@ -328,7 +328,7 @@ def edit_category(request, award, category_id):
 
     def make_layers():
         return {k: data_uri(img) for k, img in layers(
-            style, award.name, label, sample, 'María López')}
+            style, award.name, label, sample, 'María López', preview=True)}
 
     plain = image_url(award, 'paper')
     if request.method == 'GET':
