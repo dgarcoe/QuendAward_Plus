@@ -74,7 +74,18 @@
       return button;
     };
     for(const section of sections){
-      background.before(buttonFor(section));
+      const button = buttonFor(section);
+      const toggle = section.querySelector('[data-visibility] input');
+      if(toggle){
+        const group = document.createElement('span');
+        group.className = 'dp-option';
+        toggle.setAttribute('aria-label', button.textContent);
+        const label = toggle.closest('label');
+        group.append(toggle, button);
+        label.remove();
+        toggle.addEventListener('change',()=>selectBase(toggle.checked ? section : null));
+        background.before(group);
+      }else background.before(button);
       original.append(section);
     }
     let base = sections.find(s=>s.querySelector('.errorlist')) || null;
@@ -113,8 +124,9 @@
     // Fabric covers the original blocks. Forward a drag only when no overlay was hit.
     stage.addEventListener('pointerdown', e=>{
       if(loading || !e.isPrimary || e.button!==0 || !blocks.length) return;
-      if(canvas.findTarget(e)) return;
-      const block = document.elementsFromPoint(e.clientX,e.clientY).find(node=>blocks.includes(node));
+      if(e.target.closest('.dp-grip') || canvas.findTarget(e)) return;
+      const hits = document.elementsFromPoint(e.clientX,e.clientY).filter(node=>blocks.includes(node));
+      const block = (face==='diploma' && hits.find(node=>node.classList.contains('ot-selected'))) || hits[0];
       if(!block) return;
       const section = sections.find(s=>s.dataset.panel===block.dataset.key);
       if(!section) return;
