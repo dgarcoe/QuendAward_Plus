@@ -30,6 +30,8 @@
 {% endif %}
 {{ form.non_field_errors }}{{ layout.non_field_errors }}
 {% include "coordination/design_layers.html" %}
+<link rel="stylesheet" href="{% static 'artwork.css' %}">
+<script defer src="{% static 'artwork.js' %}"></script>
 <nav class="qsl-switch" hidden aria-label="{% translate 'Diseñar y publicar QSL' %}">
 <button type="button" class="secondary" aria-controls="qsl-front">{% translate "Anverso" %}</button>
 <button type="button" class="secondary" aria-controls="qsl-back">{% translate "Reverso" %}</button>
@@ -44,6 +46,7 @@
 <p><label>{{ form.front.label }} {{ form.front }}</label>{{ form.front.errors }}</p>
 <p class="muted">{% translate "Fondo horizontal de 1650 × 1050 px recomendado. JPG, PNG o GIF hasta 10 MB. Se conserva la imagen completa." %}</p>
 <p><label>{{ form.reset_front }} {{ form.reset_front.label }}</label></p>
+{% include "coordination/artwork_controls.html" with face="front" controls=layout.front_controls %}
 </div>
 </section>
 <section id="qsl-back">
@@ -62,6 +65,7 @@
 <details open><summary>{{ form.image.label }}</summary>
 <p class="muted">{{ form.image.help_text }}{% translate "Fondo horizontal de 1650 × 1050 px recomendado. JPG, PNG o GIF hasta 5 MB. Se conserva la imagen completa." %}</p>
 {{ form.image }}{{ form.image.errors }}<p><label>{{ form.reset }} {{ form.reset.label }}</label></p></details>
+{% include "coordination/artwork_controls.html" with face="back" controls=layout.back_controls %}
 {% for key, title, fields in layout.groups %}
 <details data-panel="{{ key }}" {% if forloop.first or layout.errors %}open{% endif %}><summary>{{ title }}</summary>
 <div class="qa-fields">{% for field in fields %}<label {% if field.name == 'note_text' or 'opacity' in field.name %}class="wide"{% endif %}>{{ field.label }} {{ field }}{{ field.errors }}</label>{% endfor %}</div></details>
