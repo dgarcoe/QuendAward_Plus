@@ -1,0 +1,10 @@
+{% load i18n %}
+<fieldset class="art-controls" data-art="{{ face }}">
+  <legend>{% translate "Fondo" %}</legend>
+  {% for field in controls %}
+    <label>{{ field.label }} {{ field }}{{ field.errors }}</label>
+  {% endfor %}
+  <button type="button" class="secondary" data-move-art aria-pressed="false">{% translate "Mover fondo" %}</button>
+  <button type="button" class="secondary" data-reset-art>{% translate "Restablecer" %}</button>
+  <small>{% translate "Rellenar elimina los bordes recortando la imagen. Solo color oculta la imagen sin borrarla." %}</small>
+</fieldset>
