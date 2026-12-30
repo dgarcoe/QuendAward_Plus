@@ -3,7 +3,7 @@ services:
     build: .
     env_file: .env
     environment:
-      POSTGRES_HOST: db
+      POSTGRES_HOST: quendaward-plus-db
       CHAT_MQTT_HOST: chat-broker
     networks:
       default: {}
@@ -27,7 +27,7 @@ services:
     build: .
     env_file: .env
     environment:
-      POSTGRES_HOST: db
+      POSTGRES_HOST: quendaward-plus-db
     command: ["python", "manage.py", "telegram_bot"]
     depends_on:
       db:
@@ -37,7 +37,7 @@ services:
     build: .
     env_file: .env
     environment:
-      POSTGRES_HOST: db
+      POSTGRES_HOST: quendaward-plus-db
     command: ["python", "manage.py", "qso_worker"]
     depends_on:
       db:
@@ -45,6 +45,9 @@ services:
     restart: unless-stopped
   db:
     image: postgres:17
+    networks:
+      default:
+        aliases: [quendaward-plus-db]
     env_file: .env
     volumes:
       - postgres_data:/var/lib/postgresql/data
