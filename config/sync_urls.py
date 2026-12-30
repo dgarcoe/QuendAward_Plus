@@ -11,7 +11,7 @@ from django.views.decorators.cache import never_cache
 from oauth2_provider import views
 from oauth2_provider.decorators import protected_resource
 
-from coordination import sync_devices
+from coordination import sync_devices, sync_recovery
 
 app_name = "oauth2_provider"
 
@@ -106,16 +106,16 @@ def upload(request):
         if all(getattr(previous, k) == v for k, v in values.items()):
             return JsonResponse({"event_id": str(event_id), "saved": True})
         return JsonResponse({"error": "conflict"}, status=409)
-    now = timezone.now()
-    if (slot.ended_at or instant < slot.started_at.replace(microsecond=0) or instant > now
-            or not award.operating_at(now) or not award.operating_at(instant)
-            or not award.allows(slot.band, slot.mode)):
+    if sync_recovery.SyncDeletion.objects.filter(live_id=key).exists():
+        return JsonResponse({"error": "deleted"}, status=409)
+    slot.award = award
+    if not sync_recovery.allowed_time(slot, instant):
         return JsonResponse({"error": "stale"}, status=409)
     if rows.filter(call=values["call"], band=slot.band, mode=slot.mode,
                    qso_date=instant.date(), time_on=instant.time()).exists():
         return JsonResponse({"error": "duplicate"}, status=409)
     origin = data.get("origin", "QuendaSync")
-    if origin not in ("N1MM+", "WSJT-X", "JTDX", "QuendaSync"):
+    if origin not in ("N1MM+", "WSJT-X", "JTDX", "QuendaSync", "ADIF"):
         return JsonResponse({"error": "invalid"}, status=400)
     row = QSO.objects.create(origin=origin, operator=user, award=award, batch_id=batch_id, live_id=key, **values)
     batch, _ = QSOUploadBatch.objects.get_or_create(
@@ -169,6 +169,8 @@ def presence(request):
 
 
 urlpatterns = [
+    path("ledger/", sync_recovery.ledger, name="ledger"),
+    path("correct/", sync_recovery.correct, name="correct"),
     path("devices/", sync_devices.devices, name="devices"),
     path("download/", sync_devices.download, name="download"),
     path("presence/", presence, name="presence"),
