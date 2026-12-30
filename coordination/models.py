@@ -146,6 +146,8 @@ class AwardImage(models.Model):
 
 
 class Reservation(models.Model):
+    sync_seen_at = models.DateTimeField(null=True, editable=False)
+    sync_hz = models.PositiveBigIntegerField(null=True, editable=False)
     award = models.ForeignKey(Award, on_delete=models.PROTECT)
     operator = models.ForeignKey(Operator, on_delete=models.PROTECT)
     band = models.CharField(max_length=10, choices=[(x, x) for x in BANDS])
