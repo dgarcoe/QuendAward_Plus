@@ -58,6 +58,7 @@ class ExternalIdentity(models.Model):
         constraints = [models.UniqueConstraint(fields=["issuer", "subject"], name="unique_external_identity")]
 
 class Award(models.Model):
+    sync_disabled = models.BooleanField(default=False)
     group_scoring_modes = models.BooleanField(default=True, editable=False)
     public_standings = models.BooleanField(default=False, editable=False)
     diploma_rates = models.JSONField(default=dict, blank=True, editable=False)
@@ -146,6 +147,8 @@ class AwardImage(models.Model):
 
 
 class Reservation(models.Model):
+    sync_seen_at = models.DateTimeField(null=True, editable=False)
+    sync_hz = models.PositiveBigIntegerField(null=True, editable=False)
     award = models.ForeignKey(Award, on_delete=models.PROTECT)
     operator = models.ForeignKey(Operator, on_delete=models.PROTECT)
     band = models.CharField(max_length=10, choices=[(x, x) for x in BANDS])
@@ -209,6 +212,7 @@ class DXSpot(models.Model):
 
 
 class QSO(models.Model):
+    origin = models.CharField(max_length=16, default="ADIF", editable=False)
     @classmethod
     def activity_duplicates(cls, award):
         """Rank the full award before applying operator visibility or search filters."""
@@ -444,3 +448,20 @@ class SecurityEvent(models.Model):
 
     class Meta:
         indexes = [models.Index(fields=['kind', 'operator_id', 'id'])]
+
+
+class SyncDevice(models.Model):
+    id = models.BigAutoField(primary_key=True)
+    family = models.UUIDField(unique=True, editable=False)
+    label = models.CharField(max_length=64, blank=True)
+    seen = models.DateTimeField()
+    operator = models.ForeignKey(Operator, on_delete=models.CASCADE)
+    last_qso = models.ForeignKey(QSO, null=True, on_delete=models.SET_NULL)
+
+
+class SyncDeletion(models.Model):
+    """Prevent delayed retries from recreating a deliberately removed contact."""
+    live_id = models.UUIDField(primary_key=True, serialize=False)
+    operator = models.ForeignKey(Operator, on_delete=models.CASCADE)
+    award = models.ForeignKey(Award, on_delete=models.CASCADE)
+    deleted_at = models.DateTimeField(auto_now_add=True)

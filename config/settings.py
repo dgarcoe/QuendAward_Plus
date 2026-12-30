@@ -127,3 +127,16 @@ if PUBLIC_QUEUE_SIZE > 50 or PUBLIC_QUEUE_SECONDS > 45:
 SESSION_IDLE_SECONDS = positive_limit('SESSION_IDLE_SECONDS', 3600)
 SESSION_COOKIE_AGE = positive_limit('SESSION_MAX_SECONDS', 28800)
 MIDDLEWARE.append('coordination.security.SessionPolicy')
+
+
+INSTALLED_APPS += ["oauth2_provider"]
+OAUTH2_PROVIDER = {
+    "SCOPES": {"profile": "Consultar tu nombre de operador", "reservations": "Consultar tus reservas activas",
+               "qso_write": "Registrar contactos durante tus reservas",
+               "qso_manage": "Consultar tus QSOs y corregir o borrar los enviados por QuendaSync"},
+    "PKCE_REQUIRED": True,
+    "COMPLIANT_BCP_RFC9700_PKCE_METHOD": True,
+    "ACCESS_TOKEN_EXPIRE_SECONDS": 600,
+    "ROTATE_REFRESH_TOKEN": True,
+    "REFRESH_TOKEN_REUSE_PROTECTION": True,
+}

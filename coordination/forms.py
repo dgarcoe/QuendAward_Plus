@@ -49,10 +49,10 @@ class AwardForm(forms.ModelForm):
     class Meta:
         from .models import Award
         model = Award
-        fields = ['name', 'description', 'start_date', 'end_date', 'time_zone', 'qrz_link', 'image', 'remove_image', 'is_active', 'is_restricted', 'duplicate_rule', 'allowed_bands', 'allowed_modes', 'allowed_slots', 'managers', 'members']
+        fields = ['name', 'description', 'start_date', 'end_date', 'time_zone', 'qrz_link', 'image', 'remove_image', 'is_active', 'is_restricted', 'sync_disabled', 'duplicate_rule', 'allowed_bands', 'allowed_modes', 'allowed_slots', 'managers', 'members']
         labels = {'name': tr('Nombre del indicativo especial'), 'description': tr('Descripción'),
                   'start_date': tr('Fecha de inicio'), 'end_date': tr('Fecha de fin'),
-                  'is_active': tr('Activo'), 'is_restricted': tr('Acceso restringido'),
+                  'sync_disabled': tr('Desactivar QuendaSync para este indicativo'), 'is_active': tr('Activo'), 'is_restricted': tr('Acceso restringido'),
                   'allowed_bands': tr('Bandas permitidas'), 'allowed_modes': tr('Modos permitidos'), 'allowed_slots': tr('Combinaciones permitidas'),
                   'qrz_link': tr('Enlace a la página QRZ'),
                   'managers': tr('Gestores'), 'members': tr('Operadores autorizados')}

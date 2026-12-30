@@ -2,6 +2,7 @@
 {% load i18n tz %}
 {% block content %}
 <h2>{% translate "Configuración" %} · {{ user.username }}</h2>
+<p><a class="secondary" href="{% url 'oauth2_provider:devices' %}">QuendaSync · {% translate "Equipos y descarga" %}</a></p>
 <div class="preferences">
   <nav class="tabs pref-links" aria-label="{% translate 'Configuración' %}">
     <a href="#appearance">{% translate "Apariencia" %}</a>

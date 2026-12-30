@@ -102,6 +102,7 @@ def submit(request, pk):
         time_on=instant,
         batch_id=batch_id,
         live_id=live_id,
+        origin="Manual",
     )
     batch, _ = QSOUploadBatch.objects.get_or_create(
         token=batch_id,
