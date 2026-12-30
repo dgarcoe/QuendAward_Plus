@@ -15,7 +15,7 @@ from django.urls import reverse
 from django.views.decorators.cache import cache_control
 from django.views.decorators.http import condition, require_safe
 from django.views.decorators.vary import vary_on_cookie
-from PIL import Image, ImageOps
+from PIL import Image
 
 from . import diploma_layout, qsl_render
 from .award_access import can_manage
@@ -56,7 +56,7 @@ def _etag(request, pk, kind, category):
         raise Http404
     if not raw and kind not in ('paper', 'card'):
         raise Http404
-    digest = sha256(b'editor-v1:' + kind.encode())
+    digest = sha256(b'editor-v2:' + kind.encode())
     digest.update(raw or award.name.encode())
     request.editor_image = award, raw, digest.hexdigest()
     return digest.hexdigest()
@@ -68,10 +68,11 @@ def thumbnail(award, kind, raw):
     elif kind == 'paper':
         image = diploma_layout.background(None)
     else:
-        size, color = ((1120, 792), '#102337') if kind == 'diploma' else ((1100, 700), '#0b2037')
+        size = (1120, 792) if kind == 'diploma' else (1100, 700)
         with Image.open(BytesIO(raw)) as original:
             original.draft('RGB', size)
-            image = ImageOps.pad(original.convert('RGB'), size, color=color)
+            image = original.convert('RGB')
+            image.thumbnail(size)
     image.thumbnail((1120, 792))
     out = BytesIO()
     image.save(out, 'JPEG', quality=85)
