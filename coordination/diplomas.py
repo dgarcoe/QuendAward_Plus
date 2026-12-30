@@ -28,7 +28,8 @@ from .documents.application import issue_diploma
 from .documents.django_adapter import record_diploma, reserve_issue
 from .diploma_render import render_pdf
 from .qsl_layout import data_uri
-from .diploma_layout import SIZE, Layout, defaults, background, layers
+from .artwork_layout import draft_artwork
+from .diploma_layout import SIZE, Layout, defaults, layers
 from .diploma_settings import SettingsForm
 from .diploma_scoring import mode_breakdown, shared, system, target_field
 from .diploma_rules import Advanced, award_leaderboard, contacts, counts, describe, evaluate, leaderboard, matrix, system_for
@@ -337,7 +338,7 @@ def edit_category(request, award, category_id):
         art = image_url(award, 'diploma', design.pk) if design.pk and design.artwork_bytes else plain
     else:
         preview = make_layers()
-        art = data_uri(background(category.artwork), 'JPEG') if category.artwork else plain
+        art = data_uri(draft_artwork(category.artwork), 'JPEG') if category.artwork else plain
     return render(request, 'coordination/diploma_manage.html', dict(
         sources=sources.order_by('award__name', 'name').values('pk', 'award__name', 'name'),
         original=original, method=method, use_shared=use_shared, target=target,
