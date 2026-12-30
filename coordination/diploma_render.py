@@ -8,10 +8,10 @@ from .diploma_layout import background, defaults, layers
 
 
 def compose_page(category, issue, person, url):
-    page = background(category.artwork)
     style = defaults(category)
+    page = background(category.artwork, style)
     pen = ImageDraw.Draw(page, 'RGBA')
-    if category.artwork and style['panel']:
+    if category.artwork and style['paper_bg_fit'] != 'solid' and style['panel']:
         pen.rounded_rectangle((230, 185, 1870, 1300), 30, fill=(9, 26, 44, 220))
     if style['divider']:
         pen.line((650, 710, 1450, 710), fill='#f6cc82', width=3)
