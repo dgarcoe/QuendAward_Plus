@@ -1,9 +1,10 @@
 """Compose QSL faces and encode them without handling HTTP requests."""
 
 from io import BytesIO
-from PIL import Image, ImageDraw, ImageFont, ImageOps
+from PIL import Image, ImageDraw, ImageFont
 
 from .documents.application import FORMATS
+from .artwork_layout import compose_background
 from .design_layers import overlay
 from .qsl_layout import SIZES, defaults, paint
 
@@ -18,26 +19,23 @@ def label(draw, x, y, value, size, width, color='white'):
     draw.text((x, y), value, font=font, fill=color, anchor='lm')
 
 
-def background(award, artwork):
+def background(award, artwork, layout=None, face='back'):
+    return compose_background(SIZE, artwork, layout, face, lambda: _plain_card(award))
+
+
+def _plain_card(award):
     canvas = Image.new('RGB', SIZE, '#0b2037')
-    if artwork:
-        with Image.open(BytesIO(artwork)) as src:
-            fitted = ImageOps.contain(src, SIZE)
-            canvas.paste(fitted, ((SIZE[0] - fitted.width) // 2, (SIZE[1] - fitted.height) // 2))
     draw = ImageDraw.Draw(canvas, 'RGBA')
-
-    if not artwork:
-        for radius in range(90, 1800, 75):
-            draw.ellipse(
-                (1370 - radius, 310 - radius, 1370 + radius, 310 + radius),
-                outline=(75, 186, 233, 85),
-                width=3,
-            )
-        draw.ellipse((1350, 290, 1390, 330), fill='#ffb350')
-        label(draw, 95, 125, 'AMATEUR RADIO   /   QSL', 34, 960, '#6dd9ef')
-        label(draw, 85, 305, award.name, 176, 1160)
-        label(draw, 95, 470, 'SPECIAL EVENT STATION', 35, 980, '#ffb350')
-
+    for radius in range(90, 1800, 75):
+        draw.ellipse(
+            (1370 - radius, 310 - radius, 1370 + radius, 310 + radius),
+            outline=(75, 186, 233, 85),
+            width=3,
+        )
+    draw.ellipse((1350, 290, 1390, 330), fill='#ffb350')
+    label(draw, 95, 125, 'AMATEUR RADIO   /   QSL', 34, 960, '#6dd9ef')
+    label(draw, 85, 305, award.name, 176, 1160)
+    label(draw, 95, 470, 'SPECIAL EVENT STATION', 35, 980, '#ffb350')
     return canvas
 
 
@@ -70,7 +68,7 @@ def legacy_back(canvas, card, call, rows, number, pages):
 
 
 def back_face(card, call, rows, number, pages):
-    canvas = background(card.award, card.artwork)
+    canvas = background(card.award, card.artwork, card.layout)
     if not card.layout:
         legacy_back(canvas, card, call, rows, number, pages)
         return canvas
@@ -90,7 +88,7 @@ def draw_card(card, call, rows, number, pages, fmt='JPEG'):
     faces = []
     for side in FORMATS[fmt].faces:
         if side == 'front':
-            canvas = background(card.award, card.front_artwork)
+            canvas = background(card.award, card.front_artwork, card.layout, 'front')
         else:
             canvas = back_face(card, call, rows, number, pages)
         faces.append(overlay(canvas, card.layout, side, values))
