@@ -58,6 +58,7 @@ class ExternalIdentity(models.Model):
         constraints = [models.UniqueConstraint(fields=["issuer", "subject"], name="unique_external_identity")]
 
 class Award(models.Model):
+    sync_disabled = models.BooleanField(default=False)
     group_scoring_modes = models.BooleanField(default=True, editable=False)
     public_standings = models.BooleanField(default=False, editable=False)
     diploma_rates = models.JSONField(default=dict, blank=True, editable=False)
@@ -211,6 +212,7 @@ class DXSpot(models.Model):
 
 
 class QSO(models.Model):
+    origin = models.CharField(max_length=16, default="ADIF", editable=False)
     @classmethod
     def activity_duplicates(cls, award):
         """Rank the full award before applying operator visibility or search filters."""
@@ -446,3 +448,12 @@ class SecurityEvent(models.Model):
 
     class Meta:
         indexes = [models.Index(fields=['kind', 'operator_id', 'id'])]
+
+
+class SyncDevice(models.Model):
+    id = models.BigAutoField(primary_key=True)
+    family = models.UUIDField(unique=True, editable=False)
+    label = models.CharField(max_length=64, blank=True)
+    seen = models.DateTimeField()
+    operator = models.ForeignKey(Operator, on_delete=models.CASCADE)
+    last_qso = models.ForeignKey(QSO, null=True, on_delete=models.SET_NULL)
