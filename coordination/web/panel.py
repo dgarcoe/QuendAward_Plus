@@ -1,5 +1,7 @@
 """Shared panel data for activity polling and DX Cluster form errors."""
 
+from datetime import timedelta
+from django.utils import timezone
 import hashlib
 import json
 
@@ -13,9 +15,13 @@ def activity_snapshot(request, award):
     rows = list(
         Reservation.objects.filter(award=award, ended_at__isnull=True)
         .select_related('operator')
-        .only('pk', 'band', 'mode', 'started_at', 'operator__username')
+        .only('pk', 'band', 'mode', 'started_at', 'operator__username', 'sync_seen_at', 'sync_hz')
         .order_by('pk')
     )
+    cutoff = timezone.now() - timedelta(seconds=55)
+    for row in rows:
+        row.sync_online = bool(row.sync_seen_at and row.sync_seen_at >= cutoff)
+        row.sync_khz = f"{row.sync_hz / 1000:.2f}" if row.sync_online and row.sync_hz else ""
     signature = [
         request.LANGUAGE_CODE,
         request.user.pk,
@@ -38,6 +44,7 @@ def activity_snapshot(request, award):
                 row.mode,
                 row.operator_id,
                 row.operator.username,
+                row.sync_online, row.sync_khz,
                 row.started_at.isoformat(),
             )
             for row in rows
