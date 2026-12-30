@@ -1,5 +1,7 @@
 import re
 import uuid
+from html import unescape
+from html.entities import html5
 from datetime import date, time
 from decimal import Decimal, InvalidOperation
 
@@ -82,6 +84,26 @@ def band_for_frequency(freq):
     return next((name for name, low, high in _BAND_RANGES if low <= freq <= high), '')
 
 
+# Decode only complete entities, after consuming the original ADIF field length.
+_ENTITY = re.compile(r'&(#(?:[0-9]{1,10}|[xX][0-9a-fA-F]{1,8})|[A-Za-z][A-Za-z0-9]{0,31});')
+
+
+def _decode_entity(match):
+    token = match[1]
+    if token.startswith('#'):
+        return unescape(match[0])
+    return html5.get(token + ';', match[0])
+
+
+def _description(value, limit):
+    return _ENTITY.sub(_decode_entity, value).replace('\x00', '')[:limit]
+
+
+def _optional_code(value, limit):
+    # A shortened report or grid could mean something different.
+    return value if len(value) <= limit and '\x00' not in value else ''
+
+
 def normalize_contact(fields):
     call = fields.get('call', '').upper()
     d, t = fields.get('qso_date', ''), fields.get('time_on', '')
@@ -97,7 +119,11 @@ def normalize_contact(fields):
     if not band and freq:
         band = band_for_frequency(freq)
     mode = fields.get('submode') or fields.get('mode', '')
-    if not band or not mode:
+    mode = mode.upper()
+    # Never truncate the identity of a QSO. Count malformed rows as invalid.
+    if not band or not mode or len(call) > 20 or len(band) > 10 or len(mode) > 20:
+        return None
+    if any('\x00' in value for value in (call, band, mode)):
         return None
     try:
         qso_date = date(int(d[:4]), int(d[4:6]), int(d[6:]))
@@ -107,16 +133,16 @@ def normalize_contact(fields):
     return {
         'call': call,
         'band': band,
-        'mode': mode.upper(),
+        'mode': mode,
         'qso_date': qso_date,
         'time_on': time_on,
         'frequency': freq,
-        'rst_sent': fields.get('rst_sent', ''),
-        'rst_rcvd': fields.get('rst_rcvd', ''),
-        'name': fields.get('name', ''),
-        'qth': fields.get('qth', ''),
-        'gridsquare': fields.get('gridsquare', '').upper(),
-        'comment': fields.get('comment', fields.get('notes', '')),
+        'rst_sent': _optional_code(fields.get('rst_sent', ''), 10),
+        'rst_rcvd': _optional_code(fields.get('rst_rcvd', ''), 10),
+        'name': _description(fields.get('name', ''), 120),
+        'qth': _description(fields.get('qth', ''), 120),
+        'gridsquare': _optional_code(fields.get('gridsquare', '').upper(), 20),
+        'comment': _description(fields.get('comment', fields.get('notes', '')), 255),
     }
 
 
