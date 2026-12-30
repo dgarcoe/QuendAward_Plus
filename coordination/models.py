@@ -457,3 +457,11 @@ class SyncDevice(models.Model):
     seen = models.DateTimeField()
     operator = models.ForeignKey(Operator, on_delete=models.CASCADE)
     last_qso = models.ForeignKey(QSO, null=True, on_delete=models.SET_NULL)
+
+
+class SyncDeletion(models.Model):
+    """Prevent delayed retries from recreating a deliberately removed contact."""
+    live_id = models.UUIDField(primary_key=True, serialize=False)
+    operator = models.ForeignKey(Operator, on_delete=models.CASCADE)
+    award = models.ForeignKey(Award, on_delete=models.CASCADE)
+    deleted_at = models.DateTimeField(auto_now_add=True)
