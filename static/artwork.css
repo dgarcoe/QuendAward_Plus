@@ -1,0 +1,8 @@
+.art-controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;min-width:0;margin:12px 0;padding:12px;border:1px solid var(--edge);border-radius:8px}
+.art-controls label,.art-controls small,.art-controls button{grid-column:1/-1}
+.art-controls label:nth-of-type(n+4){grid-column:auto}
+.art-controls :is(input,select){display:block;width:100%;min-width:0}
+.art-controls input[type=color]{height:38px;cursor:pointer}
+.art-controls button[aria-pressed=true]{background:#126477;color:white}
+.art-moving,.art-moving *{cursor:move!important;touch-action:none!important}
+#qa-stage .art-source,#qsl-front .ot-front #qa-front.art-source{position:absolute;max-width:none;transform-origin:center;object-fit:fill!important;pointer-events:none;background:transparent!important}
