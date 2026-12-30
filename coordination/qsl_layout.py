@@ -2,6 +2,7 @@
 import base64
 from io import BytesIO
 
+from .artwork_layout import add_background
 from django import forms
 from django.utils.translation import gettext_lazy as _
 from PIL import Image, ImageColor, ImageDraw, ImageFont
@@ -26,6 +27,8 @@ class Layout(forms.Form):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+        add_background(self, 'front')
+        add_background(self, 'back')
         for key, (width, height) in SIZES.items():
             fields = {
                 'x': forms.IntegerField(label='X', min_value=0, max_value=1650-width),
