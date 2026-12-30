@@ -32,7 +32,8 @@ from .render_queue import render_slot
 from .request_limits import retry_response
 from .public_lookup import Lookup, callsign_award_id, diploma_path, session_delay, public_path
 from .qsl_periods import Period, available_cards, change_period
-from .qsl_render import SIZE, background, draw_card
+from .artwork_layout import draft_artwork
+from .qsl_render import SIZE, draw_card
 
 PER_CARD = 4
 MAX_FRONT_BYTES = 10 * 1024 * 1024
@@ -216,8 +217,8 @@ def design(request, pk):
         # Unsaved drafts can differ from the stored artwork.
         layers = make_layers()
         logo = logo_uri(card)
-        front = data_uri(background(award, card.front_artwork), 'JPEG') if card.front_artwork else plain
-        back = data_uri(background(award, card.artwork), 'JPEG') if card.artwork else plain
+        front = data_uri(draft_artwork(card.front_artwork), 'JPEG') if card.front_artwork else plain
+        back = data_uri(draft_artwork(card.artwork), 'JPEG') if card.artwork else plain
     return render(request, 'coordination/qsl_design.html', dict(
         award=award, form=form, card=card, link=link, layout=layout, overlays=overlays, layers=layers,
         period=period, duplicate=duplicate, general=general,
