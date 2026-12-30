@@ -155,3 +155,45 @@ class SyncUploadTests(TestCase):
             package().write_bytes(b"test")
             response = self.client.get(url, secure=True)
             self.assertEqual(b"".join(response.streaming_content), b"test")
+
+    def manage(self, action=None, **changes):
+        token = AccessToken.objects.create(
+            user=self.user, application=self.app, token=uuid4().hex,
+            expires=timezone.now() + timedelta(minutes=5), scope="qso_write reservations qso_manage",
+        )
+        auth = {"secure": True, "HTTP_AUTHORIZATION": "Bearer " + token.token}
+        if action is None:
+            return self.client.get(reverse("oauth2_provider:ledger"), {"station": "EG1TEST"}, **auth).json()
+        return self.client.post(reverse("oauth2_provider:correct"), dict(self.data, action=action, **changes), **auth)
+
+    def test_delayed_upload(self):
+        self.slot.ended_at = timezone.now() - timedelta(seconds=10)
+        self.slot.save()
+        self.assertEqual(self.post().status_code, 201)
+        self.assertEqual(self.post().status_code, 200)
+        after = (timezone.now() - timedelta(seconds=4)).strftime("%Y-%m-%dT%H:%M:%S")
+        self.assertEqual(self.post(event_id=str(uuid4()), utc=after).json()["error"], "stale")
+        self.assertEqual(QSO.objects.count(), 1)
+
+    def test_correction_conflict_and_deletion(self):
+        self.assertEqual(self.post().status_code, 201)
+        version = self.manage()["rows"][0]["version"]
+        self.assertEqual(self.manage("replace", version=version, call="EA3TEST").status_code, 200)
+        self.assertEqual(QSO.objects.get().call, "EA3TEST")
+        self.assertEqual(self.manage("delete", version=version, confirm="delete").status_code, 409)
+        updated = self.manage()["rows"][0]["version"]
+        self.assertEqual(self.manage("delete", version=updated).status_code, 400)
+        self.assertEqual(self.manage("delete", version=updated, confirm="delete").status_code, 200)
+        self.assertFalse(QSO.objects.exists())
+        self.assertFalse(QSOUploadBatch.objects.exists())
+        self.assertEqual(self.post().json()["error"], "deleted")
+        self.assertEqual(len(self.manage()["removed"]), 1)
+
+    def test_correction_cannot_change_reservation(self):
+        self.post()
+        version = self.manage()["rows"][0]["version"]
+        self.assertEqual(self.manage("replace", version=version, band="40m").status_code, 409)
+        self.assertEqual(self.manage("replace", version=version, frequency="7.125").status_code, 400)
+        self.assertEqual(self.manage("delete", version=version, event_id=str(uuid4()),
+                                     confirm="delete").status_code, 409)
+        self.assertEqual(QSO.objects.count(), 1)
