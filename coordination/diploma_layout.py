@@ -1,10 +1,10 @@
 """One renderer for the draggable previews and the final PDF."""
-from io import BytesIO
+from .artwork_layout import add_background, compose_background
 
 import qrcode
 from django import forms
 from django.utils.translation import gettext_lazy as _
-from PIL import Image, ImageDraw, ImageFont, ImageOps
+from PIL import Image, ImageDraw, ImageFont
 
 SIZE = (2100, 1485)
 WHITE = '#f4f8ff'
@@ -32,6 +32,7 @@ class Layout(forms.Form):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+        add_background(self, 'paper')
         self.groups = []
         for key, (title, x, y, w, h, size, colour) in BLOCKS.items():
             items = {
@@ -81,19 +82,18 @@ def defaults(category):
     return {k: v.initial for k, v in Layout().fields.items()} | category.layout
 
 
-def background(artwork):
+def background(artwork, style=None):
+    return compose_background(SIZE, artwork, style, 'paper', _paper)
+
+
+def _paper():
     page = Image.new('RGB', SIZE, '#102337')
     pen = ImageDraw.Draw(page, 'RGBA')
-    if artwork:
-        with Image.open(BytesIO(artwork)) as src:
-            fitted = ImageOps.contain(src, SIZE)
-            page.paste(fitted, ((SIZE[0]-fitted.width)//2, (SIZE[1]-fitted.height)//2))
-    else:
-        for x, y in ((-150, 1280), (2250, 205)):
-            for r in range(200, 1900, 85):
-                pen.ellipse((x-r, y-r, x+r, y+r), outline=(81, 170, 192, 34), width=3)
-        for margin, width in ((50, 5), (68, 2)):
-            pen.rectangle((margin, margin, 2100-margin, 1485-margin), outline='#dcbb7a', width=width)
+    for x, y in ((-150, 1280), (2250, 205)):
+        for r in range(200, 1900, 85):
+            pen.ellipse((x-r, y-r, x+r, y+r), outline=(81, 170, 192, 34), width=3)
+    for margin, width in ((50, 5), (68, 2)):
+        pen.rectangle((margin, margin, 2100-margin, 1485-margin), outline='#dcbb7a', width=width)
     return page
 
 
