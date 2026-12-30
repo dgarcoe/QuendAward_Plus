@@ -92,14 +92,14 @@
 <th>{% translate "Modo" %}</th>
 <th>{% translate "Frecuencia" %}</th>
 <th>RST</th>
-<th>{% translate "Operador" %}</th></tr></thead><tbody>{% for qso in qsos %}<tr><td>{{ qso.qso_date|date:"Y-m-d" }}</td>
+<th>{% translate "Operador" %}</th><th>{% translate "Origen" %}</th></tr></thead><tbody>{% for qso in qsos %}<tr><td>{{ qso.qso_date|date:"Y-m-d" }}</td>
 <td>{{ qso.time_on|time:"H:i:s" }}</td>
 <td>{{ qso.call }}{% if qso.is_duplicate %} <strong class="duplicate-label">{% translate "Duplicado" %}</strong>{% endif %}</td>
 <td>{{ qso.band }}</td>
 <td>{{ qso.mode }}</td>
 <td>{{ qso.frequency|default:'—' }}</td>
 <td>{{ qso.rst_sent|default:'—' }}/{{ qso.rst_rcvd|default:'—' }}</td>
-<td>{{ qso.operator.username }}</td></tr>{% empty %}<tr><td colspan="8">{% if filtered %}{% translate "No hay contactos con estos filtros." %}{% else %}{% translate "Todavía no hay QSOs registrados." %}{% endif %}</td></tr>{% endfor %}</tbody></table></div>
+<td>{{ qso.operator.username }}</td><td>{{ qso.origin }}</td></tr>{% empty %}<tr><td colspan="9">{% if filtered %}{% translate "No hay contactos con estos filtros." %}{% else %}{% translate "Todavía no hay QSOs registrados." %}{% endif %}</td></tr>{% endfor %}</tbody></table></div>
 <nav class="pagination">{% if page.has_previous %}<a class="secondary" href="{% querystring page=page.previous_page_number %}#contacts">{% translate "Anterior" %}</a>{% endif %}<span>{% translate "Página" %} {{ page.number }} {% translate "de" %} {{ page.paginator.num_pages }}</span>{% if page.has_next %}<a class="secondary" href="{% querystring page=page.next_page_number %}#contacts">{% translate "Siguiente" %}</a>{% endif %}</nav>
     {% elif qso_count %}
     <script src="{% static 'qso-charts.js' %}" defer></script>
