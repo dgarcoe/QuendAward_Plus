@@ -2,9 +2,9 @@
 {% block content %}
 {% if form %}
 <link rel="stylesheet" href="{% static 'qsl.css' %}?v=3">
-<script defer src="{% static 'qsl.js' %}?v=6"></script>
+<script defer src="{% static 'qsl.js' %}?v=7"></script>
 {% endif %}
-<link rel="stylesheet" href="{% static 'diploma.css' %}?v=2">
+<link rel="stylesheet" href="{% static 'diploma.css' %}?v=3">
 {% include 'coordination/award_nav.html' with area='diplomas' %}
 {% url 'diploma-manage' award.pk as list_url %}
 {% if not form %}
@@ -117,7 +117,7 @@
 <span class="dp-panel"></span><span class="dp-divider"></span>
 {% for key, src in layers.items %}<img class="qa-layer" data-key="{{ key }}" draggable="false" src="{{ src }}" alt="{{ key }}">{% endfor %}
 </div>
-<p class="muted">{% translate "Ejemplo con datos ficticios" %} · {% translate "Arrastra cada bloque o ajusta sus coordenadas." %}</p>
+<p class="muted">{% translate "Ejemplo con datos ficticios" %} · {% translate "Marca los campos que quieras incluir. Arrastra para mover y usa la esquina inferior derecha para cambiar el tamaño." %}</p>
 <p id="qa-error" role="alert" hidden>{% translate "No se pudo actualizar la vista previa." %}</p>
 </div>
 <div class="outlined qa-controls">
@@ -130,7 +130,7 @@
 <p><label>{{ layout.divider }} {{ layout.divider.label }}</label></p>
 {% for key, title, fields in layout.groups %}
 <details data-panel="{{ key }}" {% if key == 'recipient' or layout.errors %}open{% endif %}><summary>{{ title }}</summary>
-<div class="qa-fields">{% for field in fields %}<label {% if 'font' in field.name %}class="wide"{% endif %}>{{ field.label }} {{ field }}{{ field.errors }}</label>{% endfor %}</div>
+<div class="qa-fields">{% for field in fields %}<label {% if 'visible' in field.name %}data-visibility{% elif 'font' in field.name %}class="wide"{% endif %}>{{ field.label }} {{ field }}{{ field.errors }}</label>{% endfor %}</div>
 </details>{% endfor %}
 </div></div>
 <p><label>{{ form.enabled }} {{ form.enabled.label }}</label></p>
