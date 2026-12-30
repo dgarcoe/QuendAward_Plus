@@ -38,7 +38,10 @@ def touch(request, qso=None):
 
 
 def package():
-    return Path(settings.BASE_DIR) / "QuendaSync-Windows-x64-Integration.zip"
+    folder = Path(settings.BASE_DIR)
+    new = folder / "QuendaSync-Windows-x64-Recovery.zip"
+    old = folder / "QuendaSync-Windows-x64-Integration.zip"
+    return old if not new.is_file() and old.is_file() else new
 
 
 @login_required
