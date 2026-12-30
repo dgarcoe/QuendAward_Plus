@@ -82,6 +82,19 @@
   }
   tick();
   setInterval(tick, 1000);
+  const panel = document.getElementById('dx-cluster');
+  const frequency = panel?.querySelector('input[name="frequency"]');
+  if (frequency && !frequency.value) {
+    let manual = false;
+    frequency.addEventListener('input', () => { manual = true; });
+    const prefill = () => {
+      if (manual || !panel.open) return;
+      const khz = Number(document.querySelector('#live-matrix [data-sync-khz]')?.dataset.syncKhz);
+      frequency.value = khz > 0 && khz <= 999999.9 ? (Math.round(khz * 10) / 10).toFixed(1) : '';
+    };
+    panel.addEventListener('toggle', prefill);
+    prefill();
+  }
   document.querySelector('[data-open-dx]')?.addEventListener('click', () => {
     document.getElementById('dx-cluster').open = true;
   });
