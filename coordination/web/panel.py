@@ -20,7 +20,7 @@ def activity_snapshot(request, award):
     )
     cutoff = timezone.now() - timedelta(seconds=55)
     for row in rows:
-        row.sync_online = bool(row.sync_seen_at and row.sync_seen_at >= cutoff)
+        row.sync_online = bool(not award.sync_disabled and row.sync_seen_at and row.sync_seen_at >= cutoff)
         row.sync_khz = f"{row.sync_hz / 1000:.2f}" if row.sync_online and row.sync_hz else ""
     signature = [
         request.LANGUAGE_CODE,
