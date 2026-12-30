@@ -131,7 +131,7 @@ MIDDLEWARE.append('coordination.security.SessionPolicy')
 
 INSTALLED_APPS += ["oauth2_provider"]
 OAUTH2_PROVIDER = {
-    "SCOPES": {"profile": "Consultar tu nombre de operador"},
+    "SCOPES": {"profile": "Consultar tu nombre de operador", "reservations": "Consultar tus reservas activas"},
     "PKCE_REQUIRED": True,
     "COMPLIANT_BCP_RFC9700_PKCE_METHOD": True,
     "ACCESS_TOKEN_EXPIRE_SECONDS": 600,
