@@ -256,3 +256,11 @@ div.operator-choices{max-height:320px;overflow:auto;margin-top:8px}
   .station .award-selector,.station .selector-row,.station select{min-width:0}
   .station select{max-width:min(100%,29vw)}
 }
+
+#live-matrix td.occupied.sync-active :is(form,button){height:auto;min-height:0}
+#live-matrix .sync-presence{font-size:11px;line-height:1.2;padding:1px 2px 3px;overflow-wrap:anywhere}
+#live-matrix .sync-presence small{font-size:inherit}
+@media(max-width:700px){
+  #live-matrix .sync-presence{font-size:9px}
+  #live-matrix .sync-presence b{display:none}
+}
