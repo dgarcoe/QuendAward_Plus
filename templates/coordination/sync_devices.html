@@ -1,0 +1,32 @@
+{% extends "base.html" %}{% load i18n tz %}
+{% block content %}
+<h1>QuendaSync</h1>
+<p><a href="{% url 'settings' %}">← {% translate "Configuración" %}</a></p>
+<section class="outlined">
+<h2>{% translate "Windows de 64 bits" %}</h2>
+{% if available %}<a class="secondary" href="{% url 'oauth2_provider:download' %}">{% translate "Descargar QuendaSync para Windows" %}</a>
+{% else %}<p>{% translate "Todavía no hay un paquete disponible en este servidor." %}</p>{% endif %}
+<ol>
+<li>{% translate "Descomprime el ZIP, abre QuendaSync.exe e inicia sesión con esta cuenta." %}</li>
+<li>{% translate "Reserva banda y modo. Usa el indicativo especial como indicativo de estación." %}</li>
+<li>{% translate "Envía los contactos por UDP a" %} <code>127.0.0.1:12060</code> (N1MM+, WSJT-X, JTDX).</li>
+<li>{% translate "Para preparar spots con la frecuencia TX, activa RadioInfo y comparte la frecuencia desde QuendaSync." %}</li>
+</ol>
+<a href="https://github.com/dgarcoe/QuendaSync#readme">{% translate "Guía de configuración" %}</a>
+</section>
+<h2>{% translate "Mis equipos" %}</h2>
+<p>{% translate "Cada autorización tiene un número que aparece en QuendaSync. Revocar una autorización no elimina los contactos guardados." %}</p>
+{% for device in devices %}
+<section class="outlined">
+<h3>#{{ device.pk }} · {{ device.label|default:"QuendaSync" }}</h3>
+<p>{% translate "Última comunicación" %} · {{ device.seen|utc|date:"Y-m-d H:i:s" }} UTC</p>
+<p>{% translate "Último QSO recibido" %} · {% if device.last_qso %}{{ device.last_qso.call }} · {{ device.last_qso.origin }} · {{ device.last_qso.created_at|utc|date:"Y-m-d H:i:s" }} UTC{% else %}—{% endif %}</p>
+<form method="post">{% csrf_token %}<input type="hidden" name="device" value="{{ device.pk }}">
+<label>{% translate "Nombre del equipo" %} <input name="label" maxlength="64" value="{{ device.label }}"></label>
+<button name="action" value="rename">{% translate "Guardar nombre" %}</button></form>
+<details><summary>{% translate "Revocar acceso" %}</summary>
+<form method="post">{% csrf_token %}<input type="hidden" name="device" value="{{ device.pk }}">
+<button class="danger" name="action" value="revoke">{% translate "Confirmar revocación del equipo" %} #{{ device.pk }}</button></form></details>
+</section>
+{% empty %}<p>{% translate "No hay equipos vinculados. Abre QuendaSync para actualizar la lista." %}</p>{% endfor %}
+{% endblock %}
