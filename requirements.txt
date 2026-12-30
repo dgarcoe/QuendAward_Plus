@@ -9,3 +9,4 @@ Authlib==1.9.11
 requests==2.34.2
 ldap3==2.9.1
 qrcode==8.2
+django-oauth-toolkit==3.4.2
