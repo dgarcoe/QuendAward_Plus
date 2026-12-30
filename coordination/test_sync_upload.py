@@ -18,7 +18,7 @@ class SyncUploadTests(TestCase):
             started_at=timezone.now() - timedelta(minutes=5),
         )
         self.app = Application.objects.create(
-            name="QuendaSync", client_type="public", authorization_grant_type="authorization-code"
+            name="QuendaSync", client_id="quendasync", client_type="public", authorization_grant_type="authorization-code"
         )
         self.data = dict(reservation=self.slot.pk, station="EG1TEST", band="20m",
                          mode="SSB", frequency="14.234", call="EA2ABC", event_id=str(uuid4()),
@@ -100,3 +100,58 @@ class SyncUploadTests(TestCase):
         self.assertFalse(row.sync_online)
         self.assertEqual(row.sync_khz, "")
         self.assertEqual(revision, offline)
+
+    def test_disabled_award(self):
+        self.award.sync_disabled = True
+        self.award.save()
+        self.assertEqual(self.beat().status_code, 409)
+        self.assertEqual(self.post().json()["error"], "disabled")
+        self.assertFalse(QSO.objects.exists())
+
+    def test_origin(self):
+        self.assertEqual(self.post(origin="unknown").status_code, 400)
+        self.assertEqual(self.post(origin="JTDX").status_code, 201)
+        self.assertEqual(QSO.objects.get().origin, "JTDX")
+
+    def test_device_isolation(self):
+        from oauth2_provider.models import RefreshToken
+        from .models import SyncDevice
+
+        def link():
+            access = AccessToken.objects.create(
+                user=self.user, application=self.app, token=uuid4().hex,
+                expires=timezone.now() + timedelta(minutes=5), scope="profile reservations qso_write",
+            )
+            RefreshToken.objects.create(user=self.user, application=self.app, token=uuid4().hex,
+                                        access_token=access, token_family=uuid4())
+            auth = {"HTTP_AUTHORIZATION": "Bearer " + access.token}
+            response = self.client.get(reverse("oauth2_provider:station"), secure=True, **auth)
+            return response.json()["device"], auth
+
+        first, headers = link()
+        second, other_headers = link()
+        self.assertNotEqual(first, second)
+        self.client.post(reverse("oauth2_provider:upload"), self.data, secure=True, **headers)
+        self.assertEqual(SyncDevice.objects.get(pk=first).last_qso.call, "EA2ABC")
+        url = reverse("oauth2_provider:devices")
+        self.client.force_login(Operator.objects.create(username="OTHER"))
+        action = {"device": first, "action": "revoke"}
+        self.assertEqual(self.client.post(url, action, secure=True).status_code, 404)
+        self.client.force_login(self.user)
+        self.assertEqual(self.client.post(url, action, secure=True).status_code, 302)
+        endpoint = reverse("oauth2_provider:station")
+        self.assertEqual(self.client.get(endpoint, secure=True, **headers).status_code, 403)
+        self.assertEqual(self.client.get(endpoint, secure=True, **other_headers).json()["device"], second)
+
+    def test_authenticated_download(self):
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        from .sync_devices import package
+        url = reverse("oauth2_provider:download")
+        with TemporaryDirectory() as folder, self.settings(BASE_DIR=Path(folder)):
+            self.assertEqual(self.client.get(url, secure=True).status_code, 302)
+            self.client.force_login(self.user)
+            self.assertEqual(self.client.get(url, secure=True).status_code, 404)
+            package().write_bytes(b"test")
+            response = self.client.get(url, secure=True)
+            self.assertEqual(b"".join(response.streaming_content), b"test")
