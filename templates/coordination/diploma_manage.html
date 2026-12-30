@@ -109,6 +109,8 @@
 <h3>{% translate "Diseño del diploma" %}</h3>
 {{ layout.non_field_errors }}
 {% include "coordination/design_layers.html" %}
+<link rel="stylesheet" href="{% static 'artwork.css' %}">
+<script defer src="{% static 'artwork.js' %}"></script>
 <div class="qa-editor">
 <div class="qa-preview">
 <label><input type="checkbox" checked id="qa-snap"> {% translate "Guías de alineación" %} · {% translate "Alt para mover libremente" %}</label>
@@ -124,6 +126,7 @@
 <p>{{ form.image.label_tag }} {{ form.image }}{{ form.image.errors }}</p>
 <p class="muted">JPG, PNG, GIF · 2100 × 1485 px · 5 MB</p>
 <p><label>{{ form.reset }} {{ form.reset.label }}</label></p>
+{% include "coordination/artwork_controls.html" with face="paper" controls=layout.paper_controls %}
 
 <label>{{ layout.heading_text.label }} {{ layout.heading_text }}</label>{{ layout.heading_text.errors }}
 <p><label>{{ layout.panel }} {{ layout.panel.label }}</label></p>
