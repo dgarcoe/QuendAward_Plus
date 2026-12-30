@@ -78,6 +78,10 @@ def read_fields(raw):
     return fields
 
 
+def band_for_frequency(freq):
+    return next((name for name, low, high in _BAND_RANGES if low <= freq <= high), '')
+
+
 def normalize_contact(fields):
     call = fields.get('call', '').upper()
     d, t = fields.get('qso_date', ''), fields.get('time_on', '')
@@ -91,7 +95,7 @@ def normalize_contact(fields):
     if freq is not None and (not freq.is_finite() or not 0 < freq < 10000000):
         freq = None
     if not band and freq:
-        band = next((name for name, low, high in _BAND_RANGES if low <= freq <= high), '')
+        band = band_for_frequency(freq)
     mode = fields.get('submode') or fields.get('mode', '')
     if not band or not mode:
         return None

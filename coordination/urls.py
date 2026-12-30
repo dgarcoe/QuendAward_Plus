@@ -16,7 +16,7 @@ from . import (
     scim,
     telegram,
 )
-from .web import accounts, activity, awards, logbook, reservations
+from .web import accounts, activity, awards, live_qso, logbook, reservations
 
 urlpatterns = [
     # Accounts and identity
@@ -36,6 +36,7 @@ urlpatterns = [
     path('awards/<int:pk>/', activity.award_detail, name='award'),
     path('awards/<int:pk>/reserve/', reservations.reserve_view, name='reserve'),
     path('reservations/<int:pk>/release/', reservations.release_view, name='release'),
+    path('awards/<int:pk>/qsos/live/', live_qso.submit, name='live-qso'),
     path('awards/<int:pk>/qsos/', logbook.qso_log, name='qso-log'),
     path('awards/<int:pk>/qsos/progress/<uuid:token>/', logbook.qso_progress, name='qso-progress'),
     path('awards/<int:pk>/qsos/clear/', logbook.qso_clear, name='qso-clear'),

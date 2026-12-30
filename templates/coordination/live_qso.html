@@ -1,0 +1,25 @@
+{% load i18n static %}
+<link rel="stylesheet" href="{% static 'live-qso.css' %}">
+<script defer src="{% static 'live-qso.js' %}"></script>
+<form id="live-qso" method="post" action="{% url 'live-qso' award.pk %}" autocomplete="off" hidden>
+{% csrf_token %}
+<input type="hidden" name="reservation" value="{{ own_slot.pk }}">
+<details open><summary>QSO · {{ award.name }} · {{ own_slot.band }} · {{ own_slot.mode }}</summary>
+<fieldset>
+<label class="live-call">{% translate "Corresponsal" %}
+<input name="call" required maxlength="20" placeholder="EA1ABC" autocapitalize="characters" spellcheck="false" autocorrect="off" enterkeyhint="send"></label>
+{% with mode=own_slot.mode %}
+<label>RST ↑<input name="rst_sent" aria-label="RST TX" maxlength="10" value="{% if mode == 'SSB' or mode == 'FM' %}59{% elif mode == 'CW' or mode == 'RTTY' %}599{% endif %}"></label>
+<label>RST ↓<input name="rst_rcvd" aria-label="RST RX" maxlength="10" value="{% if mode == 'SSB' or mode == 'FM' %}59{% elif mode == 'CW' or mode == 'RTTY' %}599{% endif %}"></label>
+{% endwith %}
+<button type="submit">{% translate "Guardar" %} QSO ↵</button>
+<details><summary>{% translate "Más" %}</summary>
+<label>{% translate "Frecuencia" %} (MHz)<input inputmode="decimal" name="frequency" maxlength="14"></label>
+<label>{% translate "Comentario" %}<input name="comment" maxlength="255"></label>
+</details>
+</fieldset>
+<div class="live-feedback"><span role="status" aria-live="polite"></span>
+<button type="button" class="secondary" data-undo hidden>{% translate "Deshacer" %}</button>
+<a href="{% url 'qso-log' award.pk %}">{% translate "Libro de QSOs" %} ↗</a></div>
+</details>
+</form>

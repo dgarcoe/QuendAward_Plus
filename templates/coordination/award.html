@@ -3,6 +3,7 @@
 
 <div class="activity-heading"><h1>{% translate "Actividad" %}</h1>
 <a class="secondary" data-open-dx href="#dx-cluster">DX Cluster</a></div>
+{% if own_slot and award.operating %}{% include "coordination/live_qso.html" %}{% endif %}
 <div id="live-matrix" data-revision="{{ matrix_revision }}" data-live-url="{% url 'activity-state' award.pk %}">{% include 'coordination/live_matrix.html' %}</div>
 <p class="muted small"><span id="live-status" role="status" aria-live="polite">{% translate "Conectando la actualización automática…" %}</span></p>
 <details class="outlined award-info"><summary>{% translate "ℹ️ Información del indicativo especial" %}</summary><div class="award-presentation">

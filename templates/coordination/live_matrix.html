@@ -1,4 +1,4 @@
-{% load i18n %}<div class="matrix-toolbar">
+{% load i18n %}<div class="matrix-toolbar" data-live-slot="{{ own_slot.pk|default:'' }}">
 {% if own_slot %}
 <b class="tx">TX</b><strong>{{ award.name }}</strong>
 <strong>{{ own_slot.band }} · {{ own_slot.mode }}</strong>
