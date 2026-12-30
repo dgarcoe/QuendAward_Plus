@@ -11,6 +11,26 @@
   const box = form.querySelector('fieldset');
   const status = form.querySelector('[role=status]');
   const undo = form.querySelector('[data-undo]');
+  const note = form.querySelector('#frequency-note');
+  const messages = {
+    es:{format:'Introduce kHz sin separador de miles, p. ej. 14250,5.',band:'No corresponde a la reserva',region:'Fuera del rango habitual (EA)',cw:'Fuera del segmento habitual de CW',mode:'Revisa el segmento para',unknown:'Comprueba tu autorización. Sin plan local para esta banda.'},
+    gl:{format:'Introduce kHz sen separador de milleiros, p. ex. 14250,5.',band:'Non corresponde á reserva',region:'Fóra do rango habitual (EA)',cw:'Fóra do segmento habitual de CW',mode:'Revisa o segmento para',unknown:'Comproba a túa autorización. Sen plan local para esta banda.'},
+    en:{format:'Enter kHz without thousands separators, e.g. 14250.5.',band:'Reservation mismatch',region:'Outside usual range (EA)',cw:'Outside usual CW segment',mode:'Check the segment for',unknown:'Check your authorization. No local plan for this band.'}
+  };
+  function checkFrequency() {
+    const input = fields.frequency;
+    const result = liveFrequency(input.value, box.dataset.band, box.dataset.mode);
+    const code = result.error || result.warning;
+    const strings = messages[document.documentElement.lang] || messages.es;
+    note.hidden = !code;
+    note.toggleAttribute('data-error', !!result.error);
+    note.textContent = code ? '⚠ '+strings[code]+' '+(result.hint || '') : '';
+    input.setAttribute('aria-invalid', String(!!result.error));
+    return result;
+  }
+  fields.frequency.addEventListener('input',checkFrequency);
+  fields.frequency.addEventListener('focus', e => e.target.select());
+  checkFrequency();
   let busy = false, stale = false, last, pending;
   function show(text, error=false) {
     status.textContent = text;
@@ -41,11 +61,13 @@
     if (busy || stale) return;
     if (remove && (!last || !confirm(msg[6]+' '+last.call))) return;
     const data = new FormData(form);
-    data.set('frequency',fields.frequency.value.trim().replace(',','.'));
     if (remove) {
       data.set('action','undo');
       data.set('token',last.id);
     } else {
+      const frequency = checkFrequency();
+      if (frequency.error) { fields.frequency.focus(); fields.frequency.select(); return; }
+      data.set('frequency', frequency.mhz);
       const key = JSON.stringify([...data]);
       if (pending?.key !== key) {
         const token = crypto.getRandomValues(new Uint8Array(16));
