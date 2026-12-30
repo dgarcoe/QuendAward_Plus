@@ -11,6 +11,8 @@ from django.views.decorators.cache import never_cache
 from oauth2_provider import views
 from oauth2_provider.decorators import protected_resource
 
+from coordination import sync_devices
+
 app_name = "oauth2_provider"
 
 
@@ -36,7 +38,7 @@ def station(request):
         return JsonResponse({"error": "inactive"}, status=403)
     now = timezone.now()
     rows = Reservation.objects.filter(
-        operator=user, ended_at__isnull=True, started_at__lte=now,
+        operator=user, award__sync_disabled=False, ended_at__isnull=True, started_at__lte=now,
     ).select_related("award").order_by("award__name")
     active = [
         {"reservation": row.pk, "callsign": row.award.name, "band": row.band, "mode": row.mode}
@@ -44,7 +46,7 @@ def station(request):
         if row.award.operating_at(now) and row.award.allows(row.band, row.mode)
         and can_access(user, row.award)
     ]
-    return JsonResponse({"operator_id": user.pk, "username": user.get_username(), "reservations": active})
+    return JsonResponse({"device": sync_devices.touch(request), "operator_id": user.pk, "username": user.get_username(), "reservations": active})
 
 
 @csrf_exempt
@@ -83,6 +85,8 @@ def upload(request):
     award = Award.objects.select_for_update().filter(pk=award_id).first()
     if not award or not can_access(user, award):
         return JsonResponse({"error": "reservation"}, status=409)
+    if award.sync_disabled:
+        return JsonResponse({"error": "disabled"}, status=409)
     slot = Reservation.objects.select_for_update().filter(
         pk=reservation, operator=user, award=award
     ).first()
@@ -110,11 +114,15 @@ def upload(request):
     if rows.filter(call=values["call"], band=slot.band, mode=slot.mode,
                    qso_date=instant.date(), time_on=instant.time()).exists():
         return JsonResponse({"error": "duplicate"}, status=409)
-    QSO.objects.create(operator=user, award=award, batch_id=batch_id, live_id=key, **values)
+    origin = data.get("origin", "QuendaSync")
+    if origin not in ("N1MM+", "WSJT-X", "JTDX", "QuendaSync"):
+        return JsonResponse({"error": "invalid"}, status=400)
+    row = QSO.objects.create(origin=origin, operator=user, award=award, batch_id=batch_id, live_id=key, **values)
     batch, _ = QSOUploadBatch.objects.get_or_create(
         token=batch_id, defaults=dict(operator=user, award=award,
-                                    filename=f"N1MM · {slot.band} {slot.mode} · {slot.pk}"),
+                                    filename=f"QuendaSync · {slot.band} {slot.mode} · {slot.pk}"),
     )
+    sync_devices.touch(request, row)
     batch.parsed += 1
     batch.inserted += 1
     batch.save(update_fields=["parsed", "inserted"])
@@ -143,7 +151,7 @@ def presence(request):
         return JsonResponse({"error": "invalid"}, status=400)
     now = timezone.now()
     rows = Reservation.objects.filter(
-        pk=pk, operator=user, ended_at__isnull=True, started_at__lte=now,
+        pk=pk, operator=user, award__sync_disabled=False, ended_at__isnull=True, started_at__lte=now,
     )
     slot = rows.select_related("award").first()
     if (not slot or not can_access(user, slot.award) or not slot.award.operating_at(now)
@@ -161,6 +169,8 @@ def presence(request):
 
 
 urlpatterns = [
+    path("devices/", sync_devices.devices, name="devices"),
+    path("download/", sync_devices.download, name="download"),
     path("presence/", presence, name="presence"),
     path("contacts/", upload, name="upload"),
     path("station/", station, name="station"),
