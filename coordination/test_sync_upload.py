@@ -49,3 +49,54 @@ class SyncUploadTests(TestCase):
         self.assertEqual(self.post(mode="CW").status_code, 409)
         self.assertEqual(self.post(utc="2000-01-01T00:00:00").status_code, 409)
         self.assertFalse(QSO.objects.exists())
+
+    def beat(self, user=None, scope="reservations qso_write", hz=14250000, mode="SSB"):
+        token = AccessToken.objects.create(
+            user=user or self.user, application=self.app, token=uuid4().hex,
+            expires=timezone.now() + timedelta(minutes=5), scope=scope,
+        )
+        return self.client.post(reverse("oauth2_provider:presence"),
+                                dict(reservation=self.slot.pk, hz=hz, mode=mode),
+                                secure=True, HTTP_AUTHORIZATION="Bearer " + token.token)
+
+    def test_presence(self):
+        self.assertEqual(self.beat(scope="reservations").status_code, 403)
+        self.assertEqual(self.beat(user=Operator.objects.create(username="OTHER")).status_code, 409)
+        self.assertEqual(self.beat(hz=7125000).status_code, 400)
+        self.assertEqual(self.beat(mode="CW").status_code, 400)
+        self.assertEqual(self.beat().status_code, 200)
+        self.slot.refresh_from_db()
+        self.assertEqual(self.slot.sync_hz, 14250000)
+        self.assertEqual(self.beat(hz=0).status_code, 200)
+        self.slot.refresh_from_db()
+        self.assertIsNone(self.slot.sync_hz)
+        self.assertIsNotNone(self.slot.sync_seen_at)
+        self.slot.ended_at = timezone.now()
+        self.slot.save()
+        self.assertEqual(self.beat().status_code, 409)
+        self.assertFalse(QSO.objects.exists())
+
+    def test_matrix_expiry(self):
+        from types import SimpleNamespace
+        from coordination.web.panel import activity_snapshot
+
+        request = SimpleNamespace(user=self.user, LANGUAGE_CODE="es")
+        def snapshot():
+            rows, revision = activity_snapshot(request, self.award)
+            return rows[0], revision
+
+        _, offline = snapshot()
+        self.assertEqual(self.beat().status_code, 200)
+        row, live = snapshot()
+        self.assertTrue(row.sync_online)
+        self.assertEqual(row.sync_khz, "14250.00")
+        self.assertNotEqual(live, offline)
+        self.beat()
+        self.assertEqual(snapshot()[1], live)
+        self.beat(hz=14251000)
+        self.assertNotEqual(snapshot()[1], live)
+        Reservation.objects.filter(pk=self.slot.pk).update(sync_seen_at=timezone.now()-timedelta(seconds=60))
+        row, revision = snapshot()
+        self.assertFalse(row.sync_online)
+        self.assertEqual(row.sync_khz, "")
+        self.assertEqual(revision, offline)
