@@ -3,6 +3,7 @@ from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
 from django.core.paginator import Paginator
 from django.db import transaction
+from django.urls import reverse
 from django.http import HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.cache import never_cache
@@ -15,6 +16,12 @@ from ..qso_filters import scoped_log
 from ..qso_statistics import log_statistics
 from ..qso_upload import submit_upload, upload_form
 from ..services import can_change_log, require_log_change
+
+
+def _return_to_log(request, pk):
+    if request.GET.get('from') == 'manage':
+        return redirect(reverse('qso-log', args=[pk]) + '?from=manage&view=manage')
+    return redirect('qso-log', pk=pk)
 
 
 @login_required
@@ -49,7 +56,7 @@ def qso_log(request, pk):
     if request.method == 'POST' and form is not None and form.is_valid():
         result = submit_upload(request, award, form)
         if result is None:
-            return redirect('qso-log', pk=pk)
+            return _return_to_log(request, pk)
         form = upload_form(request, award, manager)
     section = request.GET.get('section', 'timeline')
     if section not in ('timeline', 'matrix', 'bands', 'hours', 'dxcc', 'map'):
@@ -101,6 +108,7 @@ def qso_log(request, pk):
             'award': award,
             'awards': visible_awards(request.user, include_closed=True),
             'tab': 'qso',
+            'in_management': manager and request.GET.get('from') == 'manage',
             'section': section,
             'form': form,
             'qsos': page,
@@ -158,7 +166,7 @@ def qso_batch_delete(request, pk, token):
     removed = QSO.objects.filter(award=award, batch_id=token).delete()[0]
     batch.delete()
     messages.success(request, f'Importación deshecha: {removed} QSOs eliminados.')
-    return redirect('qso-log', pk=pk)
+    return _return_to_log(request, pk)
 
 
 @login_required
@@ -193,9 +201,9 @@ def qso_clear(request, pk):
     require_log_change(request.user, award)
     if request.POST.get('confirm', '').strip().upper() != award.name.upper():
         messages.error(request, 'Escribe el indicativo especial para confirmar el borrado.')
-        return redirect('qso-log', pk=pk)
+        return _return_to_log(request, pk)
     list(award.qso_batches.select_for_update().order_by('pk').values_list('pk', flat=True))
     removed = QSO.objects.filter(award=award).delete()[0]
     award.qso_batches.all().delete()
     messages.success(request, f'Libro de {award.name} vaciado. QSOs eliminados: {removed}.')
-    return redirect('qso-log', pk=pk)
+    return _return_to_log(request, pk)
