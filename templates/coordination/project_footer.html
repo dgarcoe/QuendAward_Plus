@@ -1,0 +1,8 @@
+<footer class="project-footer">
+  <strong>QuendAward Plus</strong> ·
+  {% if current_language == 'en' %}Free software licensed under{% elif current_language == 'gl' %}Software libre baixo a licenza{% else %}Software libre bajo licencia{% endif %}
+  <a href="https://github.com/ea1rkv/QuendAward_Plus/blob/main/LICENSE">GNU GPLv3+</a> ·
+  <a href="https://github.com/ea1rkv/QuendAward_Plus">{% if current_language == 'en' %}Source code{% elif current_language == 'gl' %}Código fonte{% else %}Código fuente{% endif %}</a>
+  <br>
+  {% if current_language == 'en' %}Developed by{% elif current_language == 'gl' %}Desenvolvido por{% else %}Desarrollado por{% endif %} Daniel García Coego · EA1RFI
+</footer>
