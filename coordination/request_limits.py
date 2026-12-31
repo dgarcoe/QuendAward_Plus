@@ -71,11 +71,14 @@ def retry_response(seconds, status=429):
         else _('Demasiadas solicitudes. Reintenta en %(seconds)s segundos.')
     )
     text = message % {'seconds': seconds}
+    headers = {'Retry-After': str(seconds), 'Cache-Control': 'no-store'}
+    if status == 503:
+        headers['X-Download-Queue'] = 'busy'
     return HttpResponse(
         text,
         status=status,
         content_type='text/plain; charset=utf-8',
-        headers={'Retry-After': str(seconds), 'Cache-Control': 'no-store'},
+        headers=headers,
     )
 
 
