@@ -60,5 +60,6 @@ def backups(request):
     entries = BackupAudit.objects.order_by('-pk')
     return render(request, 'coordination/backups.html', {
         'postgres': postgres, 'tab': 'admin', 'section': 'backups',
+        'backup_hashes': list(entries.filter(action__in=('dump', 'restore')).values_list('sha256', flat=True)),
         'history': entries[:25], 'last_dump': entries.filter(action='dump').first(),
     })
