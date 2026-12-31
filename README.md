@@ -67,6 +67,23 @@ Edit `.env` using the settings below. For an external Nginx container on `ea1rfi
 
 With Nginx on the host, forward requests to `http://127.0.0.1:8001`. Open your public HTTPS URL and sign in with the superuser you created. For development without Docker, follow the [Python and SQLite setup](docs/operacion.md#arranque-local).
 
+### Verify and restore a database backup
+
+An active superuser or an authorized coordinator can download a PostgreSQL archive from Administration → Backups. Select a file there to compare its SHA-256 with recorded downloads and restores locally in a secure browser. The browser reads the entire file into memory. An unknown hash can also mean the file was created with the CLI or on another installation. A matching hash does not test restoration.
+
+Use only trusted QuendAward Plus archives. Restoring SQL can execute code with database privileges. Keep Authentik, environment files, private keys and certificates backed up separately. Ensure sufficient space for an extra database, the temporary rehearsal and the safety dump. Use a maintenance window, stop external writers and keep the deployment configuration unchanged during recovery.
+
+```bash
+# Optional isolated PostgreSQL rehearsal only
+sh deploy/restore-rehearsal.sh "$HOME/my-backup.dump"
+# Interactive recovery on the Docker host with the current application image
+./deploy.sh restore "$HOME/my-backup.dump"
+```
+
+The command rehearses the archive in a disposable container, restores a staging database and migrates it before showing both sets of counts. Anything except **RESTAURAR** cancels the switch. Confirmation replaces all Plus data, including accounts and permissions, and clears Django sessions. Check synchronized identities, device grants and pending jobs after recovery.
+
+The script pauses the application services, writes a safety dump under `~/quendaward-backups/` and swaps database names in a transaction. It retains the previous database as `qa_previous_...`. Keep both protected. If startup fails after the switch, the restored database remains active. Check `./deploy.sh status` and logs before retrying startup. To revert, use the same restore command with the printed safety dump. Remove retained databases manually only after verifying recovery.
+
 ## ⚙️ Configuration
 
 Start with [`.env.example`](.env.example). Keep the populated file private.
