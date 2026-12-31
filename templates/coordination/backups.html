@@ -1,4 +1,4 @@
-{% extends 'base.html' %}{% load i18n tz %}
+{% extends 'base.html' %}{% load i18n tz static %}
 {% block content %}
 <h2>{% translate "Administración" %}</h2>
 {% include 'coordination/control_tabs.html' %}
@@ -10,6 +10,27 @@
 {% else %}<p>{% translate "La descarga requiere PostgreSQL." %}</p>{% endif %}
 {% if last_dump %}
 <p>{% if current_language == 'en' %}Last backup generated{% elif current_language == 'gl' %}Última copia xerada{% else %}Última copia generada{% endif %} · <strong>{{ last_dump.created_at|utc|date:'Y-m-d H:i' }} UTC</strong> · {{ last_dump.actor }}</p>
+{% endif %}
+{% if postgres %}
+<section class="outlined" data-backup-check
+{% if current_language == 'en' %}
+ data-busy="Checking…" data-match="Exact match with a recorded backup." data-invalid="Invalid archive header." data-unknown="No matching backup in this installation’s history." data-error="Unable to check this file.">
+ <h3>Verify a backup</h3>
+ <p>The file stays in your browser. This compares its SHA-256 with the history. Test the actual restore on the server.</p>
+{% elif current_language == 'gl' %}
+ data-busy="Comprobando…" data-match="Coincide exactamente cunha copia rexistrada." data-invalid="Cabeceira de ficheiro non válida." data-unknown="Non hai coincidencias no historial desta instalación." data-error="Non se puido comprobar o ficheiro.">
+ <h3>Comprobar unha copia</h3>
+ <p>O ficheiro queda no navegador. Compárase o seu SHA-256 co historial. A proba de restauración faise no servidor.</p>
+{% else %}
+ data-busy="Comprobando…" data-match="Coincide exactamente con una copia registrada." data-invalid="Cabecera de archivo no válida." data-unknown="Sin coincidencias en el historial de esta instalación." data-error="No se pudo comprobar el archivo.">
+ <h3>Comprobar una copia</h3>
+ <p>El archivo permanece en tu navegador. Se compara su SHA-256 con el historial. La prueba de restauración se hace en el servidor.</p>
+{% endif %}
+<label>PostgreSQL (.dump) <input type="file" accept=".dump" id="backup-file"></label>
+<p style="overflow-wrap:anywhere"><output for="backup-file" role="status"></output></p>
+</section>
+{{ backup_hashes|json_script:"backup-hashes" }}
+<script defer src="{% static 'backup-check.js' %}"></script>
 {% endif %}
 <h3>{% translate "Historial de copias" %}</h3>
 <div class="table-scroll"><table class="history-table"><thead><tr><th>UTC</th><th>{% translate "Operador" %}</th><th>{% translate "Acción" %}</th><th>SHA-256</th></tr></thead><tbody>
