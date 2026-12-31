@@ -4,11 +4,16 @@ from collections import deque
 from contextlib import contextmanager
 from datetime import timedelta
 from threading import Condition
+from uuid import UUID
 from time import monotonic, sleep
 
 from django.conf import settings
 from django.db import connection, transaction
+from django.http import JsonResponse
 from django.utils import timezone
+from django.utils.crypto import salted_hmac
+from django.views.decorators.cache import never_cache
+from django.views.decorators.http import require_GET
 
 from .models import RenderTicket
 
@@ -66,7 +71,7 @@ def unlock(index):
 
 
 @contextmanager
-def postgres_slot():
+def postgres_slot(tracking_key=''):
     # Serialize admission only. Do not hold an open transaction while waiting or rendering.
     ticket = slot = None
     deadline = monotonic() + settings.PUBLIC_QUEUE_SECONDS
@@ -80,6 +85,7 @@ def postgres_slot():
                 slot = try_slot(cursor)
             if slot is None and waiting < settings.PUBLIC_QUEUE_SIZE:
                 ticket = RenderTicket.objects.create(
+                    tracking_key=tracking_key,
                     expires_at=now + timedelta(seconds=settings.PUBLIC_QUEUE_SECONDS)
                 )
 
@@ -108,9 +114,9 @@ def postgres_slot():
 
 
 @contextmanager
-def render_slot():
+def render_slot(request=None):
     if connection.vendor == 'postgresql':
-        with postgres_slot() as acquired:
+        with postgres_slot(_tracking_key(request)) as acquired:
             yield acquired
         return
     acquired = local.acquire()
@@ -119,3 +125,35 @@ def render_slot():
     finally:
         if acquired:
             local.release()
+
+
+def _tracking_key(request):
+    if request is None:
+        return ''
+    raw = request.headers.get('X-Download-ID', '')
+    if len(raw) != 36:
+        return ''
+    try:
+        token = UUID(raw)
+    except ValueError:
+        return ''
+    session = getattr(request, 'session', None)
+    if token.version != 4 or session is None or not session.session_key:
+        return ''
+    return salted_hmac('download-position', session.session_key + token.hex, algorithm='sha256').hexdigest()
+
+
+@never_cache
+@require_GET
+def position(request):
+    """Count only live waiting tickets ahead of this browser's request."""
+    key = _tracking_key(request)
+    ahead = None
+    if key:
+        waiting = RenderTicket.objects.filter(expires_at__gt=timezone.now())
+        ticket = waiting.filter(tracking_key=key).order_by('pk').values('pk')[:1]
+        # An absent ticket can mean pending admission, rendering or a finished job.
+        first = ticket.first()
+        if first:
+            ahead = waiting.filter(pk__lt=first['pk']).count()
+    return JsonResponse({'ahead': ahead})
