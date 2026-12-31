@@ -18,7 +18,7 @@
 {% if award.finished %}
 <p class="notice info">{% translate "Actividad cerrada" %} · {{ award.end_date|date:"Y-m-d" }} · {{ award.time_zone }}
 {% if award.reviewing %} · {% translate "Resultados en revisión" %} → {{ award.review_until|date:"Y-m-d H:i T" }}{% endif %}
-<a href="{% url 'qso-log' award.pk %}">{% translate "Libro de QSOs" %}</a></p>
+<a href="{% url 'qso-log' award.pk %}?from=manage">{% translate "Libro de QSOs" %}</a></p>
 {% if global_admin %}<form method="post" action="{% url 'award-review' award.pk %}" data-confirm="{% translate '¿Cambiar el estado de revisión del libro y los diplomas?' %}">{% csrf_token %}
 {% if award.reviewing %}<input type="hidden" name="review" value="close"><button>{% translate "Cerrar revisión" %}</button>
 {% else %}<input type="hidden" name="review" value="open"><button>{% translate "Abrir revisión durante 24 horas" %}</button>{% endif %}</form>{% endif %}
