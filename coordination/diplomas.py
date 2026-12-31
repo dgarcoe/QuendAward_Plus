@@ -380,7 +380,7 @@ def public(request, callsign=None, pk=None):
                 selected = next((c for c in categories if str(c.pk) == request.POST['download']), None)
                 if not selected:
                     raise Http404
-                with render_slot() as acquired:
+                with render_slot(request) as acquired:
                     if not acquired:
                         return retry_response(3, status=503)
                     award.refresh_from_db()
