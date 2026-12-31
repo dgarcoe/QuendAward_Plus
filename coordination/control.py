@@ -45,8 +45,8 @@ def require_admin(user):
 
 def require_edit(actor, target):
     require_admin(actor)
-    if not actor.is_superuser and (target.is_staff or target.is_superuser):
-        raise PermissionDenied('Esta cuenta técnica solo puede gestionarla un superusuario.')
+    if not actor.is_superuser and (target.is_staff or target.is_superuser or (target.backup_access and actor.pk != target.pk)):
+        raise PermissionDenied('Solo un superusuario puede gestionar esta cuenta protegida.')
 
 
 @login_required
