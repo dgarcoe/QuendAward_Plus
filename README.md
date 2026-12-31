@@ -214,6 +214,12 @@ The legacy importer covers operators, callsigns, membership, reservations, activ
 
 [GNU General Public License v3.0 or later](LICENSE).
 
+## Download queue and load testing
+
+Apply migration 0044 and refresh static assets when upgrading. Public QSL and diploma downloads show the number of waiting requests ahead when PostgreSQL can identify the session. Active renders are excluded. The browser retries a full queue up to three times, respecting Retry-After. A rate limit (429) requires a manual retry. Stopping the wait may leave an accepted render running.
+
+After rebuilding and starting the web image, run `bash deploy/test-downloads.sh` off-peak. It uses disposable containers on a private network with synthetic data (10,000 QSOs), two web workers and PostgreSQL 17. It shares host resources (up to 2 CPUs and 1 GiB for the app and 1 CPU and 512 MiB for PostgreSQL). It samples CPU and RAM, reports latency and retries, and checks 148 PDFs, counters and queue cleanup. It bypasses nginx and does not simulate browser polling.
+
 ## 👨‍💻 Author
 
 **Daniel García Coego (EA1RFI)**
