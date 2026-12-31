@@ -1,6 +1,7 @@
-{% extends "coordination/public_base.html" %}{% load i18n %}
+{% extends "coordination/public_base.html" %}{% load i18n static %}
 {% block title %}{% translate "Diplomas" %} · {{ award.name }}{% endblock %}
 {% block content %}
+{% if not preview %}<script defer src="{% static 'document-download.js' %}"></script>{% endif %}
 <h1><span>{% translate "Diplomas" %}</span> {{ award.name }}</h1>
 {% if standings_url %}<p><a href="{{ standings_url }}">{% translate "Ver clasificación" %} →</a></p>{% endif %}
 {% if award.finished %}<p class="notice info">{% if award.reviewing %}{% translate "Resultados en revisión" %}{% else %}{% translate "Actividad cerrada" %}{% endif %}</p>{% endif %}
@@ -41,7 +42,7 @@
 {% elif totals %}
 <progress value="{{ category.percent }}" max="100" aria-label="{{ category.name }}" style="width:100%;accent-color:#54c5ed"></progress>
 {% if category.earned %}
-<form method="post">{% csrf_token %}<input type="hidden" name="call" value="{{ form.cleaned_data.call }}">
+<form method="post" data-download-position="{% url 'download-position' %}">{% csrf_token %}<input type="hidden" name="call" value="{{ form.cleaned_data.call }}">
 <input type="hidden" name="day" value="{{ form.cleaned_data.day|date:'Y-m-d' }}">
 <input type="hidden" name="person" value="{{ form.cleaned_data.person }}">
 <button name="download" value="{{ category.pk }}">{% translate "Descargar diploma" %} · PDF</button></form>
