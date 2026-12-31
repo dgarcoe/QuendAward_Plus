@@ -5,8 +5,8 @@
 <a href="{% url 'manage-award' award.pk %}#operators">{% translate "Operadores" %}</a>
 <a href="{% url 'manage-award' award.pk %}#bands">{% translate "Plan de bandas" %}</a>
 {% endif %}
-<a href="{% url 'qso-log' award.pk %}">{% translate "Libro de QSOs" %}</a>
+<a href="{% url 'qso-log' award.pk %}?from=manage" {% if area == 'qso' %}class="active" aria-current="page"{% endif %}>{% translate "Libro de QSOs" %}</a>
 <a href="{% url 'qsl-design' award.pk %}" {% if area == 'qsl' %}class="active" aria-current="page"{% endif %}>QSL</a>
 <a href="{% url 'diploma-manage' award.pk %}" {% if area == 'diplomas' %}class="active" aria-current="page"{% endif %}>{% translate "Diplomas" %}</a>
-<a href="{% url 'statistics' award.pk %}#reports">{% translate "Informes" %}</a>
+<a href="{% url 'statistics' award.pk %}?from=manage" {% if area == 'stats' %}class="active" aria-current="page"{% endif %}>{% translate "Informes" %}</a>
 </nav>
