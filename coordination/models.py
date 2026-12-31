@@ -36,6 +36,15 @@ class Operator(AbstractUser):
     authentik_managed = models.BooleanField(default=False)
     language = models.CharField(max_length=2, choices=[("es", "Castellano"), ("gl", "Galego"), ("en", "English")], default="es")
     is_coordinator = models.BooleanField(default=False, help_text="Administración global de diplomas; no concede acceso al panel Django.")
+    backup_access = models.BooleanField(
+        _("Descargar copias de seguridad"), default=False,
+        help_text=_("Solo para coordinadores. Permite descargar todos los datos de QuendAward Plus."),
+    )
+
+    @property
+    def can_download_backup(self):
+        return self.is_active and (self.is_superuser or (self.is_coordinator and self.backup_access))
+
     operator_name = models.CharField(max_length=150, blank=True)
 
     class Meta:
