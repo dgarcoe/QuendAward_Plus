@@ -98,7 +98,7 @@ class SessionPolicy:
             request.session['last_activity'] = timezone.now().timestamp()
 
 
-ROLES = ('is_coordinator', 'is_staff', 'is_superuser')
+ROLES = ('is_coordinator', 'is_staff', 'is_superuser', 'backup_access')
 
 
 @receiver(pre_save, sender=Operator)
