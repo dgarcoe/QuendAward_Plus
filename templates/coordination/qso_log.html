@@ -4,6 +4,7 @@
 <link rel="stylesheet" href="{% static 'logbook.css' %}?v=2">
 {% endblock %}
 {% block content %}
+{% if in_management %}{% include 'coordination/award_nav.html' with area='qso' %}{% endif %}
 <div class="logbook">
   <header class="log-head">
     <h2 class="section-heading">{% translate "Libro de QSOs" %} · {{ award.name }}</h2>
@@ -21,7 +22,7 @@
   <strong>{{ batch.filename }}</strong>
   <progress max="100" value="0" aria-label="Progreso de importación"></progress>
   <span>{% translate "Consultando importación…" %}</span>
-  <a hidden href="{% url 'qso-log' award.pk %}">{% translate "Ver libro actualizado" %}</a>
+  <a hidden href="{% url 'qso-log' award.pk %}{% if in_management %}?from=manage{% endif %}">{% translate "Ver libro actualizado" %}</a>
 </div>
 {% endfor %}
   {% endif %}
@@ -33,7 +34,7 @@
     {% else %}
     <p class="notice info">{% if award.scheduled %}{% translate "Programada" %} · {{ award.start_date|date:"d/m/Y" }} 00:00 · {{ award.time_zone }}{% else %}{% translate "Actividad cerrada" %}{% endif %}{% if pending_batches %} · {% translate "Importaciones en pausa" %}{% endif %}</p>
     {% endif %}
-<details class="outlined" open><summary>{% translate "Importaciones recientes" %}</summary><div class="table-scroll"><table class="history-table"><thead><tr><th>{% translate "Fecha" %}</th><th>{% translate "Archivo" %}</th><th>{% translate "Operador" %}</th><th>{% translate "Resultado" %}</th><th></th></tr></thead><tbody>{% for batch in batches %}<tr><td>{{ batch.created_at|date:'d/m/Y H:i' }}</td><td>{{ batch.filename }}</td><td>{{ batch.operator.username }}</td><td>{{ batch.inserted }} {% translate "importados ·" %} {{ batch.duplicates }} {% translate "duplicados ·" %} {{ batch.invalid }} {% translate "inválidos" %}</td><td>{% if editable_log and batch.operator_id == user.pk or editable_log and can_manage %}<form method="post" action="{% url 'qso-batch-delete' award.pk batch.token %}" data-confirm="¿Deshacer la importación {{ batch.filename }}?">{% csrf_token %}<button class="secondary">{% translate "Deshacer" %}</button></form>{% endif %}</td></tr>{% empty %}<tr><td colspan="5">{% translate "No hay lotes registrados." %}</td></tr>{% endfor %}</tbody></table></div></details>
+<details class="outlined" open><summary>{% translate "Importaciones recientes" %}</summary><div class="table-scroll"><table class="history-table"><thead><tr><th>{% translate "Fecha" %}</th><th>{% translate "Archivo" %}</th><th>{% translate "Operador" %}</th><th>{% translate "Resultado" %}</th><th></th></tr></thead><tbody>{% for batch in batches %}<tr><td>{{ batch.created_at|date:'d/m/Y H:i' }}</td><td>{{ batch.filename }}</td><td>{{ batch.operator.username }}</td><td>{{ batch.inserted }} {% translate "importados ·" %} {{ batch.duplicates }} {% translate "duplicados ·" %} {{ batch.invalid }} {% translate "inválidos" %}</td><td>{% if editable_log and batch.operator_id == user.pk or editable_log and can_manage %}<form method="post" action="{% url 'qso-batch-delete' award.pk batch.token %}{% if in_management %}?from=manage{% endif %}" data-confirm="¿Deshacer la importación {{ batch.filename }}?">{% csrf_token %}<button class="secondary">{% translate "Deshacer" %}</button></form>{% endif %}</td></tr>{% empty %}<tr><td colspan="5">{% translate "No hay lotes registrados." %}</td></tr>{% endfor %}</tbody></table></div></details>
 {% if batches.has_other_pages %}
 <nav class="pagination">
   {% if batches.has_previous %}<a class="secondary" href="{% querystring batch_page=batches.previous_page_number %}">{% translate "Anterior" %}</a>{% endif %}
@@ -43,7 +44,7 @@
 {% endif %}
 {% if can_manage and editable_log %}
 <details class="outlined clear-book"><summary>{% translate "Vaciar el libro de" %} {{ award.name }}</summary>
-<form method="post" action="{% url 'qso-clear' award.pk %}" class="account-form">
+<form method="post" action="{% url 'qso-clear' award.pk %}{% if in_management %}?from=manage{% endif %}" class="account-form">
   {% csrf_token %}
   <p>{% translate "Se eliminarán los QSOs de todos los operadores de" %} {{ award.name }}{% translate ", sus lotes y las importaciones pendientes. Esta acción es irreversible." %}</p>
   <label>{% translate "Escribe" %} {{ award.name }} {% translate "para confirmar" %}<input name="confirm" required autocomplete="off"></label>
@@ -53,7 +54,7 @@
   {% else %}
     <details class="log-search" {% if filtered %}open{% endif %}>
       <summary>{% translate "Filtros" %}{% if filtered %} · {{ qso_count }} QSOs{% endif %}</summary>
-<form class="qso-filters" method="get"><input type="hidden" name="view" value="{{ log_view }}"><input type="hidden" name="section" value="{{ section }}"><label>{% translate "Desde" %}<input type="date" name="date_from" value="{{ date_from }}"></label>
+<form class="qso-filters" method="get">{% if in_management %}<input type="hidden" name="from" value="manage">{% endif %}<input type="hidden" name="view" value="{{ log_view }}"><input type="hidden" name="section" value="{{ section }}"><label>{% translate "Desde" %}<input type="date" name="date_from" value="{{ date_from }}"></label>
 <label>{% translate "Hasta" %}<input type="date" name="date_to" value="{{ date_to }}"></label>
 <label>{% translate "Indicativo" %}<input name="call" value="{{ call }}" placeholder="EA1RFI"></label>
 <label>{% translate "Banda" %}<select name="band">
@@ -68,7 +69,7 @@
 <option value="valid" {% if request.GET.qso_status == 'valid' %}selected{% endif %}>{% translate "Solo válidos" %}</option>
 <option value="duplicate" {% if request.GET.qso_status == 'duplicate' %}selected{% endif %}>{% translate "Solo duplicados" %}</option>
 </select></label>
-{% endif %}<button>{% translate "Filtrar" %}</button> <a href="?view={{ log_view }}">{% translate "Limpiar filtros" %}</a></form>
+{% endif %}<button>{% translate "Filtrar" %}</button> <a href="?view={{ log_view }}{% if in_management %}&amp;from=manage{% endif %}">{% translate "Limpiar filtros" %}</a></form>
     </details>
     {% if log_view == 'contacts' %}
     <div class="log-count" id="contacts">
@@ -117,7 +118,7 @@
 <button type="button" data-chart="hours">{% translate "Actividad por hora (UTC)" %}</button>
 <button type="button" data-chart="dxcc">DXCC</button>
 <button type="button" data-chart="map">{% translate "Mapa mundial" %}</button></nav>
-<div class="report-links" id="reports"><strong>{% translate "Informes" %}</strong><a href="{% url 'statistics' award.pk %}#reports">{% translate "Estadísticas de activación" %} →</a></div>
+<div class="report-links" id="reports"><strong>{% translate "Informes" %}</strong><a href="{% url 'statistics' award.pk %}{% if in_management %}?from=manage{% endif %}#reports">{% translate "Estadísticas de activación" %} →</a></div>
 {% include 'coordination/report.html' with report_type='qso' %}
 <script src="{% static 'contact-map.js' %}"></script>
 <section class="qso-chart-panel"><div id="qso-plot" class="qso-plot" aria-live="polite"></div><noscript><p class="notice error">{% translate "Activa JavaScript para ver las gráficas." %}</p></noscript></section>
