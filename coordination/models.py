@@ -442,6 +442,7 @@ class RequestCounter(models.Model):
 
 class RenderTicket(models.Model):
     """The primary key orders waiting downloads. No contact or document data."""
+    tracking_key = models.CharField(max_length=64, blank=True, default='', editable=False)
     expires_at = models.DateTimeField(db_index=True)
 
 
