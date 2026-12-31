@@ -13,6 +13,7 @@ from . import (
     languages,
     oidc,
     qsl,
+    render_queue,
     scim,
     telegram,
 )
@@ -59,6 +60,7 @@ urlpatterns = [
     path('control/operators/<int:pk>/revoke/', control.revoke_sessions, name='operator-revoke'),
     path('control/backups/', backups.backups, name='backups'),
     # Diplomas and QSL cards
+    path('downloads/position/', render_queue.position, name='download-position'),
     path('ranking/diploma/<int:category_id>/', diplomas.ranking, name='diploma-ranking'),
     path('ranking/<path:callsign>/', diplomas.standings, name='award-standings'),
     path('ranking-id/<int:pk>/', diplomas.standings, name='award-standings-id'),
