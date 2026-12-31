@@ -72,15 +72,17 @@ def statistics(request, pk):
     if section not in ('timeline', 'operators', 'bands', 'hours', 'recent'):
         section = 'timeline'
     request.session['current_award_id'] = award.pk
+    manager = can_manage(request.user, award)
     context = summarize(rows)
     context.update(
         {
             'award': award,
             'awards': visible_awards(request.user, include_closed=True),
             'tab': 'stats',
+            'in_management': request.GET.get('from') == 'manage' and manager,
             'section': section,
             'history': rows[:20],
-            'can_manage': can_manage(request.user, award),
+            'can_manage': manager,
         }
     )
     return render(request, 'coordination/statistics.html', context)
