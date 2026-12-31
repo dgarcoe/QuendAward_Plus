@@ -9,6 +9,7 @@
 <title>{% block title %}QSL · {{ award.name }}{% endblock %}</title>
 <link rel="stylesheet" href="{% static 'public.css' %}?v=4">
 <script src="{% static 'app.js' %}" defer></script>
+<link rel="stylesheet" href="{% static 'project-footer.css' %}">
 </head>
 <body>
 <header><div class="top">
@@ -32,6 +33,6 @@
 <main>
 {% block content %}{% endblock %}
 </main>
-<footer>QuendAward Plus</footer>
+{% include "coordination/project_footer.html" %}
 </body>
 </html>
