@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
 set -euo pipefail
+caller_dir=$PWD
 cd "$(dirname "${BASH_SOURCE[0]}")"
 
 usage() {
-    echo 'Uso: ./deploy.sh start|update|stop|restart|logs [servicio...]|status|backup|compose [argumentos...]'
+    echo 'Uso: ./deploy.sh start|update|stop|restart|logs [servicio...]|status|backup|restore FILE.dump|compose [argumentos...]'
 }
 die() { echo "$*" >&2; exit 1; }
 
@@ -11,6 +12,7 @@ action=${1:-help}
 case "$action" in
     help|-h|--help) usage; exit 0 ;;
     logs|compose) ;;
+    restore) (( $# == 2 )) || die "Uso: ./deploy.sh restore FILE.dump" ;;
     start|update|stop|restart|status|backup) (( $# == 1 )) || die "Sobran argumentos" ;;
     *) usage >&2; exit 2 ;;
 esac
@@ -61,6 +63,11 @@ fi
 compose() { docker compose "${args[@]}" "$@"; }
 
 case "$action" in
+    restore)
+        archive=$1
+        [[ $archive == /* ]] || archive="$caller_dir/$archive"
+        source deploy/restore.sh
+        ;;
     start)
         if [[ -n $(setting LDAP_ISSUER) ]]; then
             [[ -s deploy/ldap-ca.pem ]] || die 'Falta deploy/ldap-ca.pem'
