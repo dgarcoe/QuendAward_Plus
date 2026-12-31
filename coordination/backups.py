@@ -30,7 +30,7 @@ class ArchiveResponse(FileResponse):
 @never_cache
 @require_http_methods(['GET', 'POST'])
 def backups(request):
-    if not request.user.is_active or not request.user.is_superuser:
+    if not request.user.can_download_backup:
         raise PermissionDenied
     postgres = connection.vendor == 'postgresql'
     if request.method == 'POST' and postgres:
@@ -57,7 +57,8 @@ def backups(request):
         except BaseException:
             archive.close()
             raise
+    entries = BackupAudit.objects.order_by('-pk')
     return render(request, 'coordination/backups.html', {
         'postgres': postgres, 'tab': 'admin', 'section': 'backups',
-        'history': BackupAudit.objects.order_by('-pk')[:25],
+        'history': entries[:25], 'last_dump': entries.filter(action='dump').first(),
     })
