@@ -21,9 +21,13 @@ class OperatorAdmin(UserAdmin):
     def has_add_permission(self, request):
         return not (settings.LDAP_ISSUER or settings.OIDC_ISSUER) and super().has_add_permission(request)
 
+    def get_readonly_fields(self, request, obj=None):
+        fields = super().get_readonly_fields(request, obj)
+        return fields if request.user.is_superuser else (*fields, "backup_access")
+
     add_form = OperatorCreationForm
     form = OperatorChangeForm
-    fieldsets = UserAdmin.fieldsets + (("Radio", {"fields": ("operator_name", "is_coordinator")}),)
+    fieldsets = UserAdmin.fieldsets + (("Radio", {"fields": ("operator_name", "is_coordinator", "backup_access")}),)
     add_fieldsets = UserAdmin.add_fieldsets + (("Radio", {"fields": ("operator_name", "is_coordinator")}),)
     list_display = ("username", "operator_name", "is_active", "is_superuser")
     actions = ["deactivate"]
