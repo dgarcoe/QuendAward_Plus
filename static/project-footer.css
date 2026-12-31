@@ -1,0 +1,13 @@
+footer.project-footer {
+  text-align: center;
+  font-size: 0.875rem;
+  line-height: 1.65;
+  color: var(--muted, #777);
+}
+.project-footer a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: .18em;
+  white-space: nowrap;
+}
+.project-footer a:hover { text-decoration-thickness: 2px; }
