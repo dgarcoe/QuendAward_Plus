@@ -250,7 +250,7 @@ def public(request, token=None, callsign=None):
         call = form.cleaned_data['call'].upper()
         fmt = request.POST.get('format')
         downloading = fmt in FORMATS
-        with render_slot() if downloading else nullcontext(True) as acquired:
+        with render_slot(request) if downloading else nullcontext(True) as acquired:
             if not acquired:
                 return retry_response(3, status=503)
             if downloading:
