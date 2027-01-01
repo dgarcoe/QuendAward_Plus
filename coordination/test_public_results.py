@@ -120,3 +120,31 @@ class PublicResultsTests(TestCase):
         for invalid in ('javascript:alert(1)', 'ftp://example.org/', 'https://user:pass@example.org'):
             form = AwardForm(dict(data, activity_url=invalid), instance=award)
             self.assertIn('activity_url', form.errors)
+
+    def test_event_navigation_and_cumulative_qsl(self):
+        award = self.card.award
+        award.activity_url = 'https://ea1rkv.com/eg1test/'
+        award.save()
+        day = date(2026, 12, 31)
+        QSLCard.objects.create(award=award, enabled=True, title='Special', starts=day,
+                               ends=day, cumulative=True)
+        other = reverse('diploma-public', args=[award.name])
+        for url, destination in [(self.url, other), (other, self.url)]:
+            initial = self.client.get(url)
+            self.assertContains(initial, f'href="{destination}"')
+            self.assertContains(initial, award.activity_url)
+            self.assertNotContains(initial, 'class="qsl-faces"')
+            page = self.client.post(url, self.lookup)
+            self.assertContains(page, f'action="{destination}"')
+            self.assertContains(page, 'value="2026-12-31"')
+        result = self.client.post(self.url, self.lookup)
+        self.assertEqual(result.context['confirmed'], 1)
+        self.assertContains(result, 'class="qsl-faces"', count=2)
+        failed = self.client.post(self.url, dict(self.lookup, day='2026-12-30'))
+        self.assertNotContains(failed, 'class="qsl-faces"')
+
+    def test_qsl_only_without_diplomas(self):
+        self.card.award.diplomas.update(enabled=False)
+        page = self.client.get(self.url)
+        self.assertNotContains(page, 'class="event-nav"')
+        self.assertContains(page, 'name="call"')
