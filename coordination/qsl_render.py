@@ -86,13 +86,18 @@ def draw_card(card, call, rows, number, pages, fmt='JPEG'):
     total = rows.paginator.count if hasattr(rows, 'paginator') else len(rows)
     values = dict(call=call, station=card.award.name, total=total)
     faces = []
-    for side in FORMATS[fmt].faces:
+    for side in FORMATS['PDF' if fmt == 'PREVIEW' else fmt].faces:
         if side == 'front':
             canvas = background(card.award, card.front_artwork, card.layout, 'front')
         else:
             canvas = back_face(card, call, rows, number, pages)
         faces.append(overlay(canvas, card.layout, side, values))
-    if fmt == 'PDF':
+    if fmt == 'PREVIEW':
+        preview = Image.new('RGB', (792, 1020), '#101820')
+        for index, face in enumerate(faces):
+            preview.paste(face.resize((792, 504), Image.Resampling.LANCZOS), (0, index * 516))
+        preview.save(out, 'JPEG', quality=82)
+    elif fmt == 'PDF':
         faces[0].save(out, 'PDF', save_all=True, append_images=faces[1:], quality=94, resolution=300)
     else:
         faces[0].save(out, 'JPEG', quality=94, dpi=(300, 300))
