@@ -1,0 +1,26 @@
+{% extends 'base.html' %}{% load i18n %}
+{% block content %}
+<header class="manage-head"><h1>{{ award.name }}</h1><a href="{% url 'manage-awards' %}">← {% translate "Indicativos" %}</a></header>
+{% include 'coordination/award_nav.html' with area='summary' %}
+<p>{% include 'coordination/award_state.html' %} · {{ award.start_date|date:"d/m/Y"|default:"…" }} – {{ award.end_date|date:"d/m/Y"|default:"…" }} · {{ award.time_zone }}</p>
+<div class="metrics four">
+<div><span>{% translate "QSOs totales" %}</span><strong>{{ totals.contacts }}</strong></div>
+<div><span>{% translate "Indicativos únicos" %}</span><strong>{{ totals.stations }}</strong></div>
+<div><span>{% translate "Operadores con QSOs" %}</span><strong>{{ totals.operators }}</strong></div>
+<div><span>{% translate "Diplomas publicados" %}</span><strong>{{ published }} / {{ categories }}</strong></div>
+</div>
+<div class="chart-columns">
+<section class="outlined"><h2>{% translate "Preparación" %}</h2>
+<p>{% translate "Fechas" %} · {% if award.start_date and award.end_date %}{% translate "Configuradas" %}{% else %}{% translate "Sin período completo" %}{% endif %}</p>
+<p>{% translate "Operadores" %} · {% if award.is_restricted %}{{ members }} {% translate "miembros activos asignados" %}{% else %}{% translate "Acceso abierto a operadores" %}{% endif %}</p>
+<p>{% translate "Plan de bandas" %} · {% if award.allowed_slots or award.allowed_bands or award.allowed_modes %}{% translate "Personalizado" %}{% else %}{% translate "Todas las combinaciones compatibles" %}{% endif %}</p>
+<p>QuendaSync · {% if award.sync_disabled %}{% translate "Deshabilitado" %}{% else %}{% translate "Habilitado para este indicativo" %}{% endif %}</p>
+</section>
+<section class="outlined"><h2>{% translate "Enlaces públicos" %}</h2>
+<p>{% if qsl_url %}<a href="{{ qsl_url }}">QSL ↗</a>{% else %}{% translate "QSL sin publicar" %}{% endif %}</p>
+<p>{% if diploma_url %}<a href="{{ diploma_url }}">{% translate "Diplomas" %} ↗</a>{% else %}{% translate "Sin diplomas publicados" %}{% endif %}</p>
+<p><a class="secondary" href="{% url 'award' award.pk %}">{% translate "Ver panel de actividad" %} →</a></p>
+<a href="{% url 'statistics' award.pk %}?reports=1&amp;from=manage">{% translate "Informes y exportaciones" %} →</a>
+</section>
+</div>
+{% endblock %}
