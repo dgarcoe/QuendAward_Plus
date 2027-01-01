@@ -1,5 +1,6 @@
 """Document decisions independent of HTTP, SQL and image encoding."""
 
+from collections import Counter
 from dataclasses import dataclass
 
 
@@ -78,3 +79,28 @@ def diploma_progress(categories, call, rows, rates, *, evaluate, matrix, counts,
         'totals': counts(rows), 'modes': modes, 'grid': grid,
         'breakdown': parts, 'total_points': points,
     }
+
+
+def participant_summary(categories, results, grid, modes, duplicates, plan, *, scored):
+    """Expand the public matrix without adding discarded QSOs to eligible totals."""
+    excluded = Counter(duplicates)
+    valid = {(band, mode): cell if scored else (cell, None)
+             for band, cells in grid for mode, cell in zip(modes, cells)}
+    pairs = set(valid) | set(excluded)
+    bands = list(dict.fromkeys([b for b, allowed in plan.items() if allowed]
+                               + sorted({b for b, _ in pairs})))
+    columns = list(dict.fromkeys([m for allowed in plan.values() for m in allowed]
+                                 + list(modes) + sorted({m for _, m in pairs})))
+    table = []
+    for band in bands:
+        cells = []
+        for mode in columns:
+            n, pts = valid.get((band, mode), (0, None))
+            cells.append(dict(count=n, points=pts, duplicates=excluded[band, mode],
+                              allowed=mode in plan.get(band, ())))
+        table.append((band, cells))
+    candidates = [(c, r) for c, r in zip(categories, results, strict=True)
+                  if r['applicable'] and not r['earned']]
+    closest = max(candidates, key=lambda pair: pair[1]['percent'], default=None)
+    return dict(next_category=closest[0] if closest else None, duplicate_total=sum(excluded.values()),
+                participant_grid=table, participant_modes=columns)
