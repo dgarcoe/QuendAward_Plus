@@ -3,6 +3,7 @@ from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
 from django.core.paginator import Paginator
 from django.db import transaction
+from django.db.models import Count, Max
 from django.urls import reverse
 from django.http import HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
@@ -30,6 +31,8 @@ def _return_to_log(request, pk):
 def qso_log(request, pk):
     award = get_object_or_404(Award, pk=pk)
     require_access(request.user, award)
+    if request.method == 'GET' and request.GET.get('log_revision') == '1':
+        return JsonResponse(award.qsos.aggregate(count=Count('pk'), latest=Max('pk')))
     if request.session.get('current_award_id') != award.pk:
         request.session['current_award_id'] = award.pk
     manager = can_manage(request.user, award)
@@ -81,7 +84,17 @@ def qso_log(request, pk):
     stats = {}
     if log_view != 'manage':
         qs = scoped_log(request.user, award, request.GET)
-        index, stats = log_statistics(qs)
+        columns = {'date': ('qso_date', 'time_on'), 'call': ('call',), 'band': ('band',),
+                   'mode': ('mode',), 'frequency': ('frequency',), 'operator': ('operator__username',),
+                   'origin': ('origin',)}
+        sort = request.GET.get('sort', '-date') if log_view == 'contacts' else '-date'
+        if sort.removeprefix('-') not in columns:
+            sort = '-date'
+        sign = '-' if sort.startswith('-') else ''
+        ordering = [sign + field for field in columns[sort.removeprefix('-')]] + [sign + 'pk']
+        revision = award.qsos.aggregate(count=Count('pk'), latest=Max('pk')) if log_view == 'contacts' else {}
+        index, stats = log_statistics(qs, ordering)
+        stats.update(sort=sort, log_revision=revision)
         if log_view == 'stats' and index and not filtered:
             rows = Reservation.objects.filter(award=award, ended_at__isnull=False)
             rows = rows.select_related('operator').only(
@@ -107,7 +120,8 @@ def qso_log(request, pk):
             contacts = list(award.qsos.filter(pk__in=flags).select_related('operator'))
             for contact in contacts:
                 contact.is_duplicate = flags[contact.pk]
-            page.object_list = contacts
+            by_id = {row.pk: row for row in contacts}
+            page.object_list = [by_id[pk] for pk in flags if pk in by_id]
     return render(
         request,
         'coordination/qso_log.html',
