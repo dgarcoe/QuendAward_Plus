@@ -25,8 +25,8 @@ from .models import Award, Diploma, DiplomaIssue
 from .render_queue import render_slot
 from .request_limits import retry_response
 from .public_lookup import public_path, Lookup, diploma_path, callsign_award_id, session_delay
-from .documents.application import issue_diploma
-from .documents.django_adapter import record_diploma, reserve_issue
+from .documents.application import diploma_progress, issue_diploma
+from .documents.django_adapter import has_contact, public_card, published_categories, record_diploma, reserve_issue
 from .diploma_render import render_pdf
 from .qsl_layout import data_uri
 from .artwork_layout import draft_artwork
@@ -161,7 +161,7 @@ def standings_path(award):
 def standings(request, callsign=None, pk=None):
     award = get_object_or_404(Award, pk=callsign_award_id(callsign) if callsign else pk,
                               public_standings=True)
-    categories = list(award.diplomas.filter(enabled=True).defer('artwork', 'layout'))
+    categories = published_categories(award)
     if award.scheduled or not categories:
         raise Http404
     board = award_leaderboard(award, categories)
@@ -362,21 +362,19 @@ def download(request, award, category_id, call, person):
 @require_http_methods(['GET', 'POST'])
 def public(request, callsign=None, pk=None):
     award = get_object_or_404(Award, pk=callsign_award_id(callsign) if callsign else pk)
-    categories = list(award.diplomas.filter(enabled=True).defer('artwork', 'layout'))
+    categories = published_categories(award)
     if award.scheduled or not categories:
         raise Http404
     form = PublicLookup(request.POST if request.method == 'POST' else None)
     for category in categories:
         describe(category)
     rates = award.diploma_rates if any(c.shared for c in categories) else {}
-    breakdown, total_points = [], 0
-    totals = None
-    modes, grid = [], []
+    progress = dict(earned_count=0, breakdown=[], total_points=0, totals=None, modes=[], grid=[])
     if delay := session_delay(request, 'diplomas', award.pk):
         return retry_response(delay)
     if form.is_valid():
         call = form.cleaned_data['call'].upper()
-        if award.qsos.filter(call=call, qso_date=form.cleaned_data['day']).exists():
+        if has_contact(award, call, form.cleaned_data['day']):
             if 'download' in request.POST:
                 selected = next((c for c in categories if str(c.pk) == request.POST['download']), None)
                 if not selected:
@@ -385,30 +383,25 @@ def public(request, callsign=None, pk=None):
                     if not acquired:
                         return retry_response(3, status=503)
                     award.refresh_from_db()
-                    if award.scheduled or not award.qsos.filter(call=call, qso_date=form.cleaned_data['day']).exists():
+                    if award.scheduled or not has_contact(award, call, form.cleaned_data['day']):
                         raise Http404
                     return download(request, award, selected.pk, call, form.cleaned_data['person'])
-            rows = list(contacts(award, call))
-            totals = counts(rows)
-            modes, grid = matrix(rows)
-            breakdown, total_points, grid = mode_breakdown(rows, modes, grid, rates)
-            for category in categories:
-                result = evaluate(category, call, rows)
+            results, progress = diploma_progress(
+                categories, call, contacts(award, call), rates,
+                evaluate=evaluate, matrix=matrix, counts=counts, breakdown=mode_breakdown,
+            )
+            for category, result in zip(categories, results, strict=True):
                 category.result = result
                 category.earned = result['earned']
                 category.score = result['points']
                 category.percent = result['percent']
-    card = award.qsl_cards.filter(enabled=True, starts=None).only(
-        'award', 'token', 'public_title', 'public_logo'
-    ).first()
-    if card:
-        card.award = award
+    card = public_card(award)
     return render(request, 'coordination/diploma_public.html', dict(
         qsl_url=public_path(card) if card else '',
         logo='data:image/png;base64,' + base64.b64encode(card.public_logo).decode() if card and card.public_logo else '',
         public_title=card.public_title if card else '',
-        earned_count=sum(bool(getattr(c, 'earned', False)) for c in categories),
-        award=award, categories=categories, form=form, standings_url=standings_path(award), rates=rates, breakdown=breakdown, total_points=total_points, totals=totals, modes=modes, grid=grid, searched=form.is_valid()))
+        award=award, categories=categories, form=form, standings_url=standings_path(award),
+        rates=rates, searched=form.is_valid(), **progress))
 
 
 @never_cache
