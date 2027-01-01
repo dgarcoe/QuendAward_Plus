@@ -1,6 +1,7 @@
 {% load i18n static %}
 <link rel="stylesheet" href="{% static 'editor-actions.css' %}">
-<script defer src="{% static 'editor-actions.js' %}"></script>
+<script defer src="{% static 'editor-policy.js' %}?v=2"></script>
+<script defer src="{% static 'editor-actions.js' %}?v=2"></script>
 <div class="save-bar editor-actions" data-draft="{% if source or original or form.is_bound %}1{% else %}0{% endif %}">
   <div class="editor-state">
     <strong>{% if form.initial.enabled %}{% translate "Publicada" %}{% else %}{% translate "Privada" %}{% endif %}</strong>
