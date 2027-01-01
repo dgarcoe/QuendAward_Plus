@@ -1,0 +1,35 @@
+{% extends 'base.html' %}{% load i18n %}
+{% block content %}
+<header class="manage-head">
+  <h1>{% translate "Indicativos" %}</h1>
+  {% if global_admin %}<div class="callsign-actions">
+    <a class="new-callsign" href="{% url 'manage-awards' %}?new=1">+ {% translate "Crear indicativo especial" %}</a>
+  </div>{% endif %}
+</header>
+<nav class="tabs local-tabs" aria-label="{% translate 'Indicativos' %}">
+  <a href="{% querystring show='current' %}" {% if not show_previous %}class="active" aria-current="page"{% endif %}>{% translate "Activos y programados" %} ({{ current|length }})</a>
+  <a href="{% querystring show='previous' %}" {% if show_previous %}class="active" aria-current="page"{% endif %}>{% translate "Anteriores e inactivos" %} ({{ previous|length }})</a>
+</nav>
+<form method="get" class="callsign-actions" style="margin:1rem 0">
+  {% if show_previous %}<input type="hidden" name="show" value="previous">{% endif %}
+  <input type="search" name="q" value="{{ query }}" aria-label="{% translate 'Buscar indicativo' %}" placeholder="{% translate 'Buscar indicativo' %}">
+  <button class="secondary">{% translate "Buscar" %}</button>
+  {% if query %}<a href="{% url 'manage-awards' %}">{% translate "Limpiar filtros" %}</a>{% endif %}
+</form>
+{% for item in items %}
+<article class="outlined callsign-edit">
+  <div>
+    <a href="{% url 'manage-award' item.pk %}"><strong style="font-size:1.15rem">{{ item.name }}</strong></a>
+    <div class="muted small">
+      {% if item.finished %}{% translate "Actividad cerrada" %}{% elif not item.is_active %}{% translate "Inactivo" %}{% elif item.scheduled %}{% translate "Programada" %}{% else %}{% translate "Activo" %}{% endif %}
+      {% if item.start_date or item.end_date %} · {{ item.start_date|date:"d/m/Y"|default:"…" }} – {{ item.end_date|date:"d/m/Y"|default:"…" }}{% endif %}
+    </div>
+  </div>
+  <div class="callsign-actions">
+    <a href="{% url 'manage-award' item.pk %}">{% translate "General" %}</a>
+    <a href="{% url 'qso-log' item.pk %}?from=manage">{% translate "Libro de QSOs" %}</a>
+    <a href="{% url 'statistics' item.pk %}?from=manage">{% translate "Informes" %}</a>
+  </div>
+</article>
+{% empty %}<p class="notice info">{% translate "No hay indicativos en esta selección." %}</p>{% endfor %}
+{% endblock %}
