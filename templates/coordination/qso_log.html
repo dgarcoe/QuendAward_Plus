@@ -1,7 +1,7 @@
 {% extends 'base.html' %}
 {% load i18n l10n static %}
 {% block page_assets %}
-<link rel="stylesheet" href="{% static 'logbook.css' %}?v=3">
+<link rel="stylesheet" href="{% static 'logbook.css' %}?v=4">
 {% endblock %}
 {% block content %}
 {% if in_management %}{% if log_view == 'stats' %}{% include 'coordination/award_nav.html' with area='stats' %}{% else %}{% include 'coordination/award_nav.html' with area='qso' %}{% endif %}{% endif %}
@@ -146,7 +146,7 @@
 <button type="button" data-chart="dxcc">DXCC</button>
 <button type="button" data-chart="map">{% translate "Mapa mundial" %}</button></nav>
 {% include 'coordination/report.html' with report_type='qso' %}
-<script src="{% static 'contact-map.js' %}"></script>
+<script src="{% static 'contact-map.js' %}?v=2"></script>
 <section class="qso-chart-panel"><div id="qso-plot" class="qso-plot" aria-live="polite"></div><noscript><p class="notice error">{% translate "Activa JavaScript para ver las gráficas." %}</p></noscript></section>
 {{ qso_chart_data|json_script:'qso-chart-data' }}
 <script src="https://cdn.plot.ly/plotly-3.3.0.min.js"></script>
@@ -159,4 +159,3 @@
   {% endif %}
 </div>
 {% endblock %}
-
