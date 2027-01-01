@@ -9,51 +9,17 @@
   const layers=new Set(['grid','dxcc']);
   const legend = (data,current=false) => Object.keys(colors).filter(k=>!current || k==='missing' || layers.has(k)).map(k => labels[k]+' · '+data[k]);
   // Distances refer to square centres or DXCC reference positions.
-  const rad=Math.PI/180;
+  const {locator,vector,angle}=QuendaGeo;
   const locatorKey='qa.map.'+labels.awardId;
   let home=null, routes=false, group=true;
-  function locator(value){
-    const code=value.trim().toUpperCase();
-    if(!/^[A-R]{2}\d{2}(?:[A-X]{2}(?:\d{2}(?:[A-X]{2})?)?)?$/.test(code))return null;
-    let lon=-180,lat=-90,size=180;
-    for(let i=0;i<code.length/2;i++){
-      size/=[18,10,24,10,24][i];
-      const base=i%2?48:65;
-      lon+=2*size*(code.charCodeAt(2*i)-base);
-      lat+=size*(code.charCodeAt(2*i+1)-base);
-    }
-    return [lon+size,lat+size/2,code];
-  }
-  function vector([x,y]){
-    return [Math.cos(y*rad)*Math.cos(x*rad),Math.cos(y*rad)*Math.sin(x*rad),Math.sin(y*rad)];
-  }
-  function angle(a,b){
-    return Math.acos(Math.max(-1,Math.min(1,a[0]*b[0]+a[1]*b[1]+a[2]*b[2])));
-  }
   function distances(data,current){
-    if(!home)return [];
-    const origin=vector(home), notes=[];
-    for(const kind of ['grid','dxcc']){
-      if(current && !layers.has(kind))continue;
-      let total=0,count=0,max=-1,place='';
-      for(const row of data.points){
-        if(row[3]!==kind)continue;
-        const km=6371*angle(origin,vector(row));
-        total+=row[2]*km;count+=row[2];
-        if(km>max){max=km;place=row[4];}
-      }
-      if(count)notes.push(labels[kind]+' · '+labels.mean+' '+Math.round(total/count)+' km · '+labels.max+' '+Math.round(max)+' km ('+place+')');
-    }
-    return notes;
+    return QuendaGeo.distances(data,home,current?layers:null).map(({kind,mean,maximum,place})=>
+      labels[kind]+' · '+labels.mean+' '+mean+' km · '+labels.max+' '+maximum+' km ('+place+')');
   }
   function arc(ctx,a,b,project,w){
-    const d=angle(a,b);
-    if(d<1e-6 || Math.PI-d<1e-6)return;
     let last;
-    for(let i=0;i<=48;i++){
-      const u=Math.sin(d*(1-i/48)),v=Math.sin(d*i/48);
-      const [x,y,z]=a.map((value,k)=>value*u+b[k]*v);
-      const [px,py]=project(Math.atan2(y,x)/rad,Math.atan2(z,Math.hypot(x,y))/rad);
+    for(const point of QuendaGeo.route(a,b)){
+      const [px,py]=project(...point);
       if(last===undefined || Math.abs(px-last)>w/2)ctx.moveTo(px,py);
       else ctx.lineTo(px,py);
       last=px;
@@ -76,7 +42,7 @@
       if(i<6){ctx.moveTo(0,b);ctx.lineTo(w,b);}
     }
     ctx.stroke();
-    const hits=[], bins=new Map();
+    const hits=[];
     const project=(lon,lat)=>[left+(lon+180)*w*z/360,top+(90-lat)*h*z/180];
     const origin=current && home && vector(home);
     if(origin && routes){
@@ -86,16 +52,7 @@
       }
       ctx.stroke();
     }
-    for(const row of data.points){
-      const [x,y,n,kind]=row;
-      if(current && !layers.has(kind))continue;
-      const [px,py]=project(x,y);
-      const key=current && group ? [kind,Math.floor(px*58/w),Math.floor(py*58/w)].join('/') : row;
-      const bin=bins.get(key);
-      if(bin){bin[2]+=n;bin[5]++;}
-      else bins.set(key,[...row,1]);
-    }
-    for(const [lon,lat,n,kind,name,amount] of bins.values()){
+    for(const [lon,lat,n,kind,name,amount] of QuendaGeo.clusters(data,current?layers:null,current && group,project,w)){
       if(current && !layers.has(kind))continue;
       const px=left+(lon+180)*w*z/360, py=top+(90-lat)*h*z/180;
       const r=(6+Math.min(17,2*Math.log2(n)))*w/1450;
