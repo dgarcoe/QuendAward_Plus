@@ -102,3 +102,21 @@ class PublicResultsTests(TestCase):
         grid = dict(page.context['participant_grid'])
         self.assertEqual(grid['20m'][page.context['participant_modes'].index('SSB')]['points'], 5)
         self.assertNotContains(page, 'name="download"')
+
+    def test_optional_club_website(self):
+        from .forms import AwardForm
+
+        award = self.card.award
+        url = reverse('diploma-public', args=[award.name])
+        link = 'https://ea1rkv.com/es/actividades/eg1test/'
+        data = dict(name=award.name, is_active=True, qrz_link='https://www.qrz.com/db/EG1TEST')
+        for value in (link, ''):
+            form = AwardForm(dict(data, activity_url=value), instance=award)
+            self.assertTrue(form.is_valid(), form.errors)
+            form.save()
+            page = self.client.get(url)
+            self.assertContains(page, data['qrz_link'])
+            self.assertContains(page, f'href="{link}"', count=int(bool(value)))
+        for invalid in ('javascript:alert(1)', 'ftp://example.org/', 'https://user:pass@example.org'):
+            form = AwardForm(dict(data, activity_url=invalid), instance=award)
+            self.assertIn('activity_url', form.errors)
