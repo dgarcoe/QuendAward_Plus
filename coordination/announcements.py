@@ -30,11 +30,17 @@ def unread_for(user):
 def notification_context(request):
     if not request.user.is_authenticated or not request.user.is_active:
         return {}
-    from .award_access import visible_awards
-    from .services import can_manage
-    awards = visible_awards(request.user)
-    selected = awards.filter(pk=request.session.get('current_award_id')).first() or awards.first()
+    from .award_access import can_manage, is_admin, visible_awards
+    from .models import Award
+    managed = Award.objects.all() if is_admin(request.user) else request.user.managed_awards.all()
+    available = visible_awards(request.user, include_closed=True)
+    pk = request.session.get('current_award_id')
+    selected = (available.filter(pk=pk).first() or managed.filter(pk=pk).first()) if pk else None
+    if not selected:
+        selected = visible_awards(request.user).first() or available.first() or managed.first()
     return {'unread_announcements': unread_for(request.user).count(),
+            'has_managed_awards': is_admin(request.user) or managed.exists(),
+            'managed_navigation': managed.only('name', 'is_active').order_by('name'),
             'award': selected, 'navigation_award': selected, 'can_manage': bool(selected and can_manage(request.user, selected))}
 
 
