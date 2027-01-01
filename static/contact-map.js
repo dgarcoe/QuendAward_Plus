@@ -6,8 +6,9 @@
   const land = new Image();
   land.src = labels.map;
   const view = {zoom:1, x:.5, y:.5};
-  const legend = data => Object.keys(colors).map(k => labels[k]+' · '+data[k]);
-  function paint(canvas, data, camera) {
+  const layers=new Set(['grid','dxcc']);
+  const legend = (data,current=false) => Object.keys(colors).filter(k=>!current || k==='missing' || layers.has(k)).map(k => labels[k]+' · '+data[k]);
+  function paint(canvas, data, camera, current=false) {
     const ctx = canvas.getContext('2d');
     const {width:w, height:h} = canvas;
     const {zoom:z,x,y} = camera;
@@ -26,6 +27,7 @@
     ctx.stroke();
     const hits=[];
     for(const [lon,lat,n,kind,name] of data.points){
+      if(current && !layers.has(kind))continue;
       const px=left+(lon+180)*w*z/360, py=top+(90-lat)*h*z/180;
       const r=(4+Math.min(17,2*Math.log2(n)))*w/1450;
       if(px < -r || px>w+r || py < -r || py>h+r) continue;
@@ -51,7 +53,9 @@
       const limit=.5/view.zoom;
       for(const k of ['x','y']) view[k]=Math.max(limit,Math.min(1-limit,view[k]));
       canvas.style.touchAction=view.zoom===1?'pan-y':'none';
-      hits=paint(canvas,data,view);
+      hits=paint(canvas,data,view,true);
+      info.textContent='';
+      canvas.setAttribute('aria-label',legend(data,true).join(', '));
     }
     for(const [title,scale] of [['−',.5],['+',2],[labels.reset,0]]){
       const b=document.createElement('button');
@@ -61,7 +65,19 @@
     }
     legend(data).forEach((label,i)=>{
       const item=document.createElement('span');
-      item.style.color=Object.values(colors)[i];item.textContent=label;tools.append(item);
+      const kind=Object.keys(colors)[i];
+      const control=document.createElement('label');
+      if(kind!=='missing'){
+        const toggle=document.createElement('input');
+        toggle.type='checkbox';toggle.checked=layers.has(kind);
+        toggle.onchange=()=>{
+          if(toggle.checked)layers.add(kind);else layers.delete(kind);
+          draw();
+        };
+        control.append(toggle);
+      }
+      item.style.color=colors[kind];item.textContent=label;
+      control.append(item);tools.append(control);
     });
     function point(e){
       const r=canvas.getBoundingClientRect();
@@ -76,6 +92,15 @@
       }
       info.textContent=label;
     }
+    canvas.addEventListener('wheel',e=>{
+      if(!e.shiftKey)return;
+      e.preventDefault();
+      const [x,y]=point(e), old=view.zoom;
+      view.zoom=Math.min(32,Math.max(1,old*(e.deltaY<0?2:.5)));
+      view.x+=(x-.5)*(1/old-1/view.zoom);
+      view.y+=(y-.5)*(1/old-1/view.zoom);
+      draw();
+    },{passive:false});
     canvas.onpointerdown=e=>{
       hover(e);
       if(view.zoom===1)return;
@@ -96,7 +121,7 @@
     await land.decode();
     const canvas=document.createElement('canvas');
     canvas.width=1920;canvas.height=960;
-    paint(canvas,data,current?view:{zoom:1,x:.5,y:.5});
-    return {image:canvas,notes:legend(data)};
+    paint(canvas,data,current?view:{zoom:1,x:.5,y:.5},current);
+    return {image:canvas,notes:legend(data,current)};
   }};
 })();
