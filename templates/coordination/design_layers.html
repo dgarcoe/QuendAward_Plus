@@ -1,11 +1,14 @@
 {% load i18n static %}
 <link rel="stylesheet" href="{% static 'design-layers.css' %}?v=2">
 <script defer src="{% static 'vendor/fabric-6.9.1.min.js' %}"></script>
-<script defer src="{% static 'design-layers.js' %}?v=3"></script>
+<script defer src="{% static 'design-layers.js' %}?v=4"></script>
 {{ overlays|json_script:"overlay-data" }}
 <template id="overlay-tools">
 <div class="overlay-tools">
 <div class="ot-toolbar">
+<details class="ot-help"><summary>{% translate "Atajos" %}</summary>
+<small>Ctrl / ⌘ + S · {% translate "Guardar" %} · ← ↑ ↓ → · {% translate "Mover" %} · Shift × 10 · Ctrl / ⌘ + D · {% translate "Duplicar capa" %} · Ctrl / ⌘ + Z · {% translate "Deshacer capa" %} · Ctrl / ⌘ + Shift + Z · {% translate "Rehacer capa" %}</small>
+</details>
 <div class="ot-row">
 <button class="secondary" type="button" data-do="text">+ {% translate "Texto" %}</button>
 <button class="secondary" type="button" data-do="image">+ {% translate "Imagen" %}</button>
@@ -24,6 +27,7 @@
 
 <button class="secondary" type="button" data-do="undo">{% translate "Deshacer" %}</button>
 <button class="secondary" type="button" data-do="redo">{% translate "Rehacer" %}</button>
+<button type="button" class="secondary" data-fit-view>{% translate "Ajustar al lienzo" %}</button>
 <label>Zoom <select data-zoom><option value="1">100%</option><option value="1.5">150%</option><option value="2">200%</option></select></label>
 <button class="secondary" type="button" data-expand hidden><span>⛶ {% translate "Editar" %}</span><span hidden>× {% translate "Cerrar" %}</span></button>
 </div>
