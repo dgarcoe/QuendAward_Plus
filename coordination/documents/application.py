@@ -29,3 +29,52 @@ def issue_diploma(award_id, category_id, call, *, reserve, render, record):
     document = render(category, issue)
     record(issue.pk)
     return document, f'Diploma-{category.pk}-{issue.serial:05d}.pdf'
+
+
+def card_groups(choices, design, page, *, downloading, paginate):
+    """Page numbers are local to the selected design."""
+    groups = []
+    for item, rows in choices:
+        if downloading and design and design != str(item.pk):
+            continue
+        selected = paginate(rows, page if design in (None, str(item.pk)) else 1)
+        if selected is not None:
+            groups.append((item, selected))
+    return groups
+
+
+@dataclass(frozen=True)
+class CardOutput:
+    data: bytes
+    content_type: str
+    filename: str | None
+
+
+def render_card(item, call, page, number, pages, fmt, *, render):
+    """Prepare a document. Proofs are always inline."""
+    if fmt != 'PREVIEW' and fmt not in FORMATS:
+        raise ValueError(fmt)
+    data = render(item, call, page, number, pages, fmt)
+    if fmt == 'PREVIEW':
+        return CardOutput(data, 'image/jpeg', None)
+    filename = card_filename(call, item.pk if item.starts else None, number, fmt)
+    return CardOutput(data, FORMATS[fmt].content_type, filename)
+
+
+def account_card(output, item, fmt, *, record):
+    """Run after releasing the rendering slot, and only for downloadable files."""
+    if output.filename:
+        record(item, fmt)
+
+
+def diploma_progress(categories, call, rows, rates, *, evaluate, matrix, counts, breakdown):
+    """Compute each result once from a single duplicate-filtered contact snapshot."""
+    rows = list(rows)
+    modes, grid = matrix(rows)
+    parts, points, grid = breakdown(rows, modes, grid, rates)
+    results = [evaluate(category, call, rows) for category in categories]
+    return results, {
+        'earned_count': sum(bool(result['earned']) for result in results),
+        'totals': counts(rows), 'modes': modes, 'grid': grid,
+        'breakdown': parts, 'total_points': points,
+    }
