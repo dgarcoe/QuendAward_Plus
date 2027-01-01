@@ -146,12 +146,13 @@
 <button type="button" data-chart="dxcc">DXCC</button>
 <button type="button" data-chart="map">{% translate "Mapa mundial" %}</button></nav>
 {% include 'coordination/report.html' with report_type='qso' %}
-<script src="{% static 'contact-map.js' %}?v=2"></script>
+<script src="{% static 'geography.js' %}?v=3"></script>
+<script src="{% static 'contact-map.js' %}?v=3"></script>
 <section class="qso-chart-panel"><div id="qso-plot" class="qso-plot" aria-live="polite"></div><noscript><p class="notice error">{% translate "Activa JavaScript para ver las gráficas." %}</p></noscript></section>
 {{ qso_chart_data|json_script:'qso-chart-data' }}
 <script src="https://cdn.plot.ly/plotly-3.3.0.min.js"></script>
 {% if can_manage %}<details class="outlined"><summary>{% translate "QSOs por operador" %}</summary><div>
-{% for row in charts.operators %}<div class="bar-row"><span>{{ row.operator__username }}</span><div class="bar-track"><div class="bar-fill yellow" style="width:{% widthratio row.count charts.operators.0.count 100 %}%"></div></div><strong>{{ row.count }}</strong></div>{% empty %}{% translate "Sin contactos." %}{% endfor %}
+{% for row in charts.operators %}<div class="bar-row"><span>{{ row.operator }}</span><div class="bar-track"><div class="bar-fill yellow" style="width:{% widthratio row.count charts.operators.0.count 100 %}%"></div></div><strong>{{ row.count }}</strong></div>{% empty %}{% translate "Sin contactos." %}{% endfor %}
 </div></details>{% endif %}
     {% else %}
       <p class="muted">{% if filtered %}{% translate "No hay contactos con estos filtros." %}{% else %}{% translate "Todavía no hay QSOs registrados." %}{% endif %}</p>
