@@ -84,7 +84,6 @@ def statistics(request, pk):
             'award': award,
             'awards': visible_awards(request.user, include_closed=True),
             'tab': 'stats',
-            'reports': request.GET.get('reports') == '1',
             'in_management': request.GET.get('from') == 'manage' and manager,
             'section': section,
             'history': rows[:20],
