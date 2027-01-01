@@ -23,6 +23,29 @@ def manage_awards(request, pk=None):
     if request.method == 'POST':
         request.user = Operator.objects.select_for_update().get(pk=request.user.pk)
     global_admin = is_admin(request.user)
+    awards = Award.objects.all() if global_admin else request.user.managed_awards.all()
+    if pk is None and request.method == 'GET' and request.GET.get('new') != '1':
+        if not global_admin and not awards.exists():
+            raise PermissionDenied
+        groups = {'current': [], 'previous': []}
+        query = request.GET.get('q', '').strip()
+        if query:
+            awards = awards.filter(name__icontains=query)
+        for item in awards.order_by('-end_date', 'name'):
+            key = 'current' if item.is_active and not item.finished else 'previous'
+            groups[key].append(item)
+        selected_pk = request.session.get('current_award_id')
+        previous = request.GET.get('show') == 'previous' or (
+            'show' not in request.GET and (
+                (not groups['current'] and bool(groups['previous']))
+                or any(item.pk == selected_pk for item in groups['previous'])
+            )
+        )
+        return render(request, 'coordination/award_directory.html', {
+            'show_previous': previous, 'query': query,
+            'items': groups['previous' if previous else 'current'],
+            'tab': 'directory', 'global_admin': global_admin, **groups,
+        })
     awards_query = (
         Award.objects.select_for_update() if request.method == 'POST' else Award.objects.all()
     )
@@ -57,7 +80,6 @@ def manage_awards(request, pk=None):
         award = form.save()
         messages.success(request, 'Indicativo especial guardado.')
         return redirect('manage-award', pk=award.pk)
-    awards = Award.objects.all() if global_admin else request.user.managed_awards.all()
     slot_selection = (
         form.data.getlist('allowed_slots')
         if form.is_bound
@@ -81,6 +103,7 @@ def manage_awards(request, pk=None):
             'awards': awards.order_by('name'),
             'form': form,
             'tab': 'manage',
+            'creating': award is None,
             'global_admin': global_admin,
             'can_manage': bool(award),
             'has_image': form.has_image,
