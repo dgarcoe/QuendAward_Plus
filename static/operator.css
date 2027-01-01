@@ -1,0 +1,11 @@
+#live-matrix .matrix-toolbar{position:sticky;top:0;z-index:4;row-gap:6px;border-bottom:1px solid var(--edge)}
+.operator-strip,[data-operator-metrics]{display:flex;align-items:center;gap:4px 16px;flex-wrap:wrap}
+.operator-strip{width:100%;font-size:13px;color:#bed3e0}
+.sync-state{font-size:13px}
+.sync-state[data-online="1"]{color:#7eeac4}
+@media(max-width:700px){
+  .operator-strip,[data-operator-metrics],.sync-state{font-size:11px;gap:4px 10px}
+  #live-matrix .matrix-toolbar .sync-state{flex-basis:100%;order:1}
+  .operator-strip{order:2}
+  #live-matrix .matrix-toolbar .secondary{min-height:36px}
+}
