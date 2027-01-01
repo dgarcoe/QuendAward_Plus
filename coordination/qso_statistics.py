@@ -66,6 +66,7 @@ def read_statistics(rows, ordering):
         'qso_date',
         'time_on',
         'is_duplicate',
+        'frequency',
     )
     stream = rows.order_by(*ordering).values_list(*fields)
     index, stats = summarize_contacts(
