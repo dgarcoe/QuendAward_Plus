@@ -147,7 +147,34 @@
       return c;
     }
     return window.activityPDF(async add=>{
-      const cover=frame(button.textContent.split(' · ')[0]);
+      const intro=frame(button.textContent.split(' · ')[0]);
+      const file=box.querySelector('[data-report-logo]')?.files[0];
+      if(file){
+        if(!['image/png','image/jpeg'].includes(file.type) || file.size>10*1024*1024)throw Error('Logo');
+        const url=URL.createObjectURL(file);
+        try{
+          const logo=await picture(url);
+          const factor=Math.min(800/logo.width,310/logo.height);
+          intro.drawImage(logo,1024-logo.width*factor/2,360-logo.height*factor/2,logo.width*factor,logo.height*factor);
+        }finally{URL.revokeObjectURL(url);}
+      }
+      intro.textAlign='center';
+      intro.fillStyle=blue;intro.font='bold 142px sans-serif';
+      intro.fillText(cfg.award,1024,file?695:540,1860);
+      intro.fillStyle=ink;intro.font='bold 54px sans-serif';
+      intro.fillText(scope.join('   ·   '),1024,file?800:650,1840);
+      const lang=document.documentElement.lang.split('-')[0];
+      const totals=metrics[0][1], unique=metrics[1][1], days=metrics[7][1];
+      const line=lang==='en'
+        ? totals+' '+(totals==='1'?'QSO':'QSOs')+' with '+unique+' unique '+(unique==='1'?'callsign':'callsigns')+' over '+days+(days==='1'?' active day.':' active days.')
+        : totals+(totals==='1'?' QSO':' QSOs')+' con '+unique+(unique==='1'?' indicativo único':' indicativos únicos')+
+          ' en '+days+(days==='1'?' día':' días')+(lang==='gl'?' de actividade.':' de actividad.');
+      intro.font='44px sans-serif';
+      intro.fillText(line,1024,1000,1830);
+      intro.fillStyle=blue;
+      intro.fillText([2,3,4].map(i=>metrics[i][0]+' · '+metrics[i][1]).join('     /     '),1024,1100,1840);
+      await add(intro.canvas);
+      const cover=frame(cfg.summaryTitle);
       drawMetrics(cover,[...metrics,...extra,['DXCC',String(data.dxcc.filter(r=>r.entity!=='Other / unknown').length)],
         ['UTC',new Date().toISOString().slice(0,16).replace('T',' ')]]);
       await add(cover.canvas);
