@@ -7,7 +7,8 @@ from django.views.decorators.cache import never_cache
 
 from ..award_access import can_manage, require_access, visible_awards
 from ..dx_cluster import panel_context
-from ..models import Award, Reservation
+from ..models import Award
+from ..reporting.django_adapter import ActivityQueries
 from ..services import close_expired
 from ..statistics import summarize
 from .panel import operator_metrics, activity_context, activity_snapshot, matrix_context
@@ -71,9 +72,7 @@ def statistics(request, pk):
     award = get_object_or_404(Award, pk=pk)
     require_access(request.user, award)
     close_expired(award)
-    rows = list(
-        Reservation.objects.filter(award=award, ended_at__isnull=False).select_related('operator')
-    )
+    rows = ActivityQueries(award).completed()
     section = request.GET.get('section', 'timeline')
     if section not in ('timeline', 'operators', 'bands', 'hours', 'recent'):
         section = 'timeline'
