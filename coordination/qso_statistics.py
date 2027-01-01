@@ -98,7 +98,7 @@ def chart_series(bands, modes, operators, dates, hours):
     return charts
 
 
-def log_statistics(rows):
+def log_statistics(rows, ordering=('-qso_date', '-time_on', '-pk')):
     """Return statistics and a compact page index in log order from one ranking."""
     bands, modes, operators = Counter(), Counter(), Counter()
     dates, hours, pairs = Counter(), Counter(), Counter()
@@ -118,7 +118,7 @@ def log_statistics(rows):
         'time_on',
         'is_duplicate',
     )
-    stream = rows.order_by('-qso_date', '-time_on', '-pk').values_list(*fields)
+    stream = rows.order_by(*ordering).values_list(*fields)
     for pk, call, grid, band, mode, operator, day, instant, duplicate in stream.iterator(
         chunk_size=2000
     ):
