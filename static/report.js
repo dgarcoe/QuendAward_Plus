@@ -21,7 +21,7 @@
     const params=new URLSearchParams(location.search);
     for(const field of document.querySelectorAll('.qso-filters [name]')){
       const value=params.get(field.name);
-      if(!value || ['section','view','date_from','date_to'].includes(field.name))continue;
+      if(!value || ['from','section','view','date_from','date_to'].includes(field.name))continue;
       const option=[...(field.options||[])].find(o=>o.value===value);
       scope.push(option?option.textContent:value);
     }
@@ -46,12 +46,12 @@
     return c;
   }
   function summary(){
-    const c=sheet(cfg.summary+' · '+document.querySelector('.section-heading').textContent.trim(),metrics.length>4?870:590);
+    const c=sheet(qso?cfg.summary:cfg.summary+' · '+document.querySelector('.section-heading').textContent.trim(),metrics.length>4?870:590);
     drawMetrics(c);
     return c.canvas;
   }
-  function drawMetrics(c){
-    metrics.forEach(([label,value,note],i)=>{
+  function drawMetrics(c,rows=metrics){
+    rows.forEach(([label,value,note=''],i)=>{
       const x=64+(i%4)*488, y=195+Math.floor(i/4)*284;
       c.fillStyle='#192432';c.fillRect(x,y,456,252);
       c.fillStyle='#b8cadd';c.font='30px sans-serif';c.fillText(label,x+28,y+58,400);
@@ -103,7 +103,7 @@
       y+=image.height;
       c.font='27px sans-serif';
       notes.forEach((text,i)=>{
-        c.fillStyle=kind==='map'?['#57d6ff','#ffcb63','#a8b7c8'][i]:ink;
+        c.fillStyle=kind==='map'?text.startsWith(cfg.grid)?'#57d6ff':text.startsWith(cfg.dxcc)?'#ffcb63':'#a8b7c8':ink;
         c.fillText(text,64+(i%3)*640,y+34+Math.floor(i/3)*46,620);
       });
       y+=Math.ceil(notes.length/3)*46+16;
@@ -114,17 +114,17 @@
   async function overview(){
     // Render from the full award data, even when the recent activity table is open.
     const sections=[];
-    let height=560;
-    for(const kind of ['timeline','operators','bands','hours']){
+    let height=qso?844:560;
+    for(const kind of (qso?['timeline','bands','matrix','hours','map']:['timeline','operators','bands','hours'])){
       const items=await parts(kind,false);
       sections.push({kind,items});
       height+=94+items.reduce((sum,item)=>sum+itemHeight(item),0);
     }
     // Limit canvas memory on phones for activities with many operators.
     const scale=Math.min(1,8192/height,Math.sqrt(12000000/(2048*height)));
-    const c=sheet(document.querySelector('.section-heading').textContent.trim(),height,scale);
+    const c=sheet(qso?cfg.summary:document.querySelector('.section-heading').textContent.trim(),height,scale);
     drawMetrics(c);
-    let y=476;
+    let y=qso?760:476;
     for(const {kind,items} of sections){
       c.fillStyle=blue;
       c.font='bold 34px sans-serif';
@@ -134,6 +134,51 @@
     return c.canvas;
   }
 
+  async function finalReport(button){
+    const extra=[...document.getElementById('activity-metrics').content.querySelectorAll('span')]
+      .map(row=>row.textContent.split('|'));
+    let page=0;
+    function frame(title){
+      const c=sheet(title,1448);
+      c.fillStyle=ink;c.font='26px sans-serif';c.textAlign='center';
+      c.fillText(String(++page),1024,1416);
+      c.textAlign='left';
+      status.textContent=title+' · '+page;
+      return c;
+    }
+    return window.activityPDF(async add=>{
+      const cover=frame(button.textContent.split(' · ')[0]);
+      drawMetrics(cover,[...metrics,...extra,['DXCC',String(data.dxcc.filter(r=>r.entity!=='Other / unknown').length)],
+        ['UTC',new Date().toISOString().slice(0,16).replace('T',' ')]]);
+      await add(cover.canvas);
+      for(const key of ['timeline','bands','matrix','hours','map']){
+        const items=await parts(key,false);
+        if(!items.length)throw Error(key);
+        for(const item of items){
+          const c=frame(key==='matrix' && item===items[1]?cfg.modes:titles[key]);
+          const scale=Math.min(1,1180/itemHeight(item));
+          c.translate(1024*(1-scale),180+(1180-itemHeight(item)*scale)/2);
+          c.scale(scale,scale);
+          drawItems(c,[item],0,key);
+          await add(c.canvas);
+        }
+      }
+      // Keep every entity legible, including activities with hundreds of DXCCs.
+      const rows=[...data.dxcc].sort((a,b)=>b.total-a.total);
+      for(let start=0;start<rows.length;start+=40){
+        const c=frame('DXCC · '+(start+1)+'–'+Math.min(start+40,rows.length)+' / '+rows.length);
+        rows.slice(start,start+40).forEach(({entity,total},i)=>{
+          const x=i<20?64:1048,y=185+(i%20)*59;
+          c.fillStyle='#192432';c.fillRect(x,y,936,53);
+          c.fillStyle=blue;c.fillRect(x,y+49,936*total/rows[0].total,4);
+          c.fillStyle=ink;c.font='28px sans-serif';c.textAlign='left';
+          c.fillText(entity,x+14,y+35,712);
+          c.textAlign='right';c.fillText(total+' QSOs',x+920,y+35);
+        });
+        await add(c.canvas);
+      }
+    });
+  }
   async function png(kind,current){
     let canvas;
     if(kind==='summary')canvas=summary();
@@ -163,6 +208,11 @@
     buttons.forEach(b=>b.disabled=true);
     try{
       const mode=button.dataset.save;
+      if(mode==='pdf'){
+        save(await finalReport(button),prefix+'-report.pdf');
+        status.textContent='';
+        return;
+      }
       const kind=['summary','overview'].includes(mode)?mode:qso?document.querySelector('[data-qso-tabs] .active').dataset.chart:cfg.section;
       const kinds=mode==='all'?Object.keys(titles):[kind];
       const files={};
