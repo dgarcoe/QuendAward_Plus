@@ -4,8 +4,13 @@
 <link rel="stylesheet" href="{% static 'logbook.css' %}?v=2">
 {% endblock %}
 {% block content %}
-{% if in_management %}{% include 'coordination/award_nav.html' with area='qso' %}{% endif %}
+{% if in_management %}{% if log_view == 'stats' %}{% include 'coordination/award_nav.html' with area='stats' %}{% else %}{% include 'coordination/award_nav.html' with area='qso' %}{% endif %}{% endif %}
 <div class="logbook">
+  {% if log_view == 'stats' %}
+  {% include 'coordination/stats_nav.html' %}
+  <h2 class="section-heading">{% translate "Estadísticas de contactos" %} · {{ award.name }}</h2>
+  <a href="{% querystring view='contacts' section=None exports=None %}">← {% translate "Libro de QSOs" %}</a>
+  {% else %}
   <header class="log-head">
     <h2 class="section-heading">{% translate "Libro de QSOs" %} · {{ award.name }}</h2>
     {% if not editable_log %}<span class="muted">{% translate "Solo lectura" %}</span>{% endif %}
@@ -15,6 +20,7 @@
     <a href="{% querystring view='stats' %}" {% if log_view == 'stats' %}class="active" aria-current="page"{% endif %}>{% translate "Estadísticas" %}</a>
     <a href="{% querystring view='manage' %}" {% if log_view == 'manage' %}class="active" aria-current="page"{% endif %}>{% if can_manage %}{% translate "Gestión" %} ADIF{% else %}{% translate "Mis importaciones" %}{% endif %}</a>
   </nav>
+  {% endif %}
   {% if pending_batches and editable_log %}
   <script src="{% static 'import-progress.js' %}" defer></script>
 {% for batch in pending_batches %}
@@ -118,7 +124,6 @@
 <button type="button" data-chart="hours">{% translate "Actividad por hora (UTC)" %}</button>
 <button type="button" data-chart="dxcc">DXCC</button>
 <button type="button" data-chart="map">{% translate "Mapa mundial" %}</button></nav>
-<div class="report-links" id="reports"><strong>{% translate "Informes" %}</strong><a href="{% url 'statistics' award.pk %}{% if in_management %}?from=manage{% endif %}#reports">{% translate "Estadísticas de activación" %} →</a></div>
 {% include 'coordination/report.html' with report_type='qso' %}
 <script src="{% static 'contact-map.js' %}"></script>
 <section class="qso-chart-panel"><div id="qso-plot" class="qso-plot" aria-live="polite"></div><noscript><p class="notice error">{% translate "Activa JavaScript para ver las gráficas." %}</p></noscript></section>
