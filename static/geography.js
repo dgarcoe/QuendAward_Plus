@@ -36,14 +36,22 @@ const QuendaGeo = (() => {
     }
     return notes;
   }
-  function* route(a,b){
-    const d=angle(a,b);
-    if(d<1e-6 || Math.PI-d<1e-6)return;
-    for(let i=0;i<=48;i++){
-      const u=Math.sin(d*(1-i/48)),v=Math.sin(d*i/48);
-      const [x,y,z]=a.map((value,k)=>value*u+b[k]*v);
-      yield [Math.atan2(y,x)/rad,Math.atan2(z,Math.hypot(x,y))/rad];
+  function filterMap(source, {band, mode}){
+    if(!source.breakdown || (!band && !mode))return source;
+    const result={points:[],grid:0,dxcc:0,missing:0};
+    const counts=new Map();
+    for(const [index,b,m,n] of source.breakdown){
+      if((band && band!==b) || (mode && mode!==m))continue;
+      if(index===-1)result.missing+=n;
+      else counts.set(index,(counts.get(index)||0)+n);
     }
+    for(const [index,n] of counts){
+      const point=source.points[index].slice();
+      point[2]=n;
+      result[point[3]]+=n;
+      result.points.push(point);
+    }
+    return result;
   }
   function clusters(data,layers,group,project,w){
     const bins=new Map();
@@ -58,6 +66,6 @@ const QuendaGeo = (() => {
     }
     return bins.values();
   }
-  return Object.freeze({locator, vector, angle, distances, route, clusters});
+  return Object.freeze({locator, vector, angle, distances, filterMap, clusters});
 })();
 if (typeof module !== 'undefined' && module.exports) module.exports = QuendaGeo;
