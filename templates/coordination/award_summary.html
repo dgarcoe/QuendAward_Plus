@@ -20,7 +20,7 @@
 <p>{% if qsl_url %}<a href="{{ qsl_url }}">QSL ↗</a>{% else %}{% translate "QSL sin publicar" %}{% endif %}</p>
 <p>{% if diploma_url %}<a href="{{ diploma_url }}">{% translate "Diplomas" %} ↗</a>{% else %}{% translate "Sin diplomas publicados" %}{% endif %}</p>
 <p><a class="secondary" href="{% url 'award' award.pk %}">{% translate "Ver panel de actividad" %} →</a></p>
-<a href="{% url 'statistics' award.pk %}?reports=1&amp;from=manage">{% translate "Informes y exportaciones" %} →</a>
+<a href="{% url 'qso-log' award.pk %}?view=stats&amp;from=manage&amp;exports=1#reports">{% translate "Descargar informe" %} →</a>
 </section>
 </div>
 {% endblock %}
