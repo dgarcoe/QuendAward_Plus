@@ -90,6 +90,20 @@
           if (!response.ok || type !== (pdf ? 'application/pdf' : 'image/jpeg')) throw Error();
           const blob = await response.blob();
           signal.throwIfAborted();
+          if (button.value === 'PREVIEW') {
+            let image = panel.querySelector('img');
+            if (!image) {
+              image = document.createElement('img');
+              image.className = 'card-proof';
+              image.alt = button.textContent.trim();
+              panel.append(image);
+            }
+            if (image.src) URL.revokeObjectURL(image.src);
+            image.src = URL.createObjectURL(blob);
+            status.textContent = image.alt;
+            image.scrollIntoView({block:'nearest'});
+            return;
+          }
           const name = response.headers.get('Content-Disposition')?.match(/filename="([^"]+)"/i);
           link.download = name?.[1] || (pdf ? 'QuendAward.pdf' : 'QSL.jpg');
           link.href = URL.createObjectURL(blob);
