@@ -90,16 +90,12 @@
 <div class="outlined qa-controls">
 <h3>{% translate "Descargas" %}</h3>
 {% if card.starts %}<p class="notice info">{% translate "Con diseños especiales publicados, una fecha válida permite consultar todas las QSL de ese corresponsal en la actividad." %}</p>{% endif %}
-<p><label>{{ form.enabled }} {{ form.enabled.label }}</label></p>
+
 <p class="muted small">{% translate "Al publicar, cualquiera con el enlace, el indicativo y la fecha UTC podrá descargar la tarjeta, incluso después de finalizar la actividad." %}</p>
 {% if link %}<p><a href="{{ link }}" style="overflow-wrap:anywhere" target="_blank" rel="noopener">{{ link }}</a></p>{% endif %}
 </div>
 </section>
-<div class="save-bar qsl-save">
-<button type="submit" name="action" value="save" data-published="{% if card.enabled %}1{% else %}0{% endif %}"
- data-save="{% translate 'Guardar cambios' %}" data-publish="{% translate 'Guardar y publicar' %}" data-withdraw="{% translate 'Guardar y retirar' %}">{% translate "Guardar cambios" %}</button>
-<button type="submit" class="secondary" name="action" value="preview_pdf" formtarget="_blank">{% translate "Vista previa" %} · PDF ↗</button>
-</div>
+{% include 'coordination/editor_actions.html' with preview_action='preview_pdf' %}
 </form>
 <details class="outlined" id="qsl-stats">
 <summary>{% translate "Estadísticas de descargas" %} · {{ card.downloads }}</summary>
