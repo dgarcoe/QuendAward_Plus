@@ -13,7 +13,7 @@
   const metrics=[...document.querySelectorAll(qso?'.qso-summary > div':'.metrics.four > div')].map(row=>
     ['span','strong','small'].map(tag=>row.querySelector(tag)?.textContent.trim() || ''));
   const scope=[];
-  if(qso)scope.push(data.dxcc.filter(row=>row.entity!=='Other / unknown').length+' DXCC');
+  if(qso)scope.push(QuendaReport.entityCount(data.dxcc)+' DXCC');
   const dates=data.dates.map(r=>qso?r.date:r.name);
   scope.push([dates[0],dates.at(-1)].filter((v,i,a)=>v && a.indexOf(v)===i).join(' — ')+' UTC');
   // Use submitted filters, never unsaved selections.
@@ -115,7 +115,7 @@
     // Render from the full award data, even when the recent activity table is open.
     const sections=[];
     let height=qso?844:560;
-    for(const kind of (qso?['timeline','bands','matrix','hours','map']:['timeline','operators','bands','hours'])){
+    for(const kind of (qso?QuendaReport.charts:['timeline','operators','bands','hours'])){
       const items=await parts(kind,false);
       sections.push({kind,items});
       height+=94+items.reduce((sum,item)=>sum+itemHeight(item),0);
@@ -146,39 +146,43 @@
       status.textContent=title+' · '+page;
       return c;
     }
-    return window.activityPDF(async add=>{
-      const intro=frame(button.textContent.split(' · ')[0]);
-      const file=box.querySelector('[data-report-logo]')?.files[0];
-      if(file){
-        if(!['image/png','image/jpeg'].includes(file.type) || file.size>10*1024*1024)throw Error('Logo');
-        const url=URL.createObjectURL(file);
-        try{
-          const logo=await picture(url);
-          const factor=Math.min(800/logo.width,310/logo.height);
-          intro.drawImage(logo,1024-logo.width*factor/2,360-logo.height*factor/2,logo.width*factor,logo.height*factor);
-        }finally{URL.revokeObjectURL(url);}
-      }
-      intro.textAlign='center';
-      intro.fillStyle=blue;intro.font='bold 142px sans-serif';
-      intro.fillText(cfg.award,1024,file?695:540,1860);
-      intro.fillStyle=ink;intro.font='bold 54px sans-serif';
-      intro.fillText(scope.join('   ·   '),1024,file?800:650,1840);
-      const lang=document.documentElement.lang.split('-')[0];
-      const totals=metrics[0][1], unique=metrics[1][1], days=metrics[7][1];
-      const line=lang==='en'
-        ? totals+' '+(totals==='1'?'QSO':'QSOs')+' with '+unique+' unique '+(unique==='1'?'callsign':'callsigns')+' over '+days+(days==='1'?' active day.':' active days.')
-        : totals+(totals==='1'?' QSO':' QSOs')+' con '+unique+(unique==='1'?' indicativo único':' indicativos únicos')+
-          ' en '+days+(days==='1'?' día':' días')+(lang==='gl'?' de actividade.':' de actividad.');
-      intro.font='44px sans-serif';
-      intro.fillText(line,1024,1000,1830);
-      intro.fillStyle=blue;
-      intro.fillText([2,3,4].map(i=>metrics[i][0]+' · '+metrics[i][1]).join('     /     '),1024,1100,1840);
-      await add(intro.canvas);
-      const cover=frame(cfg.summaryTitle);
-      drawMetrics(cover,[...metrics,...extra,['DXCC',String(data.dxcc.filter(r=>r.entity!=='Other / unknown').length)],
-        ['UTC',new Date().toISOString().slice(0,16).replace('T',' ')]]);
-      await add(cover.canvas);
-      for(const key of ['timeline','bands','matrix','hours','map']){
+    return window.activityPDF(add=>QuendaReport.generate(data.dxcc,{
+      async introduction(){
+        const intro=frame(button.textContent.split(' · ')[0]);
+        const file=box.querySelector('[data-report-logo]')?.files[0];
+        if(file){
+          if(!['image/png','image/jpeg'].includes(file.type) || file.size>10*1024*1024)throw Error('Logo');
+          const url=URL.createObjectURL(file);
+          try{
+            const logo=await picture(url);
+            const factor=Math.min(800/logo.width,310/logo.height);
+            intro.drawImage(logo,1024-logo.width*factor/2,360-logo.height*factor/2,logo.width*factor,logo.height*factor);
+          }finally{URL.revokeObjectURL(url);}
+        }
+        intro.textAlign='center';
+        intro.fillStyle=blue;intro.font='bold 142px sans-serif';
+        intro.fillText(cfg.award,1024,file?695:540,1860);
+        intro.fillStyle=ink;intro.font='bold 54px sans-serif';
+        intro.fillText(scope.join('   ·   '),1024,file?800:650,1840);
+        const lang=document.documentElement.lang.split('-')[0];
+        const totals=metrics[0][1], unique=metrics[1][1], days=metrics[7][1];
+        const line=lang==='en'
+          ? totals+' '+(totals==='1'?'QSO':'QSOs')+' with '+unique+' unique '+(unique==='1'?'callsign':'callsigns')+' over '+days+(days==='1'?' active day.':' active days.')
+          : totals+(totals==='1'?' QSO':' QSOs')+' con '+unique+(unique==='1'?' indicativo único':' indicativos únicos')+
+            ' en '+days+(days==='1'?' día':' días')+(lang==='gl'?' de actividade.':' de actividad.');
+        intro.font='44px sans-serif';
+        intro.fillText(line,1024,1000,1830);
+        intro.fillStyle=blue;
+        intro.fillText([2,3,4].map(i=>metrics[i][0]+' · '+metrics[i][1]).join('     /     '),1024,1100,1840);
+        await add(intro.canvas);
+      },
+      async summary(count){
+        const cover=frame(cfg.summaryTitle);
+        drawMetrics(cover,[...metrics,...extra,['DXCC',String(count)],
+          ['UTC',new Date().toISOString().slice(0,16).replace('T',' ')]]);
+        await add(cover.canvas);
+      },
+      async chart(key){
         const items=await parts(key,false);
         if(!items.length)throw Error(key);
         for(const item of items){
@@ -189,22 +193,20 @@
           drawItems(c,[item],0,key);
           await add(c.canvas);
         }
-      }
-      // Keep every entity legible, including activities with hundreds of DXCCs.
-      const rows=[...data.dxcc].sort((a,b)=>b.total-a.total);
-      for(let start=0;start<rows.length;start+=40){
-        const c=frame('DXCC · '+(start+1)+'–'+Math.min(start+40,rows.length)+' / '+rows.length);
-        rows.slice(start,start+40).forEach(({entity,total},i)=>{
+      },
+      async entities(rows,start,totalRows,maximum){
+        const c=frame('DXCC · '+(start+1)+'–'+(start+rows.length)+' / '+totalRows);
+        rows.forEach(({entity,total},i)=>{
           const x=i<20?64:1048,y=185+(i%20)*59;
           c.fillStyle='#192432';c.fillRect(x,y,936,53);
-          c.fillStyle=blue;c.fillRect(x,y+49,936*total/rows[0].total,4);
+          c.fillStyle=blue;c.fillRect(x,y+49,936*total/maximum,4);
           c.fillStyle=ink;c.font='28px sans-serif';c.textAlign='left';
           c.fillText(entity,x+14,y+35,712);
           c.textAlign='right';c.fillText(total+' QSOs',x+920,y+35);
         });
         await add(c.canvas);
       }
-    });
+    }));
   }
   async function png(kind,current){
     let canvas;
