@@ -32,6 +32,15 @@ def issue_diploma(award_id, category_id, call, *, reserve, render, record):
     return document, f'Diploma-{category.pk}-{issue.serial:05d}.pdf'
 
 
+def confirmed_count(groups):
+    """Cumulative designs may share contacts with the general card."""
+    if not groups:
+        return 0
+    if len(groups) == 1:
+        return groups[0][1].paginator.count
+    return len({row.pk for _, page in groups for row in page.paginator.object_list})
+
+
 def card_groups(choices, design, page, *, downloading, paginate):
     """Page numbers are local to the selected design."""
     groups = []
