@@ -28,15 +28,21 @@ class ContactMap:
     def __init__(self):
         self.points = Counter()
         self.missing = 0
+        self.breakdown = Counter()
 
-    def add(self, grid, entity, count):
+    def add(self, grid, entity, count, *, band='', mode=''):
         grid = (grid or '').strip().upper()
         if GRID.fullmatch(grid):
-            self.points[('grid', grid)] += count
+            key = ('grid', grid)
         elif entity in CENTRES:
-            self.points[('dxcc', entity)] += count
+            key = ('dxcc', entity)
         else:
+            key = None
             self.missing += count
+        if key:
+            self.points[key] += count
+        if band or mode:
+            self.breakdown[key, band, mode] += count
 
     def data(self):
         result = {'points': [], 'grid': 0, 'dxcc': 0, 'missing': self.missing}
@@ -44,4 +50,11 @@ class ContactMap:
             lat, lon = maidenhead(label) if kind == 'grid' else CENTRES[label]
             result[kind] += count
             result['points'].append([lon, lat, count, kind, label])
+        if self.breakdown:
+            # Index the existing points. -1 represents unlocated contacts.
+            indices = {(row[3], row[4]): i for i, row in enumerate(result['points'])}
+            result['breakdown'] = [
+                [indices.get(key, -1), band, mode, count]
+                for (key, band, mode), count in self.breakdown.items()
+            ]
         return result
