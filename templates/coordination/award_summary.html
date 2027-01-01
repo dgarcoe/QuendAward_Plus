@@ -1,4 +1,15 @@
 {% extends 'base.html' %}{% load i18n %}
+{% block page_assets %}
+<style>
+.award-summary-panels > section {
+  box-sizing: border-box;
+  padding: clamp(14px, 2vw, 22px);
+  overflow-wrap: anywhere;
+}
+.award-summary-panels > section > h2 { margin-top: 0; }
+.award-summary-panels > section > :last-child { margin-bottom: 0; }
+</style>
+{% endblock %}
 {% block content %}
 <header class="manage-head"><h1>{{ award.name }}</h1><a href="{% url 'manage-awards' %}">← {% translate "Indicativos" %}</a></header>
 {% include 'coordination/award_nav.html' with area='summary' %}
@@ -9,7 +20,7 @@
 <div><span>{% translate "Operadores con QSOs" %}</span><strong>{{ totals.operators }}</strong></div>
 <div><span>{% translate "Diplomas publicados" %}</span><strong>{{ published }} / {{ categories }}</strong></div>
 </div>
-<div class="chart-columns">
+<div class="chart-columns award-summary-panels">
 <section class="outlined"><h2>{% translate "Preparación" %}</h2>
 <p>{% translate "Fechas" %} · {% if award.start_date and award.end_date %}{% translate "Configuradas" %}{% else %}{% translate "Sin período completo" %}{% endif %}</p>
 <p>{% translate "Operadores" %} · {% if award.is_restricted %}{{ members }} {% translate "miembros activos asignados" %}{% else %}{% translate "Acceso abierto a operadores" %}{% endif %}</p>
