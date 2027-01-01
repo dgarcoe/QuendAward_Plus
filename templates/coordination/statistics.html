@@ -1,18 +1,9 @@
 {% extends 'base.html' %}{% load i18n %}{% load static %}{% block content %}
 {% if in_management %}{% include 'coordination/award_nav.html' with area='stats' %}{% endif %}
 {% include 'coordination/stats_nav.html' %}
-{% if reports %}
-<h2>{% translate "Informes y exportaciones" %} · {{ award.name }}</h2>
-<div class="chart-columns">
-<section class="outlined"><h3>{% translate "Contactos" %}</h3>
-<p>{% translate "Informe final de actividad (PDF), panel de QSOs, mapa mundial y gráficas (PNG o ZIP)." %}</p>
-<a class="secondary" href="{% url 'qso-log' award.pk %}?view=stats&amp;exports=1{% if in_management %}&amp;from=manage{% endif %}#reports">{% translate "Exportar contactos y descargar informe" %} →</a></section>
-<section class="outlined"><h3>{% translate "Activaciones" %}</h3>
-<p>{% translate "Tiempo por operador, banda, modo y hora (PNG o ZIP)." %}</p>
-<a class="secondary" href="?exports=1{% if in_management %}&amp;from=manage{% endif %}#reports">{% translate "Exportar activaciones" %} →</a></section>
+<div style="display:flex;align-items:center;justify-content:space-between;gap:.75rem;flex-wrap:wrap"><h2 class="section-heading">{% translate "Estadísticas de activación" %}</h2>
+{% if count %}{% include 'coordination/report.html' with report_type='activation' %}{% endif %}
 </div>
-{% else %}
-<h2 class="section-heading">{% translate "Estadísticas de activación" %}</h2>
 <div class="metrics four"><div><span>{% translate "Activaciones finalizadas" %}</span><strong>{{ count }}</strong></div><div><span>{% translate "Tiempo total" %}</span><strong>{{ total_duration }}</strong></div><div><span>{% translate "Duración media" %}</span><strong>{{ average_duration }}</strong></div><div><span>{% translate "Operadores" %}</span><strong>{{ operator_count }}</strong></div></div>
 <nav class="tabs local-tabs" aria-label="Estadísticas">
 <a href="?section=timeline{% if in_management %}&amp;from=manage{% endif %}" {% if section == 'timeline' %}class="active" aria-current="page"{% endif %}>{% translate "Actividad a lo largo del tiempo" %}</a>
@@ -21,7 +12,6 @@
 <a href="?section=hours{% if in_management %}&amp;from=manage{% endif %}" {% if section == 'hours' %}class="active" aria-current="page"{% endif %}>{% translate "Activaciones por hora (UTC)" %}</a>
 <a href="?section=recent{% if in_management %}&amp;from=manage{% endif %}" {% if section == 'recent' %}class="active" aria-current="page"{% endif %}>{% translate "Activaciones recientes" %}</a>
 </nav>
-{% if count %}{% include 'coordination/report.html' with report_type='activation' %}{% endif %}
 {% if not count %}<div class="notice info">{% translate "Todavía no hay datos de activaciones finalizadas. Las estadísticas aparecerán cuando los operadores liberen sus bandas." %}</div>
 {% elif section == 'timeline' %}
 <div class="stats-chart" data-chart="timeline" role="group" aria-label="Horas y activaciones por fecha UTC"></div>
@@ -38,4 +28,4 @@
 {% else %}<h2>{% translate "Últimas 20 activaciones" %}</h2>{% include 'coordination/history.html' %}{% endif %}
 {{ chart_data|json_script:'activation-chart-data' }}
 <script src="{% static 'statistics.js' %}" defer></script>
-{% endif %}{% endblock %}
+{% endblock %}
