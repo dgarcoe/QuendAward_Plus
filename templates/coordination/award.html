@@ -1,4 +1,4 @@
-{% extends "base.html" %}{% load i18n %}{% block title %}{{ award.name }} · QuendAward{% endblock %}
+{% extends "base.html" %}{% load i18n static %}{% block page_assets %}<link rel="stylesheet" href="{% static 'operator.css' %}">{% endblock %}{% block title %}{{ award.name }} · QuendAward{% endblock %}
 {% block content %}
 
 <div class="activity-heading"><h1>{% translate "Actividad" %}</h1>
