@@ -37,3 +37,68 @@ class PublicResultsTests(TestCase):
         self.assertContains(response, 'Vigo')
         self.assertContains(response, 'progress-strip')
         self.assertContains(response, 'name="download"')
+
+    def test_gallery_only_previews_published_categories_without_issuing(self):
+        from django.core.cache import cache
+        from unittest.mock import patch
+        url = reverse('diploma-public', args=['EG1TEST'])
+        category = self.card.award.diplomas.get()
+        cache.delete(f'diploma-sample-v1:{category.award_id}:{category.pk}')
+        page = self.client.get(url)
+        self.assertContains(page, f'?sample={category.pk}')
+        self.assertNotContains(page, 'name="person"')
+        response = self.client.get(url, {'sample': category.pk})
+        self.assertEqual(response['Content-Type'], 'image/jpeg')
+        self.assertLessEqual(Image.open(BytesIO(response.content)).width, 560)
+        with patch('coordination.documents.gallery.compose_page') as compose:
+            self.assertEqual(self.client.get(url, {'sample': category.pk}).content, response.content)
+            compose.assert_not_called()
+        self.assertFalse(category.issues.exists())
+        category.enabled = False
+        category.save()
+        self.assertEqual(self.client.get(url, {'sample': category.pk}).status_code, 404)
+
+    def test_participant_grid_and_pending_goal(self):
+        award = self.card.award
+        award.duplicate_rule = 'band_mode'
+        award.save()
+        silver = Diploma.objects.create(award=award, enabled=True, name='Plata', minimum=2)
+        qso = award.qsos.get()
+        qso.pk = None
+        qso.time_on = '12:40'
+        qso.save()
+        url = reverse('diploma-public', args=[award.name])
+        page = self.client.post(url, self.lookup)
+        self.assertEqual(page.context['totals']['minimum'], 1)
+        self.assertEqual(page.context['duplicate_total'], 1)
+        self.assertEqual(page.context['next_category'], silver)
+        grid = dict(page.context['participant_grid'])
+        cell = grid['20m'][page.context['participant_modes'].index('SSB')]
+        self.assertEqual((cell['count'], cell['duplicates']), (1, 1))
+        self.assertContains(page, 'name="person"', count=1)
+        failed = self.client.post(url, dict(self.lookup, day='2026-12-30'))
+        self.assertNotContains(failed, 'name="download"')
+        self.assertNotContains(failed, 'class="worked"')
+        self.assertEqual(self.client.post(url, dict(self.lookup, download=silver.pk)).status_code, 403)
+
+    def test_download_with_optional_name_keeps_serial(self):
+        url = reverse('diploma-public', args=['EG1TEST'])
+        category = self.card.award.diplomas.get()
+        for person in ('', 'Ana López'):
+            response = self.client.post(url, dict(self.lookup, download=category.pk, person=person))
+            self.assertTrue(response.content.startswith(b'%PDF'))
+        self.assertEqual(category.issues.get().downloads, 2)
+
+    def test_scored_matrix_and_zone_restricted_goal(self):
+        award = self.card.award
+        award.diploma_rates = {'SSB': 5}
+        award.save()
+        award.diplomas.update(rules={'system': 'shared'}, points=10)
+        Diploma.objects.create(award=award, enabled=True, name='DX', minimum=2, rules={'area': 'dx'})
+        url = reverse('diploma-public', args=[award.name])
+        page = self.client.post(url, self.lookup)
+        self.assertEqual(page.context['next_category'].name, 'Bronce')
+        self.assertEqual(page.context['total_points'], 5)
+        grid = dict(page.context['participant_grid'])
+        self.assertEqual(grid['20m'][page.context['participant_modes'].index('SSB')]['points'], 5)
+        self.assertNotContains(page, 'name="download"')
