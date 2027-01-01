@@ -1,0 +1,18 @@
+{% load i18n static %}
+<link rel="stylesheet" href="{% static 'editor-actions.css' %}">
+<script defer src="{% static 'editor-actions.js' %}"></script>
+<div class="save-bar editor-actions" data-draft="{% if source or original or form.is_bound %}1{% else %}0{% endif %}">
+  <div class="editor-state">
+    <strong>{% if form.initial.enabled %}{% translate "Publicada" %}{% else %}{% translate "Privada" %}{% endif %}</strong>
+    <small role="status" data-change-status data-dirty="{% translate 'Cambios sin guardar' %}" data-saving="{% translate 'Guardando…' %}"></small>
+  </div>
+  <label>{{ form.enabled }} {{ form.enabled.label }}</label>
+  <button type="submit" name="action" value="save" aria-keyshortcuts="Control+s Meta+s"
+    data-published="{% if form.initial.enabled %}1{% else %}0{% endif %}"
+    data-save="{% translate 'Guardar cambios' %}" data-publish="{% translate 'Guardar y publicar' %}"
+    data-withdraw="{% translate 'Guardar y retirar' %}"
+    data-confirm-on="{% translate '¿Guardar y habilitar las descargas públicas de este diseño?' %}"
+    data-confirm-off="{% translate '¿Guardar y desactivar las descargas públicas de este diseño?' %}">{% translate "Guardar cambios" %}</button>
+  <button type="submit" class="secondary" name="action" value="{{ preview_action }}" formtarget="_blank">{% translate "Vista previa" %} · PDF ↗</button>
+  {% if cancel_url %}<a href="{{ cancel_url }}">{% translate "Cancelar" %}</a>{% endif %}
+</div>
