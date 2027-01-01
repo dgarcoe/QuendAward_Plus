@@ -160,3 +160,26 @@ Para repetir la medición usa `python manage.py test coordination.benchmark_log`
 Medidas locales con PostgreSQL 17 y un único proceso. Se excluyen el navegador, la red externa, la generación de documentos y la carga concurrente. Las estadísticas y la clasificación recorren el libro. Conviene repetir la medición con datos representativos antes de introducir caché. Los tiempos no representan límites de producción.
 
 La prueba OIDC muestra un aviso de obsolescencia de `authlib.jose` con la versión fijada de Authlib. Revisa las excepciones de validación de tokens antes de migrar a Authlib 2.
+
+## Reporting and public document boundaries
+
+The web entry points authenticate the caller, check award access, validate the HTTP request and wire the adapters. Scope the queryset before constructing a reader. Never pass an unrestricted log into the reporting use case. Keep duplicate ranking award-wide before applying search or pagination.
+
+| Responsibility | Core | Adapter |
+| --- | --- | --- |
+| Availability and operator metrics | `reporting/domain.py`, `reporting/application.py` | `reporting/django_adapter.py` supplies live rows and UTC counts |
+| Contact and activation summaries | `reporting/contacts.py`, `statistics.py`, `radio_catalog.py` | `qso_statistics.py` streams ordered rows, wires the DXCC resolver and location accumulator, and adds display colors |
+| Directory, summary and log | `directory`, `award_summary`, `log_report`, `contact_page` | The Django views inject readers, URLs and pagination |
+| QSL and diploma results | `documents/application.py` | `documents/django_adapter.py` supplies published records and counters. Pillow renders through the injected renderer |
+| Map, PDF and editing | `static/geography.js`, `static/report-plan.js`, `static/editor-policy.js` | DOM events, local storage, Canvas, Plotly, Fabric and PDF encoding remain in browser adapters |
+
+The core accepts plain values, structural readers and injected functions. It must not import Django, ORM models, HTTP views or image encoders. Keep public lookup validation, queue admission, post-queue publication checks and CSRF handling in the HTTP boundary. Release the rendering slot before counting a completed download. Previews never increment counters.
+
+Run these from the repository root without a database or browser.
+
+```sh
+python -S -m unittest coordination.test_reporting_core
+node --test tests/reporting.test.cjs
+```
+
+For the Django boundary, run the navigation, operator panel and public result tests with the configured project settings. Use PostgreSQL for concurrent reservations and render queue checks.
