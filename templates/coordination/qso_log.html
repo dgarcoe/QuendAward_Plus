@@ -1,7 +1,7 @@
 {% extends 'base.html' %}
 {% load i18n l10n static %}
 {% block page_assets %}
-<link rel="stylesheet" href="{% static 'logbook.css' %}?v=2">
+<link rel="stylesheet" href="{% static 'logbook.css' %}?v=3">
 {% endblock %}
 {% block content %}
 {% if in_management %}{% if log_view == 'stats' %}{% include 'coordination/award_nav.html' with area='stats' %}{% else %}{% include 'coordination/award_nav.html' with area='qso' %}{% endif %}{% endif %}
@@ -18,7 +18,7 @@
   <nav class="tabs log-tabs" aria-label="{% translate 'Libro de QSOs' %}">
     <a href="{% querystring view='contacts' section=None %}" {% if log_view == 'contacts' %}class="active" aria-current="page"{% endif %}>{% translate "Contactos" %}</a>
     <a href="{% querystring view='stats' %}" {% if log_view == 'stats' %}class="active" aria-current="page"{% endif %}>{% translate "Estadísticas" %}</a>
-    <a href="{% querystring view='manage' %}" {% if log_view == 'manage' %}class="active" aria-current="page"{% endif %}>{% if can_manage %}{% translate "Gestión" %} ADIF{% else %}{% translate "Mis importaciones" %}{% endif %}</a>
+    <a href="{% querystring view='manage' %}" {% if log_view == 'manage' %}class="active" aria-current="page"{% endif %}>{% if can_manage %}{% translate "Importaciones" %}{% else %}{% translate "Mis importaciones" %}{% endif %}</a>
   </nav>
   {% endif %}
   {% if pending_batches and editable_log %}
@@ -58,15 +58,15 @@
 </form></details>
 {% endif %}
   {% else %}
-    <details class="log-search" {% if filtered %}open{% endif %}>
-      <summary>{% translate "Filtros" %}{% if filtered %} · {{ qso_count }} QSOs{% endif %}</summary>
-<form class="qso-filters" method="get">{% if in_management %}<input type="hidden" name="from" value="manage">{% endif %}<input type="hidden" name="view" value="{{ log_view }}"><input type="hidden" name="section" value="{{ section }}"><label>{% translate "Desde" %}<input type="date" name="date_from" value="{{ date_from }}"></label>
-<label>{% translate "Hasta" %}<input type="date" name="date_to" value="{{ date_to }}"></label>
+<form class="qso-filters" method="get">{% if in_management %}<input type="hidden" name="from" value="manage">{% endif %}<input type="hidden" name="view" value="{{ log_view }}"><input type="hidden" name="section" value="{{ section }}"><input type="hidden" name="sort" value="{{ sort }}">
 <label>{% translate "Indicativo" %}<input name="call" value="{{ call }}" placeholder="EA1RFI"></label>
 <label>{% translate "Banda" %}<select name="band">
 <option value="">{% translate "Todas" %}</option>{% for value in bands %}<option {% if value == selected_band %}selected{% endif %}>{{ value }}</option>{% endfor %}</select></label>
 <label>{% translate "Modo" %}<select name="mode">
 <option value="">{% translate "Todos" %}</option>{% for value in modes %}<option {% if value == selected_mode %}selected{% endif %}>{{ value }}</option>{% endfor %}</select></label>
+<details class="extra-filters" {% if date_from or date_to or selected_operator or request.GET.qso_status %}open{% endif %}><summary>{% translate "Filtros avanzados" %}</summary>
+<label>{% translate "Desde" %}<input type="date" name="date_from" value="{{ date_from }}"></label>
+<label>{% translate "Hasta" %}<input type="date" name="date_to" value="{{ date_to }}"></label>
 <label>{% translate "Operador" %}<select name="operator">
 <option value="">{% translate "Todos" %}</option>{% for value in operators %}<option value="{{ value.pk|unlocalize }}" {% if value.pk|stringformat:'s' == selected_operator %}selected{% endif %}>{{ value.username }}</option>{% endfor %}</select></label>{% if award.duplicate_rule != 'none' %}
 <label>{% translate "Estado" %}<select name="qso_status">
@@ -75,8 +75,26 @@
 <option value="valid" {% if request.GET.qso_status == 'valid' %}selected{% endif %}>{% translate "Solo válidos" %}</option>
 <option value="duplicate" {% if request.GET.qso_status == 'duplicate' %}selected{% endif %}>{% translate "Solo duplicados" %}</option>
 </select></label>
-{% endif %}<button>{% translate "Filtrar" %}</button> <a href="?view={{ log_view }}{% if in_management %}&amp;from=manage{% endif %}">{% translate "Limpiar filtros" %}</a></form>
-    </details>
+{% endif %}</details><button>{% translate "Filtrar" %}</button> <a href="?view={{ log_view }}{% if in_management %}&amp;from=manage{% endif %}">{% translate "Limpiar filtros" %}</a></form>
+<div class="filter-tags">
+{% if request.GET.call %}<a class="secondary" href="{% querystring call=None page=None %}#contacts" data-tag="call"> {{ request.GET.call }} ×</a>{% endif %}
+{% if request.GET.band %}<a class="secondary" href="{% querystring band=None page=None %}#contacts" data-tag="band"> {{ request.GET.band }} ×</a>{% endif %}
+{% if request.GET.mode %}<a class="secondary" href="{% querystring mode=None page=None %}#contacts" data-tag="mode"> {{ request.GET.mode }} ×</a>{% endif %}
+{% if request.GET.date_from %}<a class="secondary" href="{% querystring date_from=None page=None %}#contacts" data-tag="date_from">≥ {{ request.GET.date_from }} ×</a>{% endif %}
+{% if request.GET.date_to %}<a class="secondary" href="{% querystring date_to=None page=None %}#contacts" data-tag="date_to">≤ {{ request.GET.date_to }} ×</a>{% endif %}
+{% if request.GET.operator %}<a class="secondary" href="{% querystring operator=None page=None %}#contacts" data-tag="operator"> {% for person in operators %}{% if person.pk|stringformat:'s' == selected_operator %}{{ person.username }}{% endif %}{% endfor %} ×</a>{% endif %}
+{% if request.GET.qso_status %}<a class="secondary" href="{% querystring qso_status=None page=None %}#contacts" data-tag="qso_status"> {% if request.GET.qso_status == 'valid' %}{% translate "Solo válidos" %}{% else %}{% translate "Solo duplicados" %}{% endif %} ×</a>{% endif %}
+</div>
+    {% if log_view == 'contacts' %}
+    <script defer src="{% static 'log-tools.js' %}"></script>
+    <div class="log-tools">
+    <details id="columns"><summary>{% translate "Columnas" %}</summary></details>
+    <label><input type="checkbox" id="log-auto" checked> {% translate "Actualizar cada 15 s" %}</label>
+    <small role="status" id="log-notice" data-error="{% translate 'Actualización pendiente' %}"></small>
+    </div>
+    <div id="log-results" data-revision="{{ log_revision.count|unlocalize }}-{{ log_revision.latest|default:0|unlocalize }}">
+    {% endif %}
+
     {% if log_view == 'contacts' %}
     <div class="log-count" id="contacts">
       <strong>{{ qso_count }} QSOs</strong>
@@ -92,22 +110,25 @@
     {% endif %}
     {% if award.duplicate_rule != 'none' %}<p class="muted">{{ award.get_duplicate_rule_display }} · {% translate "El primer QSO en UTC cuenta entre todos los operadores. El filtro afecta a las gráficas y al ADIF." %}</p>{% endif %}
     {% if log_view == 'contacts' %}
-<div class="table-scroll"><table class="history-table"><thead><tr><th>{% translate "Fecha" %}</th>
-<th>{% translate "Hora" %} UTC</th>
-<th>{% translate "Indicativo" %}</th>
-<th>{% translate "Banda" %}</th>
-<th>{% translate "Modo" %}</th>
-<th>{% translate "Frecuencia" %}</th>
-<th>RST</th>
-<th>{% translate "Operador" %}</th><th>{% translate "Origen" %}</th></tr></thead><tbody>{% for qso in qsos %}<tr><td>{{ qso.qso_date|date:"Y-m-d" }}</td>
+<div class="table-scroll qso-scroll"><table class="history-table" id="contact-table"><thead><tr><th><a href="{% if sort == 'date' %}{% querystring sort='-date' page=None %}{% else %}{% querystring sort='date' page=None %}{% endif %}#contacts">{% translate "Fecha" %}{% if sort == 'date' %} ↑{% elif sort == '-date' %} ↓{% endif %}</a></th>
+<th><a href="{% if sort == 'date' %}{% querystring sort='-date' page=None %}{% else %}{% querystring sort='date' page=None %}{% endif %}#contacts">{% translate "Hora" %} UTC{% if sort == 'date' %} ↑{% elif sort == '-date' %} ↓{% endif %}</a></th>
+<th><a href="{% if sort == 'call' %}{% querystring sort='-call' page=None %}{% else %}{% querystring sort='call' page=None %}{% endif %}#contacts">{% translate "Indicativo" %}{% if sort == 'call' %} ↑{% elif sort == '-call' %} ↓{% endif %}</a></th>
+<th><a href="{% if sort == 'band' %}{% querystring sort='-band' page=None %}{% else %}{% querystring sort='band' page=None %}{% endif %}#contacts">{% translate "Banda" %}{% if sort == 'band' %} ↑{% elif sort == '-band' %} ↓{% endif %}</a></th>
+<th><a href="{% if sort == 'mode' %}{% querystring sort='-mode' page=None %}{% else %}{% querystring sort='mode' page=None %}{% endif %}#contacts">{% translate "Modo" %}{% if sort == 'mode' %} ↑{% elif sort == '-mode' %} ↓{% endif %}</a></th>
+<th><a href="{% if sort == 'frequency' %}{% querystring sort='-frequency' page=None %}{% else %}{% querystring sort='frequency' page=None %}{% endif %}#contacts">{% translate "Frecuencia" %}{% if sort == 'frequency' %} ↑{% elif sort == '-frequency' %} ↓{% endif %}</a></th>
+<th>{% translate "RST" %}</th>
+<th><a href="{% if sort == 'operator' %}{% querystring sort='-operator' page=None %}{% else %}{% querystring sort='operator' page=None %}{% endif %}#contacts">{% translate "Operador" %}{% if sort == 'operator' %} ↑{% elif sort == '-operator' %} ↓{% endif %}</a></th>
+<th><a href="{% if sort == 'origin' %}{% querystring sort='-origin' page=None %}{% else %}{% querystring sort='origin' page=None %}{% endif %}#contacts">{% translate "Origen" %}{% if sort == 'origin' %} ↑{% elif sort == '-origin' %} ↓{% endif %}</a></th>
+</tr></thead><tbody>{% for qso in qsos %}<tr data-row="{{ qso.pk|unlocalize }}" {% if can_manage or qso.operator_id == user.pk %}data-grid="{{ qso.gridsquare }}"{% endif %} {% if qso.is_duplicate %}class="duplicate-row"{% endif %}><td>{{ qso.qso_date|date:"Y-m-d" }}</td>
 <td>{{ qso.time_on|time:"H:i:s" }}</td>
-<td>{{ qso.call }}{% if qso.is_duplicate %} <strong class="duplicate-label">{% translate "Duplicado" %}</strong>{% endif %}</td>
+<td><button type="button" class="secondary row-detail" aria-expanded="false">{{ qso.call }}</button>{% if qso.is_duplicate %} <strong class="duplicate-label">{% translate "Duplicado" %}</strong>{% endif %}</td>
 <td>{{ qso.band }}</td>
 <td>{{ qso.mode }}</td>
 <td>{{ qso.frequency|default:'—' }}</td>
 <td>{{ qso.rst_sent|default:'—' }}/{{ qso.rst_rcvd|default:'—' }}</td>
-<td>{{ qso.operator.username }}</td><td>{{ qso.origin }}</td></tr>{% empty %}<tr><td colspan="9">{% if filtered %}{% translate "No hay contactos con estos filtros." %}{% else %}{% translate "Todavía no hay QSOs registrados." %}{% endif %}</td></tr>{% endfor %}</tbody></table></div>
+<td>{{ qso.operator.username }}</td><td><span class="source-tag" data-source="{% if qso.origin == 'ADIF' %}file{% elif qso.origin == 'Manual' %}manual{% else %}sync{% endif %}">{{ qso.origin }}</span></td></tr>{% empty %}<tr><td colspan="9">{% if filtered %}{% translate "No hay contactos con estos filtros." %}{% else %}{% translate "Todavía no hay QSOs registrados." %}{% endif %}</td></tr>{% endfor %}</tbody></table></div>
 <nav class="pagination">{% if page.has_previous %}<a class="secondary" href="{% querystring page=page.previous_page_number %}#contacts">{% translate "Anterior" %}</a>{% endif %}<span>{% translate "Página" %} {{ page.number }} {% translate "de" %} {{ page.paginator.num_pages }}</span>{% if page.has_next %}<a class="secondary" href="{% querystring page=page.next_page_number %}#contacts">{% translate "Siguiente" %}</a>{% endif %}</nav>
+    </div>
     {% elif qso_count %}
     <script src="{% static 'qso-charts.js' %}" defer></script>
 <div class="qso-summary"><div><span>{% translate "QSOs totales" %}</span><strong>{{ qso_count }}</strong></div>
@@ -138,3 +159,4 @@
   {% endif %}
 </div>
 {% endblock %}
+
