@@ -32,7 +32,7 @@
 {% for row in blocks %}<tr><td>{{ row.award.name }}</td><td>{{ row.operator.username }}</td><td>{{ row.band }}</td><td>{{ row.mode }}</td><td><form method="post" action="{% url 'release' row.pk %}" data-confirm="¿Liberar {{ row.band }} · {{ row.mode }} de {{ row.operator.username }} en {{ row.award.name }}?">{% csrf_token %}<button class="secondary">{% translate "Desbloquear" %}</button></form></td></tr>{% empty %}<tr><td colspan="5">{% translate "No hay bloqueos activos." %}</td></tr>{% endfor %}
 </tbody></table></div>
 {% else %}
-<a class="secondary" href="{% url 'manage-awards' %}">{% translate "➕ Crear indicativo especial" %}</a>
+<a class="secondary" href="{% url 'manage-awards' %}?new=1">{% translate "➕ Crear indicativo especial" %}</a>
 <div class="award-list">{% for award in awards %}<a class="outlined award-card" href="{% url 'manage-award' award.pk %}"><strong>{{ award.name }}</strong><span>{% if award.is_active %}{% translate "Activo" %}{% else %}{% translate "Inactivo" %}{% endif %} {% translate "· Editar →" %}</span></a>{% empty %}<p>{% translate "No hay indicativos especiales." %}</p>{% endfor %}</div>
 {% endif %}
 {% endblock %}
