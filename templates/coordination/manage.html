@@ -4,7 +4,7 @@
 <header class="manage-head">
   <h1>{% translate "Indicativos" %}</h1>
   <div class="callsign-actions">
-    {% if awards %}<a href="#existing-awards">{% translate "Indicativos existentes" %} ↓</a>{% endif %}
+    <a href="{% url 'manage-awards' %}">← {% translate "Indicativos existentes" %}</a>
     {% if award and global_admin %}
     <a class="new-callsign" href="{% url 'manage-awards' %}?new=1"><span aria-hidden="true">+</span> {% translate "Crear indicativo especial" %}</a>
     {% endif %}
@@ -52,11 +52,8 @@
 {{ form.allowed_bands.errors }}{{ form.allowed_modes.errors }}
 </fieldset>
 <div class="save-bar"><button>{% if award %}{% translate "Guardar cambios" %}{% else %}{% translate "Crear indicativo especial" %}{% endif %}</button>
-{% if not award and request.session.current_award_id %}<a class="secondary" href="{% url 'manage-awards' %}">{% translate "Cancelar" %}</a>{% endif %}
+{% if not award %}<a class="secondary" href="{% url 'manage-awards' %}">{% translate "Cancelar" %}</a>{% endif %}
 </div>
 </form>
 {% endif %}
-<hr><h2 id="existing-awards" tabindex="-1">{% translate "Indicativos existentes" %}</h2><div class="award-list">
-{% for item in awards %}<a class="outlined award-card" href="{% url 'manage-award' item.pk %}"><strong>{{ item.name }}</strong><span>{% if item.finished %}{% translate "Actividad cerrada" %}{% elif item.scheduled and item.is_active %}{% translate "Programada" %} · {{ item.start_date|date:"d/m/Y" }} · {{ item.time_zone }}{% elif item.is_active %}{% translate "Activo" %}{% else %}{% translate "Inactivo" %}{% endif %} · {% if item.allowed_bands %}{{ item.allowed_bands|length }} {% translate "bandas" %}{% else %}{% translate "todas las bandas" %}{% endif %} · {% if item.allowed_modes %}{{ item.allowed_modes|length }} {% translate "modos" %}{% else %}{% translate "todos los modos" %}{% endif %} {% translate "· Editar →" %}</span></a>{% empty %}<p>{% translate "No hay indicativos creados." %}</p>{% endfor %}
-</div>
 {% endblock %}
