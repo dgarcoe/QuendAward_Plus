@@ -53,3 +53,41 @@ class AwardNavigationTests(TestCase):
             for target in ['statistics', 'qso-log']:
                 self.assertIn(reverse(target, args=[pk]) + '?from=manage', rail)
             self.assertIn('aria-current="page" href="' + reverse('manage-awards') + '"', rail)
+
+    def test_summary_is_read_only_and_manager_scoped(self):
+        self.client.force_login(self.manager)
+        url = reverse('manage-award', args=[self.old.pk])
+        response = self.client.get(url, {'summary': '1'})
+        self.assertTemplateUsed(response, 'coordination/award_summary.html')
+        self.assertEqual(response.context['totals']['contacts'], 0)
+        self.assertNotContains(response, 'class="management-form"')
+        other = reverse('manage-award', args=[self.current.pk])
+        self.assertEqual(self.client.get(other, {'summary': '1'}).status_code, 403)
+
+    def test_statistics_sections_preserve_management(self):
+        self.client.force_login(self.manager)
+        for route, params in [('statistics', {}), ('statistics', {'reports': '1'}),
+                              ('qso-log', {'view': 'stats'})]:
+            response = self.client.get(reverse(route, args=[self.old.pk]), dict(params, **{'from': 'manage'}))
+            self.assertTemplateUsed(response, 'coordination/stats_nav.html')
+            self.assertTrue(response.context['in_management'])
+            self.assertEqual(response.context['tab'], 'stats')
+            self.assertContains(response, 'reports=1&amp;from=manage')
+
+    def test_summary_and_contact_exports_with_data(self):
+        from uuid import uuid4
+        from .models import QSO, QSLCard
+
+        self.client.force_login(self.admin)
+        QSLCard.objects.create(award=self.current, enabled=True)
+        for hour in (10, 11):
+            QSO.objects.create(award=self.current, operator=self.admin, call='EA1ABC',
+                               band='20m', mode='SSB', batch_id=uuid4(),
+                               qso_date=date(2026, 12, 31), time_on=f'{hour}:00')
+        pk = self.current.pk
+        response = self.client.get(reverse('manage-award', args=[pk]), {'summary': '1'})
+        self.assertEqual(response.context['totals'], {'contacts': 2, 'stations': 1, 'operators': 1})
+        self.assertTrue(response.context['qsl_url'])
+        response = self.client.get(reverse('qso-log', args=[pk]), {'view': 'stats', 'exports': '1'})
+        self.assertContains(response, 'data-save="pdf"')
+        self.assertContains(response, 'id="reports" class="outlined" open')
