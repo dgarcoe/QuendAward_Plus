@@ -1,11 +1,12 @@
 """SQL projections for activity and logbook reports."""
 
-from django.db.models import Count, Max, Q
+from django.db.models import Count, Max, Q, Sum
 from django.utils import timezone
 
 from ..models import Reservation
 from ..qso_statistics import read_statistics
 from .application import metrics
+from .contacts import frequency_issue
 
 
 def active_slots(award):
@@ -64,6 +65,14 @@ def log_revision(award):
     return award.qsos.aggregate(count=Count('pk'), latest=Max('pk'))
 
 
+def upload_totals(batches):
+    """Count only completed uploads in the caller's authorized scope."""
+    return batches.filter(job__isnull=True).aggregate(
+        files=Count('pk'), imported=Sum('inserted', default=0),
+        skipped=Sum('duplicates', default=0), invalid=Sum('invalid', default=0),
+    )
+
+
 class LogQueries:
     def __init__(self, award, rows):
         self.award, self.rows = award, rows
@@ -77,4 +86,7 @@ class LogQueries:
         return read_statistics(self.rows, [sign + field for field in (*fields, 'pk')])
 
     def contacts(self, ids):
-        return self.award.qsos.filter(pk__in=ids).select_related('operator')
+        rows = self.award.qsos.filter(pk__in=ids).select_related('operator')
+        for row in rows:
+            row.frequency_issue = frequency_issue(row.band, row.frequency)
+        return rows
