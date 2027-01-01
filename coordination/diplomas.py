@@ -18,6 +18,10 @@ from django.utils.translation import gettext as _, gettext_lazy
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods, require_GET
 
+from .activity_policy import closing_time
+from .documents.gallery import sample as gallery_sample, thumbnail
+from .documents.application import participant_summary
+from .documents.django_adapter import discarded_pairs
 from .design_layers import overlay_preview, read_layers
 from .editor_images import image_url, lightweight, sample_layers
 from .award_media import MAX_IMAGE_BYTES, validate_image
@@ -319,7 +323,9 @@ def edit_category(request, award, category_id):
             return certificate(request, category, sample, 'María López')
         if request.POST.get('action') != 'save':
             raise Http404
-        form.save()
+        saved = form.save()
+        if saved.enabled:
+            transaction.on_commit(lambda: gallery_sample(saved, refresh=True))
         messages.success(request, _('Categoría guardada.'))
         return redirect('diploma-manage', pk=pk)
     target = data.get('target', '') if simple else getattr(category, target_field(method))
@@ -362,12 +368,18 @@ def download(request, award, category_id, call, person):
 @require_http_methods(['GET', 'POST'])
 def public(request, callsign=None, pk=None):
     award = get_object_or_404(Award, pk=callsign_award_id(callsign) if callsign else pk)
+    if award.scheduled:
+        raise Http404
+    if request.method == 'GET' and 'sample' in request.GET:
+        return thumbnail(award, request.GET['sample'])
     categories = published_categories(award)
-    if award.scheduled or not categories:
+    if not categories:
         raise Http404
     form = PublicLookup(request.POST if request.method == 'POST' else None)
     for category in categories:
         describe(category)
+    if all(c.shared for c in categories):
+        categories.sort(key=lambda c: c.points if award.diploma_rates else c.minimum)
     rates = award.diploma_rates if any(c.shared for c in categories) else {}
     progress = dict(earned_count=0, breakdown=[], total_points=0, totals=None, modes=[], grid=[])
     if delay := session_delay(request, 'diplomas', award.pk):
@@ -395,11 +407,17 @@ def public(request, callsign=None, pk=None):
                 category.earned = result['earned']
                 category.score = result['points']
                 category.percent = result['percent']
+            progress.update(participant_summary(
+                categories, results, progress['grid'], progress['modes'],
+                discarded_pairs(award, call), award.band_plan(), scored=bool(rates),
+            ))
     card = public_card(award)
     return render(request, 'coordination/diploma_public.html', dict(
         qsl_url=public_path(card) if card else '',
         logo='data:image/png;base64,' + base64.b64encode(card.public_logo).decode() if card and card.public_logo else '',
         public_title=card.public_title if card else '',
+        public_description=card.public_description if card else '',
+        closes_at=closing_time(award) if award.operating else None,
         award=award, categories=categories, form=form, standings_url=standings_path(award),
         rates=rates, searched=form.is_valid(), **progress))
 
