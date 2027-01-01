@@ -1,6 +1,5 @@
 {% load i18n %}
 <nav class="tabs stats-nav" aria-label="{% translate 'Estadísticas' %}">
 <a href="{% url 'qso-log' award.pk %}?view=stats{% if in_management %}&amp;from=manage{% endif %}" {% if log_view == 'stats' %}class="active" aria-current="page"{% endif %}>{% translate "Contactos" %}</a>
-<a href="{% url 'statistics' award.pk %}{% if in_management %}?from=manage{% endif %}" {% if not log_view and not reports %}class="active" aria-current="page"{% endif %}>{% translate "Activaciones" %}</a>
-<a href="{% url 'statistics' award.pk %}?reports=1{% if in_management %}&amp;from=manage{% endif %}" {% if reports %}class="active" aria-current="page"{% endif %}>{% translate "Informes y exportaciones" %}</a>
+<a href="{% url 'statistics' award.pk %}{% if in_management %}?from=manage{% endif %}" {% if not log_view %}class="active" aria-current="page"{% endif %}>{% translate "Activaciones" %}</a>
 </nav>
