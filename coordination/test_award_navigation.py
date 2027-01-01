@@ -72,7 +72,8 @@ class AwardNavigationTests(TestCase):
             self.assertTemplateUsed(response, 'coordination/stats_nav.html')
             self.assertTrue(response.context['in_management'])
             self.assertEqual(response.context['tab'], 'stats')
-            self.assertContains(response, 'reports=1&amp;from=manage')
+            self.assertNotContains(response, 'reports=1')
+            self.assertContains(response, 'view=stats&amp;from=manage')
 
     def test_summary_and_contact_exports_with_data(self):
         from uuid import uuid4
