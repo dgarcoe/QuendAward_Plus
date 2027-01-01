@@ -44,3 +44,20 @@ def record_download(card, fmt):
     QSLCard.objects.filter(pk=card.pk).update(downloads=F('downloads') + 1)
     daily, _created = QSLDownloadDay.objects.get_or_create(card=card, day=timezone.now().date())
     QSLDownloadDay.objects.filter(pk=daily.pk).update(**{field: F(field) + 1})
+
+
+def published_categories(award):
+    return list(award.diplomas.filter(enabled=True).defer('artwork', 'layout'))
+
+
+def public_card(award):
+    card = award.qsl_cards.filter(enabled=True, starts=None).only(
+        'award', 'token', 'public_title', 'public_logo'
+    ).first()
+    if card:
+        card.award = award
+    return card
+
+
+def has_contact(award, call, day):
+    return award.qsos.filter(call=call, qso_date=day).exists()
