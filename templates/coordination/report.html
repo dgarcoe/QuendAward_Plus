@@ -1,4 +1,6 @@
 {% load i18n static %}
+<details id="reports" class="outlined" {% if request.GET.exports or filtered %}open{% endif %}>
+<summary>{% translate "Descargar" %} · {% if report_type == 'qso' %}PDF / {% endif %}PNG / ZIP</summary>
 <div id="qa-report" data-award="{{ award.name }}" data-section="{{ section }}" data-type="{{ report_type }}"
  data-error="{% translate 'No se pudo generar la imagen. Vuelve a intentarlo.' %}"
  data-map="{% static 'world.svg' %}" data-grid="{% translate 'Locator ADIF' %}" data-dxcc="{% translate 'DXCC aproximado' %}" data-missing="{% translate 'Sin ubicación' %}"
@@ -6,7 +8,7 @@
  style="display:flex;flex-wrap:wrap;gap:.6rem;align-items:center;margin:1rem 0">
 {% if report_type == 'qso' %}
 {% if filtered %}
-<a href="?view=stats{% if in_management %}&amp;from=manage{% endif %}#reports">{% translate "Quitar filtros para el informe final" %}</a>
+<a href="?view=stats&amp;exports=1{% if in_management %}&amp;from=manage{% endif %}#reports">{% translate "Quitar filtros para el informe final" %}</a>
 {% else %}
 <button type="button" data-save="pdf">{% translate "Informe final de actividad" %} · PDF</button>
 <template id="activity-metrics">
@@ -27,6 +29,7 @@
 <button type="button" data-save="all">{% translate "Todas las imágenes" %} · ZIP</button>
 <small role="status"></small>
 </div>
+</details>
 <script src="{% static 'vendor/fflate.js' %}" defer></script>
 {% if report_type == 'qso' and not filtered %}<script src="{% static 'activity-pdf.js' %}" defer></script>{% endif %}
 <script src="{% static 'report.js' %}?v=4" defer></script>
