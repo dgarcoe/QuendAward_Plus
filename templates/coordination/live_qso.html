@@ -1,7 +1,7 @@
 {% load i18n static %}
 <link rel="stylesheet" href="{% static 'live-qso.css' %}?v=khz1">
 <script defer src="{% static 'live-frequency.js' %}"></script>
-<script defer src="{% static 'live-qso.js' %}?v=khz1"></script>
+<script defer src="{% static 'live-qso.js' %}?v=khz2"></script>
 <form id="live-qso" method="post" action="{% url 'live-qso' award.pk %}" autocomplete="off" hidden>
 {% csrf_token %}
 <input type="hidden" name="reservation" value="{{ own_slot.pk }}">
