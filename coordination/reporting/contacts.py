@@ -87,7 +87,7 @@ def summarize_contacts(stream, *, resolve, locations):
         pairs[band, mode] += 1
         stations.add(call)
         entity, prefix = resolve(call)
-        locations.add(grid, entity, 1)
+        locations.add(grid, entity, 1, band=band, mode=mode)
         entities[entity][prefix] += 1
     total = len(index)
     unique = len(stations)
