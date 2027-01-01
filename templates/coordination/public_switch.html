@@ -1,0 +1,8 @@
+{% load i18n %}
+{% if form.cleaned_data.call and form.cleaned_data.day %}
+<form class="public-switch" action="{{ destination }}" method="post">{% csrf_token %}
+<input type="hidden" name="call" value="{{ form.cleaned_data.call }}">
+<input type="hidden" name="day" value="{{ form.cleaned_data.day|date:'Y-m-d' }}">
+<button class="secondary">{% if to_qsl %}QSL{% else %}{% translate "Diplomas" %}{% endif %} · {{ award.name }} →</button>
+</form>
+{% else %}<p><a href="{{ destination }}">{% if to_qsl %}QSL{% else %}{% translate "Diplomas" %}{% endif %} · {{ award.name }} →</a></p>{% endif %}
