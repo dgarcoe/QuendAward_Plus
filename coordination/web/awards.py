@@ -5,6 +5,7 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
 from django.db import transaction
+from django.db.models import Count
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
@@ -13,6 +14,7 @@ from django.views.decorators.http import require_POST
 
 from ..award_access import can_manage, is_admin, require_access
 from ..forms import AwardForm
+from ..public_lookup import diploma_path, public_path
 from ..models import BAND_MODES, BANDS, MODES, Award, AwardImage, Operator
 
 
@@ -31,6 +33,9 @@ def manage_awards(request, pk=None):
         query = request.GET.get('q', '').strip()
         if query:
             awards = awards.filter(name__icontains=query)
+        awards = awards.annotate(
+            contacts_total=Count('qsos'), logged_operators=Count('qsos__operator', distinct=True)
+        )
         for item in awards.order_by('-end_date', 'name'):
             key = 'current' if item.is_active and not item.finished else 'previous'
             groups[key].append(item)
@@ -60,6 +65,18 @@ def manage_awards(request, pk=None):
         raise PermissionDenied
     if award and request.session.get('current_award_id') != award.pk:
         request.session['current_award_id'] = award.pk
+    if award and request.method == 'GET' and request.GET.get('summary') == '1':
+        card = award.qsl_cards.filter(starts=None, enabled=True).only('token', 'award').first()
+        published = award.diplomas.filter(enabled=True).count()
+        return render(request, 'coordination/award_summary.html', {
+            'award': award, 'tab': 'manage', 'can_manage': True, 'summary_view': True,
+            'totals': award.qsos.aggregate(contacts=Count('pk'), stations=Count('call', distinct=True),
+                                           operators=Count('operator', distinct=True)),
+            'members': award.members.filter(is_active=True).count(),
+            'qsl_url': public_path(card) if card else '',
+            'diploma_url': diploma_path(award) if published else '',
+            'published': published, 'categories': award.diplomas.count(),
+        })
     if award and award.frozen and request.method == 'POST':
         raise PermissionDenied
     form = AwardForm(
