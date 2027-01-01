@@ -3,6 +3,10 @@
 <summary>{% translate "Descargar" %} · {% if report_type == 'qso' %}PDF / {% endif %}PNG / ZIP</summary>
 <div id="qa-report" data-award="{{ award.name }}" data-section="{{ section }}" data-type="{{ report_type }}"
  data-error="{% translate 'No se pudo generar la imagen. Vuelve a intentarlo.' %}"
+ data-award-id="{{ award.pk }}" data-origin="{% translate 'Locator de origen' %}" data-invalid="{% translate 'Revisa el locator Maidenhead' %}"
+ data-routes="{% translate 'Rutas' %}" data-group="{% translate 'Agrupar puntos' %}" data-full="{% translate 'Pantalla completa' %}" data-exit="{% translate 'Salir' %}"
+ data-cap="{% translate 'Hasta 250 rutas por frecuencia de contactos' %}" data-summary-title="{% translate 'Resumen de actividad' %}"
+ data-mean="{% translate 'Media' %}" data-max="{% translate 'Máxima' %}"
  data-map="{% static 'world.svg' %}" data-grid="{% translate 'Locator ADIF' %}" data-dxcc="{% translate 'DXCC aproximado' %}" data-missing="{% translate 'Sin ubicación' %}"
  data-modes="{% translate 'QSOs por modo' %}" data-summary="{% translate 'Resumen' %}" data-reset="{% translate 'Vista mundial' %}"
  style="display:flex;flex-wrap:wrap;gap:.6rem;align-items:center;margin:1rem 0">
@@ -10,6 +14,7 @@
 {% if filtered %}
 <a href="?view=stats&amp;exports=1{% if in_management %}&amp;from=manage{% endif %}#reports">{% translate "Quitar filtros para el informe final" %}</a>
 {% else %}
+<label>{% translate "Logo opcional para la portada PDF" %} <input data-report-logo type="file" accept="image/png,image/jpeg"></label>
 <button type="button" data-save="pdf">{% translate "Informe final de actividad" %} · PDF</button>
 <template id="activity-metrics">
 <span>{% translate "QSOs válidos" %}|{{ valid_count }}</span>
@@ -32,4 +37,4 @@
 </details>
 <script src="{% static 'vendor/fflate.js' %}" defer></script>
 {% if report_type == 'qso' and not filtered %}<script src="{% static 'activity-pdf.js' %}" defer></script>{% endif %}
-<script src="{% static 'report.js' %}?v=4" defer></script>
+<script src="{% static 'report.js' %}?v=5" defer></script>
