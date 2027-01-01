@@ -71,6 +71,17 @@ class ReportingTests(TestCase):
         self.assertEqual(result['unique_count'], 1)
         self.assertEqual(locations.add.call_count, 2)
 
+    def test_map_breakdown_indexes_ranked_points_and_missing_contacts(self):
+        from .contact_map import ContactMap
+        locations = ContactMap()
+        for grid, band in [('FN31', '40m'), ('IN52', '20m'), ('IN52', '20m'), ('', '40m')]:
+            locations.add(grid, '', 1, band=band, mode='CW')
+        data = locations.data()
+        self.assertEqual(data['points'][0][4], 'IN52')
+        self.assertEqual(data['breakdown'], [
+            [1, '40m', 'CW', 1], [0, '20m', 'CW', 2], [-1, '40m', 'CW', 1],
+        ])
+
     def test_proof_does_not_increment_counters(self):
         record = Mock()
         item = Row(pk=3, starts=None)
