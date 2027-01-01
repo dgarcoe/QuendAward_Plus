@@ -2,9 +2,24 @@
 <div id="qa-report" data-award="{{ award.name }}" data-section="{{ section }}" data-type="{{ report_type }}"
  data-error="{% translate 'No se pudo generar la imagen. Vuelve a intentarlo.' %}"
  data-map="{% static 'world.svg' %}" data-grid="{% translate 'Locator ADIF' %}" data-dxcc="{% translate 'DXCC aproximado' %}" data-missing="{% translate 'Sin ubicación' %}"
- data-summary="{% translate 'Resumen' %}" data-reset="{% translate 'Vista mundial' %}"
+ data-modes="{% translate 'QSOs por modo' %}" data-summary="{% translate 'Resumen' %}" data-reset="{% translate 'Vista mundial' %}"
  style="display:flex;flex-wrap:wrap;gap:.6rem;align-items:center;margin:1rem 0">
-{% if report_type == 'activation' %}
+{% if report_type == 'qso' %}
+{% if filtered %}
+<a href="?view=stats{% if in_management %}&amp;from=manage{% endif %}#reports">{% translate "Quitar filtros para el informe final" %}</a>
+{% else %}
+<button type="button" data-save="pdf">{% translate "Informe final de actividad" %} · PDF</button>
+<template id="activity-metrics">
+<span>{% translate "QSOs válidos" %}|{{ valid_count }}</span>
+<span>{% translate "Duplicados de actividad" %}|{{ duplicate_count }}</span>
+<span>{% translate "Activaciones finalizadas" %}|{{ activity_totals.count }}</span>
+<span>{% translate "Tiempo total" %}|{{ activity_totals.total_duration }}</span>
+<span>{% translate "Operadores" %}|{{ activity_totals.operator_count }}</span>
+<span>{% translate "Duración media" %}|{{ activity_totals.average_duration }}</span>
+</template>
+{% endif %}
+<button type="button" class="secondary" data-save="overview">{% translate "Panel de QSOs" %} · PNG</button>
+{% else %}
 <button type="button" data-save="overview">{% translate "Descargar estadísticas completas" %} · PNG</button>
 {% endif %}
 <button type="button" class="secondary" data-save="summary">{% translate "Resumen" %} · PNG</button>
@@ -13,4 +28,5 @@
 <small role="status"></small>
 </div>
 <script src="{% static 'vendor/fflate.js' %}" defer></script>
-<script src="{% static 'report.js' %}?v=3" defer></script>
+{% if report_type == 'qso' and not filtered %}<script src="{% static 'activity-pdf.js' %}" defer></script>{% endif %}
+<script src="{% static 'report.js' %}?v=4" defer></script>
