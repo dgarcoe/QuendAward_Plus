@@ -19,14 +19,10 @@
   }
   const initial = snapshot();
   function dirty() {
-    if (bar.dataset.draft === '1') return true;
-    const values = snapshot();
-    return values.length !== initial.length || values.some((v,i) => v !== initial[i]);
+    return QuendaEditor.changed(initial,snapshot(),bar.dataset.draft==='1');
   }
   function update() {
-    const labels = save.dataset;
-    save.textContent = published === enabled.checked ? labels.save :
-      enabled.checked ? labels.publish : labels.withdraw;
+    save.textContent = save.dataset[QuendaEditor.action(published,enabled.checked)];
     const message = submitting ? status.dataset.saving : dirty() ? status.dataset.dirty : '';
     if (status.textContent !== message) status.textContent = message;
   }
@@ -39,7 +35,7 @@
   });
   form.addEventListener('submit', event => {
     if (event.submitter?.formTarget === '_blank' || event.defaultPrevented) return;
-    if (submitting || (enabled.checked !== published &&
+    if (submitting || (QuendaEditor.action(published,enabled.checked) !== 'save' &&
         !confirm(enabled.checked ? save.dataset.confirmOn : save.dataset.confirmOff))) {
       event.preventDefault();
       return;
