@@ -1,0 +1,16 @@
+#designer .editor-actions{gap:10px 16px;padding:12px;border:1px solid var(--edge);background:var(--panel);margin-top:16px}
+#designer .editor-actions label{display:flex;align-items:center;gap:6px;margin:0;font-size:14px}
+#designer .editor-actions input[type=checkbox]{width:auto;margin:0}
+.editor-state{display:grid;margin-right:auto}
+.editor-state small{color:#ffc86b}
+#designer .editor-actions button{margin:0;min-height:40px}
+@media(max-width:700px){
+ #designer .editor-actions{padding:8px;gap:6px;font-size:13px}
+ #designer .editor-actions button{flex:1;padding:6px;font-size:13px}
+ #designer .editor-actions label{font-size:12px}
+}
+@media(max-height:500px){#designer .editor-actions{position:static}}
+.ot-help{font-size:13px;max-width:100%;line-height:1.55}
+.ot-help summary{cursor:pointer;color:var(--accent)}
+.ot-help[open]{flex-basis:100%}
+.ot-editor:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
