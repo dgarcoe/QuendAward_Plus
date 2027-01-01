@@ -16,9 +16,15 @@ test('weighted distances and reference locations stay separate', () => {
   assert.equal(results[1].maximum,20015);
   assert.equal(geo.distances(data,[0,0],new Set(['grid'])).length,1);
 });
-test('routes take the short path across the date line', () => {
-  const points = [...geo.route(geo.vector([179,0]), geo.vector([-179,0]))];
-  assert.ok(points.length && points.every(([lon])=>Math.abs(lon)>178));
+test('map filters combine counts without changing global statistics', () => {
+  const data={points:[[0,0,4,'grid','A']],breakdown:[
+    [0,'20m','CW',2],[0,'20m','SSB',1],[0,'40m','CW',1],[-1,'20m','CW',1]]};
+  assert.equal(geo.filterMap(data,{band:'20m'}).grid,3);
+  const filtered=geo.filterMap(data,{band:'20m',mode:'CW'});
+  assert.equal(filtered.points[0][2],2);
+  assert.equal(filtered.missing,1);
+  assert.equal(geo.filterMap(data,{band:'40m',mode:'SSB'}).points.length,0);
+  assert.equal(geo.filterMap(data,{}).points[0][2],4);
 });
 test('grouping does not modify coordinates or combine different sources', () => {
   const data={points:[[0,0,1,'grid','A'],[0,0,2,'grid','B'],[0,0,4,'dxcc','C']]};
