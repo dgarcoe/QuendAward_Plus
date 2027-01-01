@@ -1,4 +1,5 @@
 """Public progress and numbered certificates for a special callsign."""
+import base64
 from io import BytesIO
 
 from PIL import Image, ImageOps
@@ -23,7 +24,7 @@ from .award_media import MAX_IMAGE_BYTES, validate_image
 from .models import Award, Diploma, DiplomaIssue
 from .render_queue import render_slot
 from .request_limits import retry_response
-from .public_lookup import Lookup, diploma_path, callsign_award_id, session_delay
+from .public_lookup import public_path, Lookup, diploma_path, callsign_award_id, session_delay
 from .documents.application import issue_diploma
 from .documents.django_adapter import record_diploma, reserve_issue
 from .diploma_render import render_pdf
@@ -397,7 +398,16 @@ def public(request, callsign=None, pk=None):
                 category.earned = result['earned']
                 category.score = result['points']
                 category.percent = result['percent']
+    card = award.qsl_cards.filter(enabled=True, starts=None).only(
+        'award', 'token', 'public_title', 'public_logo'
+    ).first()
+    if card:
+        card.award = award
     return render(request, 'coordination/diploma_public.html', dict(
+        qsl_url=public_path(card) if card else '',
+        logo='data:image/png;base64,' + base64.b64encode(card.public_logo).decode() if card and card.public_logo else '',
+        public_title=card.public_title if card else '',
+        earned_count=sum(bool(getattr(c, 'earned', False)) for c in categories),
         award=award, categories=categories, form=form, standings_url=standings_path(award), rates=rates, breakdown=breakdown, total_points=total_points, totals=totals, modes=modes, grid=grid, searched=form.is_valid()))
 
 
