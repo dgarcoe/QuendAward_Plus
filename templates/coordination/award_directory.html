@@ -19,16 +19,17 @@
 {% for item in items %}
 <article class="outlined callsign-edit">
   <div>
-    <a href="{% url 'manage-award' item.pk %}"><strong style="font-size:1.15rem">{{ item.name }}</strong></a>
+    <a href="{% url 'manage-award' item.pk %}?summary=1"><strong style="font-size:1.15rem">{{ item.name }}</strong></a>
+    <div>{{ item.contacts_total }} QSOs · {{ item.logged_operators }} {% translate "operadores con QSOs" %}</div>
     <div class="muted small">
-      {% if item.finished %}{% translate "Actividad cerrada" %}{% elif not item.is_active %}{% translate "Inactivo" %}{% elif item.scheduled %}{% translate "Programada" %}{% else %}{% translate "Activo" %}{% endif %}
+      {% include 'coordination/award_state.html' with award=item %}
       {% if item.start_date or item.end_date %} · {{ item.start_date|date:"d/m/Y"|default:"…" }} – {{ item.end_date|date:"d/m/Y"|default:"…" }}{% endif %}
     </div>
   </div>
   <div class="callsign-actions">
     <a href="{% url 'manage-award' item.pk %}">{% translate "General" %}</a>
     <a href="{% url 'qso-log' item.pk %}?from=manage">{% translate "Libro de QSOs" %}</a>
-    <a href="{% url 'statistics' item.pk %}?from=manage">{% translate "Informes" %}</a>
+    <a href="{% url 'statistics' item.pk %}?from=manage&amp;reports=1">{% translate "Informes" %}</a>
   </div>
 </article>
 {% empty %}<p class="notice info">{% translate "No hay indicativos en esta selección." %}</p>{% endfor %}
