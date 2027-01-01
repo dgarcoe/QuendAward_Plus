@@ -103,3 +103,47 @@ class AwardNavigationTests(TestCase):
         response = self.client.get(reverse('qso-log', args=[pk]), {'view': 'stats', 'exports': '1'})
         self.assertContains(response, 'data-save="pdf"')
         self.assertContains(response, 'id="reports" class="outlined" open')
+
+    def test_quality_filters_preserve_duplicates_and_export_scope(self):
+        from uuid import uuid4
+        from .models import QSO
+
+        self.current.duplicate_rule = 'once'
+        self.current.save(update_fields=['duplicate_rule'])
+        for hour, frequency, owner in [(10, '14.1', self.admin), (11, '7.1', self.manager),
+                                       (12, None, self.manager), (13, '28.1', self.admin)]:
+            QSO.objects.create(award=self.current, operator=owner, call='EA1ABC',
+                               band='20m', mode='SSB', batch_id=uuid4(), frequency=frequency,
+                               qso_date=date(2026, 12, 31), time_on=f'{hour}:00')
+        self.client.force_login(self.manager)
+        url = reverse('qso-log', args=[self.current.pk])
+        page = self.client.get(url)
+        self.assertEqual(page.context['duplicate_count'], 3)
+        self.assertEqual(page.context['mismatch_count'], 2)
+        self.assertEqual(page.context['missing_frequency_count'], 1)
+        self.assertEqual(self.client.get(url, {'quality': 'missing'}).context['qso_count'], 1)
+        filters = {'quality': 'mismatch', 'qso_status': 'duplicate'}
+        page = self.client.get(url, filters)
+        self.assertEqual(page.context['qso_count'], 2)
+        self.assertEqual(page.context['export_count'], 1)
+        adif = self.client.get(reverse('qso-export', args=[self.current.pk]), filters)
+        self.assertEqual(adif.content.count(b'<eor>'), 1)
+        self.assertIn(b'7.100000', adif.content)
+
+    def test_upload_summary_excludes_pending_and_other_operators(self):
+        from uuid import uuid4
+        from .models import QSOUploadBatch, QSOImportJob
+
+        for owner in (self.manager, self.admin, self.manager):
+            batch = QSOUploadBatch.objects.create(
+                award=self.current, operator=owner, token=uuid4(), filename='example.adi',
+                inserted=8, duplicates=2, invalid=1,
+            )
+        QSOImportJob.objects.create(batch=batch, payload=b'x', size=1)
+        for user, n in [(self.admin, 2), (self.manager, 1)]:
+            self.client.force_login(user)
+            page = self.client.get(reverse('qso-log', args=[self.current.pk]), {'view': 'manage'})
+            self.assertContains(page, 'Subir ADIF')
+            self.assertEqual(page.context['upload_totals'], {
+                'files': n, 'imported': 8*n, 'skipped': 2*n, 'invalid': n,
+            })
