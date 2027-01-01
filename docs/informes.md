@@ -1,6 +1,6 @@
 # Contact map and activity reports
 
-Open **QSO log → Statistics** for the selected callsign. Filters apply to the charts and image exports. The displayed period runs from the first to the last matching QSO date in UTC. Counts include duplicates unless you filter them out.
+Open **Statistics → Contacts** or **Statistics → Activations** for the selected callsign. Expand **Download** next to the heading to see the available formats. Filters apply to the charts and image exports. The displayed period runs from the first to the last matching QSO date in UTC. Counts include duplicates unless you filter them out.
 
 ## Final activity report
 
@@ -21,11 +21,11 @@ The cover can include a local PNG or JPEG logo (up to 10 MiB). The browser embed
 
 ## Map controls and accuracy
 
-Choose a band or mode, switch to full screen, or disable grouping to inspect dense regions. Grouping combines nearby points of the same location type on screen. Zoom in to separate them.
+Band and mode controls inside the map narrow the current results locally. They preserve zoom and scroll position and apply only to the map and its current-chart PNG. Use the main filters to update all charts. Switch to full screen, or disable grouping to inspect dense regions. Grouping combines nearby points of the same location type on screen. Zoom in to separate them.
 
 Enter an optional 4–10 character Maidenhead **origin**. It is remembered per activity in this browser. Clear the field to remove it. This is one reference location for all operators and may differ from their actual stations. Average distances are weighted by QSO count. Maximum distances name the farthest location in each group. Locator centres and approximate DXCC positions are calculated separately. Unlocated contacts are excluded.
 
-The routes toggle draws great-circle paths to up to 250 of the most frequently contacted locations. These are geometric paths, not measured propagation. The current-map PNG includes your reference locator and distances if set. The shared dashboard, ZIP and PDF use the full world view without that origin.
+The current-map PNG includes your reference locator and distances if set. The shared dashboard, ZIP and PDF use the full world view without that origin.
 
 
 Toggle the blue and yellow layers independently. Blue marks the centre of a valid 4, 6, 8 or 10 character Maidenhead locator from GRIDSQUARE. Yellow marks an estimated DXCC reference position inferred from the callsign. It can be far from the actual station. Unlocated contacts are counted separately.
