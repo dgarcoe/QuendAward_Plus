@@ -1,0 +1,50 @@
+.top,main,footer {width:min(1140px,92%)}
+main {margin-block:28px 48px}
+.diploma-hero {display:flex;align-items:center;gap:26px;padding:clamp(20px,4vw,40px);border:1px solid #335064;border-radius:12px;background:linear-gradient(105deg,#13232f 35%,transparent),repeating-radial-gradient(circle at 97% 110%,#41688142 0 1px,transparent 2px 32px),#182e3b}
+.diploma-hero>div,.lookup>div,.gallery>* {min-width:0}
+.diploma-hero img {max-width:23%;max-height:120px}
+.diploma-hero h1 {font-size:clamp(32px,5vw,56px);margin:0}
+.diploma-hero h2 {margin-top:5px;font-weight:500}
+.diploma-hero p {max-width:72ch}
+.dates,.event-links,.personal-stats {display:flex;flex-wrap:wrap;gap:8px 20px}
+.dates {color:#cedce4;font-size:14px;margin-top:12px}
+.event-links:not(:empty) {margin-top:16px}
+.active-event,.worked-ok,.hit {color:#89eaca}
+.account-form.lookup {grid-template-columns:1fr 1fr auto;align-items:end;gap:10px 18px;border-radius:10px}
+.account-form.lookup button {grid-column:auto;justify-self:stretch}
+.lookup input {min-width:0;max-width:100%;width:100%}
+.participant {margin:30px 0}
+.participant h2 {font:700 26px ui-monospace,monospace}
+.personal-stats {gap:14px 32px}
+.personal-stats span {font-size:14px;color:var(--muted)}
+.personal-stats b {display:block;color:white;font-size:24px}
+.target {margin-top:20px;border-left:3px solid var(--accent);background:#152934;padding:12px 16px}
+.progress-strip {gap:8px}
+.progress-strip a {padding:8px 12px}
+.progress-strip .public-switch {margin:0 0 0 auto}
+.gallery {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,252px),1fr));gap:18px;align-items:start}
+.gallery .category {border-radius:10px;overflow:hidden;padding:0;margin:0;width:100%;max-width:550px}
+.sample {display:block;width:100%;height:auto;aspect-ratio:560/396;background:#112130}
+.category:not(.earned):has(progress) .sample {filter:saturate(.6);opacity:.78}
+.category-body {padding:18px;font-size:15px}
+.category-body p,.category-body ul {margin:10px 0}
+.category-body ul {padding-left:20px}
+.category-body [data-download-position] {display:grid;gap:10px;font-size:14px}
+.category-body input {font-size:16px}
+.category-body button {width:100%}
+.worked {margin-top:32px}
+.worked th,.worked td {text-align:center;border:1px solid #313d43}
+.worked th:first-child {position:sticky;left:0}
+.worked td {color:#97adb9}
+.worked .hit {background:#13332f;color:#89eaca;font-weight:bold}
+.worked .blocked {background:#1b2025;color:#78838c}
+.excluded {color:#ffcb80}
+.repeat {background:#372d1f}
+@media(max-width:720px){
+  .account-form.lookup {grid-template-columns:minmax(0,1fr)}
+  .lookup button {width:100%}
+  .diploma-hero {align-items:start;flex-direction:column;gap:12px}
+  .diploma-hero img {max-height:68px;max-width:65%}
+  .progress-strip .public-switch {margin:0}
+  .personal-stats {display:grid;grid-template-columns:1fr 1fr}
+}
