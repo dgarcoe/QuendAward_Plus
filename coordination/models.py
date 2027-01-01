@@ -8,6 +8,7 @@ from django.db.models import Q
 from django.db.models.functions import Upper
 from .award_media import validate_qrz_link
 from django.core.exceptions import ValidationError
+from django.core.validators import URLValidator
 
 from .radio_catalog import BANDS, MODES, BAND_MODES
 
@@ -116,6 +117,9 @@ class Award(models.Model):
 
     name = models.CharField(max_length=120, unique=True)
     description = models.TextField(blank=True)
+    activity_url = models.URLField(
+        max_length=500, blank=True, validators=[URLValidator(schemes=['http', 'https'])]
+    )
     qrz_link = models.URLField(max_length=500, blank=True, validators=[validate_qrz_link])
     start_date = models.DateField(null=True, blank=True)
     end_date = models.DateField(null=True, blank=True)
