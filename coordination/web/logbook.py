@@ -11,10 +11,11 @@ from django.views.decorators.http import require_POST
 
 from ..adif import export
 from ..award_access import can_manage, require_access, visible_awards
-from ..models import BANDS, MODES, QSO, Award, Operator, QSOImportJob, QSOUploadBatch
+from ..models import BANDS, MODES, QSO, Award, Operator, QSOImportJob, QSOUploadBatch, Reservation
 from ..qso_filters import scoped_log
 from ..qso_statistics import log_statistics
 from ..qso_upload import submit_upload, upload_form
+from ..statistics import summarize
 from ..services import can_change_log, require_log_change
 
 
@@ -76,10 +77,17 @@ def qso_log(request, pk):
     batch_page = None
     if log_view == 'manage':
         batch_page = Paginator(batches, 20).get_page(request.GET.get('batch_page'))
+    filtered = any((call, band, mode, operator, date_from, date_to, request.GET.get('qso_status')))
     stats = {}
     if log_view != 'manage':
         qs = scoped_log(request.user, award, request.GET)
         index, stats = log_statistics(qs)
+        if log_view == 'stats' and index and not filtered:
+            rows = Reservation.objects.filter(award=award, ended_at__isnull=False)
+            rows = rows.select_related('operator').only(
+                'operator__username', 'started_at', 'ended_at', 'band', 'mode'
+            ).order_by()
+            stats['activity_totals'] = summarize(list(rows))
         if log_view == 'contacts':
             export_count = (
                 len(index)
@@ -130,9 +138,7 @@ def qso_log(request, pk):
             'editable_log': editable,
             'export_count': export_count,
             'log_view': log_view,
-            'filtered': any(
-                (call, band, mode, operator, date_from, date_to, request.GET.get('qso_status'))
-            ),
+            'filtered': filtered,
             'can_manage': manager,
         },
     )
