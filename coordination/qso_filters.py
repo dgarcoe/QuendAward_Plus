@@ -1,9 +1,10 @@
 """Shared visibility and filters for the log and ADIF exports."""
 
 from django import forms
-from django.db.models import F, Subquery, Value
+from django.db.models import F, Q, Subquery, Value
 from django.db.models.lookups import In
 
+from .radio_catalog import BAND_LIMITS
 from .award_access import can_manage, require_access
 from .models import QSO
 
@@ -37,6 +38,14 @@ def scoped_log(user, award, params, *, for_export=False):
         value = filters.cleaned_data.get(field)
         if value:
             rows = rows.filter(**{lookup: value})
+    quality = params.get('quality')
+    if quality == 'missing':
+        rows = rows.filter(frequency__isnull=True)
+    elif quality == 'mismatch':
+        outside = Q()
+        for band, (low, high) in BAND_LIMITS.items():
+            outside |= Q(band__iexact=band) & (Q(frequency__lt=low) | Q(frequency__gt=high))
+        rows = rows.filter(outside)
     if award.duplicate_rule != 'none':
         rows = rows.annotate(
             is_duplicate=In(F('pk'), Subquery(QSO.activity_duplicates(award).values('pk')))
