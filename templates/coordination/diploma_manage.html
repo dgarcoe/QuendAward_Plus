@@ -136,11 +136,8 @@
 <div class="qa-fields">{% for field in fields %}<label {% if 'visible' in field.name %}data-visibility{% elif 'font' in field.name %}class="wide"{% endif %}>{{ field.label }} {{ field }}{{ field.errors }}</label>{% endfor %}</div>
 </details>{% endfor %}
 </div></div>
-<p><label>{{ form.enabled }} {{ form.enabled.label }}</label></p>
+
 <p class="muted">{% translate "Cambiar los requisitos afecta a la verificación de diplomas ya emitidos." %}</p>
-<div class="action-row">
-<button type="submit" class="secondary" name="action" value="preview" formtarget="_blank">{% translate "Vista previa" %} · PDF ↗</button>
-<button type="submit" name="action" value="save">{% translate "Guardar" %}</button>
-<a href="{{ list_url }}">{% translate "Cancelar" %}</a>
-</div></form>
+{% include 'coordination/editor_actions.html' with preview_action='preview' cancel_url=list_url %}
+</form>
 {% endif %}{% endblock %}
