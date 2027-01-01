@@ -19,7 +19,6 @@
   </header>
   <nav class="tabs log-tabs" aria-label="{% translate 'Libro de QSOs' %}">
     <a href="{% querystring view='contacts' section=None %}" {% if log_view == 'contacts' %}class="active" aria-current="page"{% endif %}>{% translate "Contactos" %}</a>
-    <a href="{% querystring view='stats' %}" {% if log_view == 'stats' %}class="active" aria-current="page"{% endif %}>{% translate "Estadísticas" %}</a>
     <a href="{% querystring view='manage' %}" {% if log_view == 'manage' %}class="active" aria-current="page"{% endif %}>{% if can_manage %}{% translate "Importaciones" %}{% else %}{% translate "Mis importaciones" %}{% endif %}</a>
   </nav>
   {% endif %}
