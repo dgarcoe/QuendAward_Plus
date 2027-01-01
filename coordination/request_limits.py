@@ -95,7 +95,7 @@ def budgets(request, route):
         route in QSL_ROUTES | DIPLOMA_ROUTES and request.method == 'POST'
     ):
         yield 'lookup', ip, settings.PUBLIC_QUERY_LIMIT, 60
-        if route in QSL_ROUTES and request.POST.get('format') in ('JPEG', 'FRONT', 'PDF'):
+        if route in QSL_ROUTES and request.POST.get('format') in ('JPEG', 'FRONT', 'PDF', 'PREVIEW'):
             yield 'qsl', ip, settings.PUBLIC_DOWNLOAD_LIMIT, 60
         if route in DIPLOMA_ROUTES and 'download' in request.POST:
             yield 'diploma', ip, settings.PUBLIC_DOWNLOAD_LIMIT, 60
