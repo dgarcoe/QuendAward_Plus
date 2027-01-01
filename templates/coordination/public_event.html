@@ -1,0 +1,54 @@
+{% extends "coordination/public_base.html" %}{% load i18n static l10n %}
+{% block title %}{% if is_qsl %}QSL{% else %}{% translate "Diplomas" %}{% endif %} · {{ award.name }}{% endblock %}
+{% block public_assets %}
+<link rel="stylesheet" href="{% static 'diploma-gallery.css' %}">
+<script defer src="{% static 'diploma-gallery.js' %}"></script>
+<link rel="stylesheet" href="{% static 'public-event.css' %}">
+{% if is_qsl and groups %}<script defer src="{% static 'qsl-gallery.js' %}"></script>{% endif %}
+{% endblock %}
+{% block content %}
+{% if not preview %}<script defer src="{% static 'document-download.js' %}?v=2"></script>{% endif %}
+<div class="diploma-hero">
+  {% if logo %}<img src="{{ logo }}" alt="" class="event-logo">{% endif %}
+  <div>
+    <h1><span>{% if is_qsl %}QSL{% else %}{% translate "Diplomas" %}{% endif %}</span>{{ award.name }}</h1>
+    {% if public_title %}<h2>{{ public_title }}</h2>{% endif %}
+    <div class="dates">
+      {% if award.finished %}<strong>{% if award.reviewing %}{% translate "Resultados en revisión" %}{% else %}{% translate "Actividad cerrada" %}{% endif %}</strong>
+      {% elif award.operating %}<strong class="active-event">● {% if current_language == 'en' %}Active{% else %}Activa{% endif %}</strong>
+      {% else %}<strong>{% if current_language == 'en' %}Inactive{% else %}Inactiva{% endif %}</strong>{% endif %}
+      {% if award.start_date or award.end_date %}<span>{{ award.start_date|date:"d/m/Y"|default:"…" }} – {{ award.end_date|date:"d/m/Y"|default:"…" }} · {{ award.time_zone }}</span>{% endif %}
+      {% if closes_at %}<time data-end="{{ closes_at|date:'c' }}" hidden>{% if current_language == 'en' %}Ends in{% elif current_language == 'gl' %}Remata en{% else %}Termina en{% endif %} <b></b></time>{% endif %}
+    </div>
+    {% if public_description %}<p>{{ public_description|linebreaksbr }}</p>{% endif %}
+    <div class="event-links">
+      {% if award.activity_url %}
+      <a href="{{ award.activity_url }}" rel="noopener noreferrer" target="_blank">{% if current_language == 'en' %}Event website{% elif current_language == 'gl' %}Web da actividade{% else %}Web de la actividad{% endif %} ↗</a>
+      {% endif %}
+      {% if award.qrz_link %}<a href="{{ award.qrz_link }}" rel="noopener noreferrer" target="_blank">{% translate "Ver en QRZ ↗" %}</a>{% endif %}
+      {% if standings_url %}<a href="{{ standings_url }}">{% translate "Ver clasificación" %} →</a>{% endif %}
+    </div>
+  </div>
+</div>
+{% if diplomas_url or qsl_url %}
+<nav class="event-nav" aria-label="{{ award.name }}">
+  {% if is_qsl %}
+    <strong aria-current="page">QSL</strong>
+    {% include 'coordination/public_switch.html' with destination=diplomas_url %}
+  {% else %}
+    {% include 'coordination/public_switch.html' with destination=qsl_url to_qsl=True %}
+    <strong aria-current="page">{% translate "Diplomas" %}</strong>
+  {% endif %}
+</nav>
+{% endif %}
+<form class="account-form outlined lookup" method="post">{% csrf_token %}
+  {% if preview %}<fieldset disabled>{% endif %}
+  {{ form.non_field_errors }}{{ form.person.errors }}
+  <div>{{ form.call.label_tag }}{{ form.call }}{{ form.call.errors }}</div>
+  <div>{{ form.day.label_tag }}{{ form.day }}{{ form.day.errors }}</div>
+  <button type="submit">{% if is_qsl %}{% translate "Consultar contactos" %}{% else %}{% translate "Consultar progreso" %}{% endif %}</button>
+  {% if preview %}</fieldset>{% endif %}
+  <p class="muted">{% if is_qsl %}{% translate "Introduce el indicativo que usaste y la fecha UTC del contacto." %}{% else %}{% translate "Indica la fecha UTC de uno de tus contactos. Se comprobará toda la actividad." %}{% endif %}</p>
+</form>
+{% block results %}{% endblock %}
+{% endblock %}
