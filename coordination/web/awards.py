@@ -5,7 +5,6 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
 from django.db import transaction
-from django.db.models import Count
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
@@ -14,6 +13,9 @@ from django.views.decorators.http import require_POST
 
 from ..award_access import can_manage, is_admin, require_access
 from ..forms import AwardForm
+from ..reporting.application import award_summary
+from ..reporting.domain import directory
+from ..reporting.django_adapter import ActivityQueries, directory_rows
 from ..public_lookup import diploma_path, public_path
 from ..models import BAND_MODES, BANDS, MODES, Award, AwardImage, Operator
 
@@ -29,27 +31,11 @@ def manage_awards(request, pk=None):
     if pk is None and request.method == 'GET' and request.GET.get('new') != '1':
         if not global_admin and not awards.exists():
             raise PermissionDenied
-        groups = {'current': [], 'previous': []}
         query = request.GET.get('q', '').strip()
-        if query:
-            awards = awards.filter(name__icontains=query)
-        awards = awards.annotate(
-            contacts_total=Count('qsos'), logged_operators=Count('qsos__operator', distinct=True)
-        )
-        for item in awards.order_by('-end_date', 'name'):
-            key = 'current' if item.is_active and not item.finished else 'previous'
-            groups[key].append(item)
-        selected_pk = request.session.get('current_award_id')
-        previous = request.GET.get('show') == 'previous' or (
-            'show' not in request.GET and (
-                (not groups['current'] and bool(groups['previous']))
-                or any(item.pk == selected_pk for item in groups['previous'])
-            )
-        )
+        groups = directory(directory_rows(awards, query), request.session.get('current_award_id'),
+                           request.GET.get('show'))
         return render(request, 'coordination/award_directory.html', {
-            'show_previous': previous, 'query': query,
-            'items': groups['previous' if previous else 'current'],
-            'tab': 'directory', 'global_admin': global_admin, **groups,
+            **groups, 'query': query, 'tab': 'directory', 'global_admin': global_admin,
         })
     awards_query = (
         Award.objects.select_for_update() if request.method == 'POST' else Award.objects.all()
@@ -66,16 +52,10 @@ def manage_awards(request, pk=None):
     if award and request.session.get('current_award_id') != award.pk:
         request.session['current_award_id'] = award.pk
     if award and request.method == 'GET' and request.GET.get('summary') == '1':
-        card = award.qsl_cards.filter(starts=None, enabled=True).only('token', 'award').first()
-        published = award.diplomas.filter(enabled=True).count()
+        summary = award_summary(ActivityQueries(award), card_link=public_path,
+                                diploma_link=lambda: diploma_path(award))
         return render(request, 'coordination/award_summary.html', {
-            'award': award, 'tab': 'manage', 'can_manage': True, 'summary_view': True,
-            'totals': award.qsos.aggregate(contacts=Count('pk'), stations=Count('call', distinct=True),
-                                           operators=Count('operator', distinct=True)),
-            'members': award.members.filter(is_active=True).count(),
-            'qsl_url': public_path(card) if card else '',
-            'diploma_url': diploma_path(award) if published else '',
-            'published': published, 'categories': award.diplomas.count(),
+            **summary, 'award': award, 'tab': 'manage', 'can_manage': True, 'summary_view': True,
         })
     if award and award.frozen and request.method == 'POST':
         raise PermissionDenied
