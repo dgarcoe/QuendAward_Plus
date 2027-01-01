@@ -1,11 +1,11 @@
 {% load i18n static %}
-<details id="reports" class="outlined" {% if request.GET.exports or filtered %}open{% endif %}>
-<summary>{% translate "Descargar" %} · {% if report_type == 'qso' %}PDF / {% endif %}PNG / ZIP</summary>
+<details id="reports" class="outlined" {% if request.GET.exports %}open{% endif %} style="margin:0;max-width:100%;min-width:0">
+<summary class="secondary" style="cursor:pointer;list-style:none;padding:.55rem .9rem">{% translate "Descargar" %} ▾</summary>
 <div id="qa-report" data-award="{{ award.name }}" data-section="{{ section }}" data-type="{{ report_type }}"
  data-error="{% translate 'No se pudo generar la imagen. Vuelve a intentarlo.' %}"
  data-award-id="{{ award.pk }}" data-origin="{% translate 'Locator de origen' %}" data-invalid="{% translate 'Revisa el locator Maidenhead' %}"
- data-routes="{% translate 'Rutas' %}" data-group="{% translate 'Agrupar puntos' %}" data-full="{% translate 'Pantalla completa' %}" data-exit="{% translate 'Salir' %}"
- data-cap="{% translate 'Hasta 250 rutas por frecuencia de contactos' %}" data-summary-title="{% translate 'Resumen de actividad' %}"
+ data-group="{% translate 'Agrupar puntos' %}" data-full="{% translate 'Pantalla completa' %}" data-exit="{% translate 'Salir' %}"
+ data-summary-title="{% translate 'Resumen de actividad' %}"
  data-mean="{% translate 'Media' %}" data-max="{% translate 'Máxima' %}"
  data-map="{% static 'world.svg' %}" data-grid="{% translate 'Locator ADIF' %}" data-dxcc="{% translate 'DXCC aproximado' %}" data-missing="{% translate 'Sin ubicación' %}"
  data-modes="{% translate 'QSOs por modo' %}" data-summary="{% translate 'Resumen' %}" data-reset="{% translate 'Vista mundial' %}"
@@ -14,7 +14,7 @@
 {% if filtered %}
 <a href="?view=stats&amp;exports=1{% if in_management %}&amp;from=manage{% endif %}#reports">{% translate "Quitar filtros para el informe final" %}</a>
 {% else %}
-<label>{% translate "Logo opcional para la portada PDF" %} <input data-report-logo type="file" accept="image/png,image/jpeg"></label>
+<label>{% translate "Logo opcional para la portada PDF" %} <input data-report-logo type="file" style="max-width:100%" accept="image/png,image/jpeg"></label>
 <button type="button" data-save="pdf">{% translate "Informe final de actividad" %} · PDF</button>
 <template id="activity-metrics">
 <span>{% translate "QSOs válidos" %}|{{ valid_count }}</span>
