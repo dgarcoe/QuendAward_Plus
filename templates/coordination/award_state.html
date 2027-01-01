@@ -1,0 +1,1 @@
+{% load i18n %}{% if award.reviewing %}{% translate "En revisión" %}{% elif award.finished %}{% translate "Finalizado" %}{% elif not award.is_active %}{% translate "Inactivo" %}{% elif award.scheduled %}{% translate "Programado" %}{% else %}{% translate "Activo" %}{% endif %}
