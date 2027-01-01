@@ -11,19 +11,11 @@
   // Distances refer to square centres or DXCC reference positions.
   const {locator,vector,angle}=QuendaGeo;
   const locatorKey='qa.map.'+labels.awardId;
-  let home=null, routes=false, group=true;
+  let home=null, group=true;
+  const selection={band:'',mode:''};
   function distances(data,current){
     return QuendaGeo.distances(data,home,current?layers:null).map(({kind,mean,maximum,place})=>
       labels[kind]+' · '+labels.mean+' '+mean+' km · '+labels.max+' '+maximum+' km ('+place+')');
-  }
-  function arc(ctx,a,b,project,w){
-    let last;
-    for(const point of QuendaGeo.route(a,b)){
-      const [px,py]=project(...point);
-      if(last===undefined || Math.abs(px-last)>w/2)ctx.moveTo(px,py);
-      else ctx.lineTo(px,py);
-      last=px;
-    }
   }
   function paint(canvas, data, camera, current=false) {
     const ctx = canvas.getContext('2d');
@@ -45,13 +37,6 @@
     const hits=[];
     const project=(lon,lat)=>[left+(lon+180)*w*z/360,top+(90-lat)*h*z/180];
     const origin=current && home && vector(home);
-    if(origin && routes){
-      ctx.beginPath();ctx.strokeStyle='#c1edff98';ctx.lineWidth=w/1150;
-      for(const row of data.points.filter(row=>layers.has(row[3])).slice(0,250)){
-        arc(ctx,origin,vector(row),project,w*z);
-      }
-      ctx.stroke();
-    }
     for(const [lon,lat,n,kind,name,amount] of QuendaGeo.clusters(data,current?layers:null,current && group,project,w)){
       if(current && !layers.has(kind))continue;
       const px=left+(lon+180)*w*z/360, py=top+(90-lat)*h*z/180;
@@ -71,7 +56,9 @@
     }
     return hits;
   }
-  async function mount(panel,data){
+  async function mount(panel,sourceData){
+    let data=QuendaGeo.filterMap(sourceData,selection);
+    const counters=[];
     const tools=document.createElement('div');
     tools.style.cssText='display:flex;gap:.6rem;align-items:center;flex-wrap:wrap;margin-bottom:.6rem';
     const canvas=document.createElement('canvas'), info=document.createElement('small');
@@ -95,13 +82,10 @@
       label.append(input,' '+title);options.append(label);
       return input;
     }
-    const routeToggle=toggle(labels.routes,false,v=>routes=v);
-    routeToggle.parentElement.title=labels.cap;
     toggle(labels.group,group,v=>group=v);
     function updateOrigin(){
       home=locator(origin.value);
       origin.setAttribute('aria-invalid',String(!!origin.value && !home));
-      routeToggle.disabled=!home;
       try{
         if(home)localStorage.setItem(locatorKey,home[2]);
         else localStorage.removeItem(locatorKey);
@@ -123,18 +107,24 @@
       options.append(full);
     }
     const filters=document.querySelector('.qso-filters');
-    if(filters){
+    if(filters && sourceData.breakdown){
       for(const field of ['band','mode']){
         const source=filters.elements.namedItem(field);
         if(!source)continue;
         const label=source.closest('label').cloneNode(true);
         const select=label.querySelector('select');
-        select.value=source.value;
+        const available=new Set(sourceData.breakdown.map(row=>row[field==='band'?1:2]));
+        for(const option of [...select.options]){
+          if(option.value && !available.has(option.value))option.remove();
+        }
+        select.value=selection[field];
+        select.disabled=available.size<2;
+        if(select.disabled && available.size===1)select.value=[...available][0];
         select.onchange=()=>{
-          source.value=select.value;
-          filters.elements.namedItem('section').value='map';
-          filters.action=location.pathname+'#qso-charts';
-          filters.requestSubmit();
+          selection[field]=select.value;
+          data=QuendaGeo.filterMap(sourceData,selection);
+          legend(data).forEach((text,i)=>counters[i].textContent=text);
+          draw();
         };
         options.append(label);
       }
@@ -147,7 +137,6 @@
       for(const k of ['x','y']) view[k]=Math.max(limit,Math.min(1-limit,view[k]));
       canvas.style.touchAction=view.zoom===1?'pan-y':'none';
       stats.textContent=home?distances(data,true).join('   /   '):origin.value?labels.invalid:'';
-      if(home && routes && data.points.length>250)stats.textContent+=' · '+labels.cap;
       if(!land.naturalWidth)return;
       hits=paint(canvas,data,view,true);
       info.textContent='';
@@ -172,6 +161,7 @@
         };
         control.append(toggle);
       }
+      counters.push(item);
       item.style.color=colors[kind];item.textContent=label;
       control.append(item);tools.append(control);
     });
@@ -217,8 +207,10 @@
     await land.decode();
     const canvas=document.createElement('canvas');
     canvas.width=1920;canvas.height=960;
+    if(current)data=QuendaGeo.filterMap(data,selection);
     paint(canvas,data,current?view:{zoom:1,x:.5,y:.5},current);
     const notes=legend(data,current);
+    if(current)notes.push(...Object.values(selection).filter(Boolean));
     if(current && home)notes.push(labels.origin+' · '+home[2],...distances(data,true));
     return {image:canvas,notes};
   }};
