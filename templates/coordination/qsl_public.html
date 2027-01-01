@@ -1,36 +1,42 @@
-{% extends "coordination/public_base.html" %}{% load i18n static %}
-{% block content %}
-{% if not preview %}<script defer src="{% static 'document-download.js' %}?v=2"></script>{% endif %}
-{% if logo %}<img src="{{ logo }}" alt="" class="event-logo">{% endif %}
-<h1><span>QSL</span> {{ award.name }}</h1>
-{% if public_title %}<h2>{{ public_title }}</h2>{% endif %}
-{% if public_description %}<p>{{ public_description|linebreaksbr }}</p>{% endif %}
-<p>{% translate "Introduce el indicativo que usaste y la fecha UTC del contacto." %}</p>
-<form class="account-form outlined" method="post">{% csrf_token %}
-{% if preview %}<fieldset disabled style="border:0;padding:0">{% endif %}
-{{ form.as_p }}
-<button type="submit">{% translate "Consultar contactos" %}</button>
-{% if preview %}</fieldset>{% endif %}
-</form>
+{% extends "coordination/public_event.html" %}{% load i18n static l10n %}
+{% block results %}
 {% if groups %}
+<section class="participant">
+  <h2>{{ form.cleaned_data.call|upper }}</h2>
+  <div class="personal-stats">
+    <span><b>{{ confirmed }}</b>{% if current_language == 'en' %}Confirmed QSOs{% else %}QSOs confirmados{% endif %}</span>
+    <span><b>{{ groups|length }}</b>{% if current_language == 'en' %}Available designs{% elif current_language == 'gl' %}Deseños dispoñibles{% else %}Diseños disponibles{% endif %}</span>
+  </div>
+</section>
+<div class="qsl-gallery">
 {% for design, page in groups %}
-<h2>{{ design.title|default:_("General") }} · {{ page.paginator.count }} QSO</h2>
-<h3>{{ form.cleaned_data.call|upper }}{% if design.starts %} · {{ design.starts|date:"Y-m-d" }}{% if design.ends != design.starts %} – {{ design.ends|date:"Y-m-d" }}{% endif %}{% endif %}</h3>
+<section class="qsl-design">
+  <h3>{{ design.title|default:_("General") }} · {{ page.paginator.count }} QSO</h3>
+  {% if design.starts %}<p class="muted">{{ design.starts|date:"Y-m-d" }}{% if design.ends != design.starts %} – {{ design.ends|date:"Y-m-d" }}{% endif %} UTC</p>{% endif %}
+  <div class="qsl-faces" hidden>
+    <figure><div><img alt="{% translate 'Anverso' %}"></div><figcaption>{% translate "Anverso" %}</figcaption></figure>
+    <figure><div><img alt="{% translate 'Reverso' %}"></div><figcaption>{% translate "Reverso" %}</figcaption></figure>
+  </div>
 <div class="table-scroll"><table class="history-table">
 <thead><tr><th>UTC</th><th>{% translate "Banda" %}</th><th>{% translate "Modo" %}</th><th>RST TX</th><th>RST RX</th></tr></thead>
 <tbody>{% for row in page %}<tr><td>{{ row.qso_date|date:"Y-m-d" }} {{ row.time_on|time:"H:i:s" }}</td><td>{{ row.band }}</td><td>{{ row.mode }}</td><td>{{ row.rst_sent|default:"—" }}</td><td>{{ row.rst_rcvd|default:"—" }}</td></tr>{% endfor %}</tbody>
 </table></div>
 <form method="post" class="action-row" data-download-position="{% url 'download-position' %}">{% csrf_token %}
-<input type="hidden" name="design" value="{{ design.pk }}">{{ form.call.as_hidden }}{{ form.day.as_hidden }}
+<input type="hidden" name="design" value="{{ design.pk|unlocalize }}">
+<input type="hidden" name="call" value="{{ form.cleaned_data.call }}">
+<input type="hidden" name="day" value="{{ form.cleaned_data.day|date:'Y-m-d' }}">
 <button class="secondary" name="format" value="PREVIEW" formtarget="_blank">{% translate "Vista previa" %}</button>
 <button name="format" value="FRONT">{% translate "Anverso" %} · JPG</button>
 <button name="format" value="JPEG">{% translate "Reverso" %} · JPG</button>
 <button name="format" value="PDF">QSL · PDF ({% translate "Ambas caras" %})</button>
-<input type="hidden" name="page" value="{{ page.number }}">
-{% if page.has_previous %}<button class="secondary" name="page" value="{{ page.previous_page_number }}">←</button>{% endif %}
+<input type="hidden" name="page" value="{{ page.number|unlocalize }}">
+{% if page.paginator.num_pages > 1 %}<div class="sheet-nav">{% if page.has_previous %}<button class="secondary" name="page" value="{{ page.previous_page_number|unlocalize }}" aria-label="{% translate 'Anterior' %}">←</button>{% endif %}
 <span>{{ page.number }} / {{ page.paginator.num_pages }}</span>
-{% if page.has_next %}<button class="secondary" name="page" value="{{ page.next_page_number }}">→</button>{% endif %}
+{% if page.has_next %}<button class="secondary" name="page" value="{{ page.next_page_number|unlocalize }}" aria-label="{% translate 'Siguiente' %}">→</button>{% endif %}
+</div>{% endif %}
 </form>
-{% endfor %}{% elif searched %}<p class="notice info">{% translate "No hay contactos disponibles para esa combinación. Comprueba el indicativo y la fecha UTC." %}</p>{% endif %}
-{% if diplomas_url %}{% include 'coordination/public_switch.html' with destination=diplomas_url %}{% endif %}
+</section>
+{% endfor %}
+</div>
+{% elif searched %}<p role="status" class="notice info">{% translate "No hay contactos disponibles para esa combinación. Comprueba el indicativo y la fecha UTC." %}</p>{% endif %}
 {% endblock %}
