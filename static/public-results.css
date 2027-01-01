@@ -1,0 +1,13 @@
+.progress-strip,.public-switch{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:18px 0}
+.progress-strip a{padding:9px 14px;border:1px solid #416079;border-radius:20px;text-decoration:none}
+.category:target{outline:2px solid #54c5ed;scroll-margin:20px}
+.category.earned h3{color:#7eeac4}
+.card-proof{display:block;width:min(100%,650px);height:auto;margin:14px auto;border-radius:6px}
+main [data-download-position] button,.public-switch button{min-height:44px}
+main .category progress{height:14px}
+@media(max-width:600px){
+ main [data-download-position]{display:flex;gap:8px;flex-wrap:wrap}
+ main [data-download-position] button{flex:1 1 43%}
+ main [data-download-position] [value=PDF]{flex-basis:100%}
+ main .account-form input{font-size:16px;max-width:100%;box-sizing:border-box}
+}
