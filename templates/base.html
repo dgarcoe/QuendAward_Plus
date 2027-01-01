@@ -6,7 +6,7 @@
 {% endif %}
 {% block page_assets %}{% endblock %}
 <script src="{% static 'app.js' %}" defer></script>
-{% if user.is_authenticated %}<script src="{% static 'live-updates.js' %}?v=2" defer></script>{% endif %}
+{% if user.is_authenticated %}<script src="{% static 'live-updates.js' %}?v=3" defer></script>{% endif %}
 <script src="{% static 'chat.js' %}?v=3" defer></script><link rel="stylesheet" href="{% static 'station.css' %}?v=7">
 {% if user.is_authenticated %}<link rel="stylesheet" href="{% static 'preferences.css' %}?v=4"><script defer src="{% static 'station.js' %}?v=7"></script>{% endif %}<link rel="stylesheet" href="{% static 'project-footer.css' %}">
 </head>
