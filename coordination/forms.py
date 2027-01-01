@@ -1,4 +1,5 @@
 from functools import lru_cache
+from urllib.parse import urlsplit
 from zoneinfo import ZoneInfo, available_timezones
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as tr
@@ -39,6 +40,19 @@ class ReservationForm(forms.Form):
 
 
 class AwardForm(forms.ModelForm):
+    activity_url = forms.URLField(
+        label=tr('Web de la actividad en el radioclub'), required=False,
+        help_text=tr('Se mostrará en la página pública de diplomas. Déjalo vacío para ocultar el enlace.'),
+        max_length=500, assume_scheme='https',
+        widget=forms.URLInput(attrs={'placeholder': 'https://ea1rkv.com/…'}),
+    )
+
+    def clean_activity_url(self):
+        value = self.cleaned_data['activity_url']
+        if value and urlsplit(value).username is not None:
+            raise forms.ValidationError(tr('Introduce una URL sin credenciales.'))
+        return value
+
     allowed_bands = forms.MultipleChoiceField(label=tr('Bandas permitidas'), choices=(), required=False, widget=forms.MultipleHiddenInput)
     allowed_modes = forms.MultipleChoiceField(label=tr('Modos permitidos'), choices=(), required=False, widget=forms.MultipleHiddenInput)
     allowed_slots = forms.MultipleChoiceField(label=tr('Combinaciones permitidas'), choices=(), required=False, widget=forms.MultipleHiddenInput)
@@ -49,7 +63,7 @@ class AwardForm(forms.ModelForm):
     class Meta:
         from .models import Award
         model = Award
-        fields = ['name', 'description', 'start_date', 'end_date', 'time_zone', 'qrz_link', 'image', 'remove_image', 'is_active', 'is_restricted', 'sync_disabled', 'duplicate_rule', 'allowed_bands', 'allowed_modes', 'allowed_slots', 'managers', 'members']
+        fields = ['name', 'description', 'start_date', 'end_date', 'time_zone', 'qrz_link', 'activity_url', 'image', 'remove_image', 'is_active', 'is_restricted', 'sync_disabled', 'duplicate_rule', 'allowed_bands', 'allowed_modes', 'allowed_slots', 'managers', 'members']
         labels = {'name': tr('Nombre del indicativo especial'), 'description': tr('Descripción'),
                   'start_date': tr('Fecha de inicio'), 'end_date': tr('Fecha de fin'),
                   'sync_disabled': tr('Desactivar QuendaSync para este indicativo'), 'is_active': tr('Activo'), 'is_restricted': tr('Acceso restringido'),
