@@ -1,7 +1,7 @@
 """Completed activation statistics, grouped by starting date/hour in UTC."""
 from collections import defaultdict
 from datetime import timezone
-from .models import BANDS, MODES
+from .radio_catalog import BANDS, MODES
 
 
 def duration(seconds):
