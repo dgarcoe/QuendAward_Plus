@@ -1,0 +1,5 @@
+{% load i18n %}{% if own_slot %}
+<span>{{ metrics.count }} {% translate "QSOs en vivo" %}</span>
+<span>{{ metrics.rate|default_if_none:"—" }} QSO/h</span>
+{% if metrics.last %}<span>{% translate "Último" %} · <strong>{{ metrics.last.call }}</strong> · {{ metrics.last.time_on|time:"H:i:s" }} UTC · {{ metrics.last.origin }}</span>{% endif %}
+{% else %}<span>{{ metrics.today }} {% translate "QSOs hoy" %} UTC</span><span>{{ metrics.total }} {% translate "QSOs totales" %}</span>{% endif %}
