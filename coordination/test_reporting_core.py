@@ -63,13 +63,22 @@ class ReportingTests(TestCase):
 
     def test_one_pass_contact_summary(self):
         now = datetime.now(timezone.utc)
-        rows = ((i,'EA1ABC','IN52','20m','CW','OP',now.date(),now.time(),i==2) for i in [1,2])
+        rows = ((i,'EA1ABC','IN52','20m','CW','OP',now.date(),now.time(),i==2,None) for i in [1,2])
         locations = Mock()
         index, result = summarize_contacts(rows, resolve=lambda call: ('Spain','EA'), locations=locations)
         self.assertEqual(index, [(1,False),(2,True)])
         self.assertEqual(result['valid_count'], 1)
         self.assertEqual(result['unique_count'], 1)
         self.assertEqual(locations.add.call_count, 2)
+
+    def test_frequency_review(self):
+        from .reporting.contacts import frequency_issue
+        from decimal import Decimal
+        for value in ('14', '14.350'):
+            self.assertEqual(frequency_issue('20M', Decimal(value)), '')
+        self.assertEqual(frequency_issue('20m', Decimal('7.1')), 'mismatch')
+        self.assertEqual(frequency_issue('20m', None), 'missing')
+        self.assertEqual(frequency_issue('SAT', Decimal('145')), '')
 
     def test_map_breakdown_indexes_ranked_points_and_missing_contacts(self):
         from .contact_map import ContactMap
