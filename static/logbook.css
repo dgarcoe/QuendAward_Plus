@@ -558,3 +558,9 @@
 .source-tag[data-source=sync]{color:#87e8cb;border-color:#368374}
 .source-tag[data-source=manual]{color:#ffdc91;border-color:#947039}
 .source-tag[data-source=file]{color:#aedaff;border-color:#487599}
+.geo-panel:fullscreen{background:#0e1117;color:#e5edf5;padding:16px;box-sizing:border-box;overflow:auto}
+.geo-panel:fullscreen canvas{max-width:calc((100vh - 185px)*2);margin:auto}
+.geo-panel input[aria-invalid=true]{outline:2px solid #ff977e}
+.geo-panel label{display:inline-flex;align-items:center;gap:6px}
+.geo-panel input[type=checkbox]{min-height:0;width:auto}
+#qa-report [data-report-logo]{display:block;max-width:100%;font-size:13px}
