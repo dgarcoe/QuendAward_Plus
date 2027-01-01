@@ -115,7 +115,7 @@ def qso_log(request, pk):
             **stats,
             'award': award,
             'awards': visible_awards(request.user, include_closed=True),
-            'tab': 'qso',
+            'tab': 'stats' if log_view == 'stats' else 'qso',
             'in_management': manager and request.GET.get('from') == 'manage',
             'section': section,
             'form': form,
