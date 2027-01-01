@@ -9,6 +9,7 @@
 <title>{% block title %}QSL · {{ award.name }}{% endblock %}</title>
 <link rel="stylesheet" href="{% static 'public.css' %}?v=4">
 <link rel="stylesheet" href="{% static 'public-results.css' %}">
+{% block public_assets %}{% endblock %}
 <script src="{% static 'app.js' %}" defer></script>
 <link rel="stylesheet" href="{% static 'project-footer.css' %}">
 </head>
