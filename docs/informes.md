@@ -17,7 +17,16 @@ The first page separates valid and duplicate contacts. Activation time and opera
 
 The separate activation statistics page exports completed reservations. Its ZIP includes time by operator. Review callsigns before publishing images.
 
+The cover can include a local PNG or JPEG logo (up to 10 MiB). The browser embeds it directly in the PDF without uploading it. The summary describes all matching records, including duplicates.
+
 ## Map controls and accuracy
+
+Choose a band or mode, switch to full screen, or disable grouping to inspect dense regions. Grouping combines nearby points of the same location type on screen. Zoom in to separate them.
+
+Enter an optional 4–10 character Maidenhead **origin**. It is remembered per activity in this browser. Clear the field to remove it. This is one reference location for all operators and may differ from their actual stations. Average distances are weighted by QSO count. Maximum distances name the farthest location in each group. Locator centres and approximate DXCC positions are calculated separately. Unlocated contacts are excluded.
+
+The routes toggle draws great-circle paths to up to 250 of the most frequently contacted locations. These are geometric paths, not measured propagation. The current-map PNG includes your reference locator and distances if set. The shared dashboard, ZIP and PDF use the full world view without that origin.
+
 
 Toggle the blue and yellow layers independently. Blue marks the centre of a valid 4, 6, 8 or 10 character Maidenhead locator from GRIDSQUARE. Yellow marks an estimated DXCC reference position inferred from the callsign. It can be far from the actual station. Unlocated contacts are counted separately.
 
