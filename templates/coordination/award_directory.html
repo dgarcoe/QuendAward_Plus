@@ -29,7 +29,7 @@
   <div class="callsign-actions">
     <a href="{% url 'manage-award' item.pk %}">{% translate "General" %}</a>
     <a href="{% url 'qso-log' item.pk %}?from=manage">{% translate "Libro de QSOs" %}</a>
-    <a href="{% url 'statistics' item.pk %}?from=manage&amp;reports=1">{% translate "Informes" %}</a>
+    <a href="{% url 'qso-log' item.pk %}?view=stats&amp;from=manage&amp;exports=1#reports">{% translate "Descargar informe" %}</a>
   </div>
 </article>
 {% empty %}<p class="notice info">{% translate "No hay indicativos en esta selección." %}</p>{% endfor %}
