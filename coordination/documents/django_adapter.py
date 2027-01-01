@@ -52,7 +52,7 @@ def published_categories(award):
 
 def public_card(award):
     card = award.qsl_cards.filter(enabled=True, starts=None).only(
-        'award', 'token', 'public_title', 'public_logo'
+        'award', 'token', 'public_title', 'public_logo', 'public_description'
     ).first()
     if card:
         card.award = award
@@ -61,3 +61,10 @@ def public_card(award):
 
 def has_contact(award, call, day):
     return award.qsos.filter(call=call, qso_date=day).exists()
+
+
+def discarded_pairs(award, call):
+    if award.duplicate_rule == 'none':
+        return ()
+    from ..models import QSO
+    return QSO.activity_duplicates(award).filter(call=call).values_list('band', 'mode')
