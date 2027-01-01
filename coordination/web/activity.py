@@ -10,7 +10,7 @@ from ..dx_cluster import panel_context
 from ..models import Award, Reservation
 from ..services import close_expired
 from ..statistics import summarize
-from .panel import activity_context, activity_snapshot, matrix_context
+from .panel import operator_metrics, activity_context, activity_snapshot, matrix_context
 
 
 @login_required
@@ -47,7 +47,13 @@ def activity_state(request, pk):
     require_access(request.user, award)
     rows, revision = activity_snapshot(request, award)
     if request.GET.get('revision') == revision:
-        return JsonResponse({'revision': revision})
+        result = {'revision': revision}
+        if request.GET.get('metrics') == '1':
+            slot = next((r for r in rows if r.operator_id == request.user.pk), None)
+            result['metrics'] = render_to_string('coordination/operator_metrics.html', {
+                'own_slot': slot, 'metrics': operator_metrics(award, slot),
+            })
+        return JsonResponse(result)
     # A fragment needs the user and CSRF token but not the navigation context processors.
     context = matrix_context(request, award, rows)
     context.update(user=request.user, csrf_token=get_token(request))
