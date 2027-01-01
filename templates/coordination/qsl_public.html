@@ -1,6 +1,6 @@
 {% extends "coordination/public_base.html" %}{% load i18n static %}
 {% block content %}
-{% if not preview %}<script defer src="{% static 'document-download.js' %}"></script>{% endif %}
+{% if not preview %}<script defer src="{% static 'document-download.js' %}?v=2"></script>{% endif %}
 {% if logo %}<img src="{{ logo }}" alt="" class="event-logo">{% endif %}
 <h1><span>QSL</span> {{ award.name }}</h1>
 {% if public_title %}<h2>{{ public_title }}</h2>{% endif %}
@@ -22,6 +22,7 @@
 </table></div>
 <form method="post" class="action-row" data-download-position="{% url 'download-position' %}">{% csrf_token %}
 <input type="hidden" name="design" value="{{ design.pk }}">{{ form.call.as_hidden }}{{ form.day.as_hidden }}
+<button class="secondary" name="format" value="PREVIEW" formtarget="_blank">{% translate "Vista previa" %}</button>
 <button name="format" value="FRONT">{% translate "Anverso" %} · JPG</button>
 <button name="format" value="JPEG">{% translate "Reverso" %} · JPG</button>
 <button name="format" value="PDF">QSL · PDF ({% translate "Ambas caras" %})</button>
@@ -31,5 +32,5 @@
 {% if page.has_next %}<button class="secondary" name="page" value="{{ page.next_page_number }}">→</button>{% endif %}
 </form>
 {% endfor %}{% elif searched %}<p class="notice info">{% translate "No hay contactos disponibles para esa combinación. Comprueba el indicativo y la fecha UTC." %}</p>{% endif %}
-{% if diplomas_url %}<p><a href="{{ diplomas_url }}">{% translate "Diplomas" %} · {{ award.name }} →</a></p>{% endif %}
+{% if diplomas_url %}{% include 'coordination/public_switch.html' with destination=diplomas_url %}{% endif %}
 {% endblock %}
