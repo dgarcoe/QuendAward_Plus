@@ -264,3 +264,13 @@ div.operator-choices{max-height:320px;overflow:auto;margin-top:8px}
   #live-matrix .sync-presence{font-size:9px}
   #live-matrix .sync-presence b{display:none}
 }
+
+.station-context{display:flex;align-items:center;margin-left:auto;gap:12px}
+.station .award-state{font-size:12px;white-space:nowrap;border:1px solid var(--edge);border-radius:1em;padding:3px 8px}
+.workspace main .stats-nav{margin-block:14px;background:var(--panel);padding-inline:14px}
+@media(max-width:650px){
+  .station .award-state{font-size:11px;padding:2px 4px}
+  .station-context{flex-direction:column;gap:1px;font-size:11px}
+  .station-context #utc-clock{margin:0}
+  .station>a:not(.secondary){max-width:29vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+}
