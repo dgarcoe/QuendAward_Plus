@@ -52,6 +52,7 @@
   if (matrix) {
     const status = document.getElementById('live-status');
     const dialog = document.getElementById('action-confirm');
+    let nextMetrics = 0;
     let revision = matrix.dataset.revision || '';
     function message(text) {
       const translated = window.qaTranslate(text);
@@ -65,6 +66,7 @@
       url() {
         const url = new URL(matrix.dataset.liveUrl, location.origin);
         url.searchParams.set('revision', revision);
+        if (Date.now() >= nextMetrics) url.searchParams.set('metrics', '1');
         return url;
       },
       receive(result) {
@@ -73,6 +75,11 @@
           matrix.innerHTML = result.html;
           matrix.querySelector('.matrix-scroll').scrollLeft = left;
           revision = result.revision;
+          nextMetrics = Date.now() + 12000;
+        } else if (result.metrics) {
+          const strip = matrix.querySelector('[data-operator-metrics]');
+          if (strip && strip.innerHTML !== result.metrics) strip.innerHTML = result.metrics;
+          nextMetrics = Date.now() + 12000;
         }
         matrix.querySelectorAll('[data-disconnected]').forEach((button) => {
           button.disabled = false;
