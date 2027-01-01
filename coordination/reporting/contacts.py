@@ -2,7 +2,7 @@
 
 from collections import Counter, defaultdict
 
-from ..radio_catalog import BANDS, MODES
+from ..radio_catalog import BAND_LIMITS, BANDS, MODES
 
 
 def band_matrix(pair_counts):
@@ -68,15 +68,27 @@ def chart_series(bands, modes, operators, dates, hours):
     return charts
 
 
+def frequency_issue(band, frequency):
+    """Missing information is not a mismatch. Skip SAT and unknown band plans."""
+    if frequency is None:
+        return 'missing'
+    limits = BAND_LIMITS.get(band.lower())
+    if limits and not limits[0] <= frequency <= limits[1]:
+        return 'mismatch'
+    return ''
+
+
 def summarize_contacts(stream, *, resolve, locations):
     """Return statistics and a compact page index in log order from one ranking."""
     bands, modes, operators = Counter(), Counter(), Counter()
     dates, hours, pairs = Counter(), Counter(), Counter()
     entities = defaultdict(Counter)
+    issues = Counter()
     duplicates = 0
     stations = set()
     index = []
-    for pk, call, grid, band, mode, operator, day, instant, duplicate in stream:
+    for pk, call, grid, band, mode, operator, day, instant, duplicate, frequency in stream:
+        issues[frequency_issue(band, frequency)] += 1
         index.append((pk, duplicate))
         duplicates += bool(duplicate)
         bands[band] += 1
@@ -121,6 +133,8 @@ def summarize_contacts(stream, *, resolve, locations):
         'qso_count': total,
         'valid_count': total - duplicates,
         'duplicate_count': duplicates,
+        'mismatch_count': issues['mismatch'],
+        'missing_frequency_count': issues['missing'],
         'unique_count': unique,
         'summary': summary,
         'dxcc': dxcc,
