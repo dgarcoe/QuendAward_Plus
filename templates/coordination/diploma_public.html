@@ -1,8 +1,10 @@
 {% extends "coordination/public_base.html" %}{% load i18n static %}
 {% block title %}{% translate "Diplomas" %} · {{ award.name }}{% endblock %}
 {% block content %}
-{% if not preview %}<script defer src="{% static 'document-download.js' %}"></script>{% endif %}
+{% if not preview %}<script defer src="{% static 'document-download.js' %}?v=2"></script>{% endif %}
+{% if logo %}<img src="{{ logo }}" alt="" class="event-logo">{% endif %}
 <h1><span>{% translate "Diplomas" %}</span> {{ award.name }}</h1>
+{% if public_title %}<h2>{{ public_title }}</h2>{% endif %}
 {% if standings_url %}<p><a href="{{ standings_url }}">{% translate "Ver clasificación" %} →</a></p>{% endif %}
 {% if award.finished %}<p class="notice info">{% if award.reviewing %}{% translate "Resultados en revisión" %}{% else %}{% translate "Actividad cerrada" %}{% endif %}</p>{% endif %}
 <p>{% translate "Indica la fecha UTC de uno de tus contactos. Se comprobará toda la actividad." %}</p>
@@ -19,14 +21,17 @@
 <h3>{{ total_points }} {% translate "Puntos" %}</h3>
 <p>{% for mode, n, value, subtotal in breakdown %}{{ mode }} · {{ n }} × {{ value }} = {{ subtotal }}{% if not forloop.last %} &nbsp; | &nbsp; {% endif %}{% endfor %}</p>
 {% endif %}
-<details open><summary>{% translate "QSOs válidos" %} · {% translate "Banda / Modo" %}</summary>
+<div class="progress-strip"><strong>{{ earned_count }} / {{ categories|length }} {% translate "diplomas conseguidos" %}</strong>
+{% for category in categories %}<a href="#category-{{ category.pk }}">{{ category.name }} · {% if category.earned %}✓{% elif category.result.applicable %}{{ category.percent }} %{% else %}—{% endif %}</a>{% endfor %}</div>
+{% if qsl_url %}{% include 'coordination/public_switch.html' with destination=qsl_url to_qsl=True %}{% endif %}
+<details><summary>{% translate "QSOs válidos" %} · {% translate "Banda / Modo" %}</summary>
 <div class="table-scroll"><table class="history-table"><thead><tr><th>{% translate "Banda" %}</th>{% for mode in modes %}<th>{{ mode }}</th>{% endfor %}</tr></thead>
 <tbody>{% for band, cells in grid %}<tr><th scope="row">{{ band }}</th>{% if rates %}{% for n, pts in cells %}<td>{% if n %}{{ n }} QSO<br><strong style="color:#54c5ed">{{ pts }} pts</strong>{% else %}—{% endif %}</td>{% endfor %}{% else %}{% for n in cells %}<td {% if n %}style="color:#54c5ed;font-weight:bold"{% endif %}>{{ n|default:"—" }}</td>{% endfor %}{% endif %}</tr>{% endfor %}</tbody></table></div></details>
 {% elif searched %}<p class="notice info">{% translate "No hay contactos disponibles para esa combinación." %}</p>{% endif %}
 <p class="muted">{% translate "Repeticiones" %} · {{ award.get_duplicate_rule_display }} (UTC)</p>
 {% for category in categories %}
-<section class="category{% if category.earned %} earned{% endif %}">
-<h3>{{ category.name }}</h3>
+<section id="category-{{ category.pk }}" class="category{% if category.earned %} earned{% endif %}">
+<h3>{{ category.name }}{% if category.earned %} · ✓ {% translate "Conseguido" %}{% endif %}</h3>
 {% if rates and not category.shared %}<p class="muted">{% translate "Esta categoría conserva sus reglas anteriores y no usa la tabla de puntos común." %}</p>{% endif %}
 {% if category.system != 'points' %}<p>{% translate "QSOs válidos" %} {% if totals %}{{ category.result.minimum }} / {% endif %}{{ category.minimum }}{% if category.system == 'custom' %} ·
 {% translate "Bandas distintas" %} {% if totals %}{{ category.result.bands }} / {% endif %}{{ category.bands }} ·
