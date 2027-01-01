@@ -109,7 +109,7 @@
   const access = ['managers', 'members', 'is_restricted'];
   const plan = form.querySelector('#band-plan');
   const preview = document.querySelector('.award-image-preview');
-  const links = [...nav.querySelectorAll('a')].slice(0, 3);
+  const links = [...nav.querySelectorAll('a[data-panel]')];
   const keys = ['general', 'operators', 'bands'];
   const sectionFor = field => access.includes(field.dataset.field) ? 'operators' : 'general';
   function show(key) {
