@@ -23,7 +23,7 @@ from django.views.decorators.http import require_http_methods
 from PIL import Image, ImageOps
 
 from .award_media import MAX_IMAGE_BYTES, validate_image
-from .documents.application import FORMATS, card_filename
+from .documents.application import FORMATS, account_card, card_groups, render_card
 from .documents.django_adapter import record_download
 from .models import Award, QSLCard
 from .services import can_manage, is_admin
@@ -37,6 +37,11 @@ from .qsl_render import SIZE, draw_card
 
 PER_CARD = 4
 MAX_FRONT_BYTES = 10 * 1024 * 1024
+
+
+def _page(rows, number):
+    paginator = Paginator(rows, PER_CARD)
+    return paginator.get_page(number) if paginator.count else None
 
 
 class Design(forms.ModelForm):
@@ -259,27 +264,19 @@ def public(request, token=None, callsign=None):
                 if card.award.scheduled:
                     raise Http404
             choices = available_cards(card, call, form.cleaned_data['day'])
-            requested = request.POST.get('design')
-            groups = []
-            for item, rows in choices:
-                if downloading and requested and requested != str(item.pk):
-                    continue
-                paginator = Paginator(rows, PER_CARD)
-                if not paginator.count:
-                    continue
-                number = request.POST.get('page') if requested in (None, str(item.pk)) else 1
-                page = paginator.get_page(number)
-                groups.append((item, page))
+            groups = card_groups(
+                choices, request.POST.get('design'), request.POST.get('page'),
+                downloading=downloading, paginate=_page,
+            )
             if not downloading or not groups:
                 return public_page(request, card, form, groups=groups)
             item, page = groups[0]
-            data = draw_card(item, call, page, page.number, page.paginator.num_pages, fmt)
-        if fmt == 'PREVIEW':
-            return HttpResponse(data, content_type='image/jpeg')
-        record_download(item, fmt)
-        response = HttpResponse(data, content_type=FORMATS[fmt].content_type)
-        filename = card_filename(call, item.pk if item.starts else None, page.number, fmt)
-        response['Content-Disposition'] = f'attachment; filename="{filename}"'
+            output = render_card(item, call, page, page.number, page.paginator.num_pages, fmt,
+                                 render=draw_card)
+        account_card(output, item, fmt, record=record_download)
+        response = HttpResponse(output.data, content_type=output.content_type)
+        if output.filename:
+            response['Content-Disposition'] = f'attachment; filename="{output.filename}"'
         return response
     return public_page(request, card, form)
 
