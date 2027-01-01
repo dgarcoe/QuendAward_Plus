@@ -9,7 +9,7 @@
   form.append(hidden);
   const sheets = [];
   const all = () => sheets.flatMap(s => s.items);
-  const sync = () => { hidden.value = JSON.stringify(all()); };
+  const sync = () => { hidden.value = JSON.stringify(all()); form.dispatchEvent(new Event('editor-change')); };
   const clamp = (v, max) => Math.round(Math.max(0, Math.min(v,max)));
   const front = document.getElementById('qa-front');
   if (front) {
@@ -120,6 +120,11 @@
     new ResizeObserver(resize).observe(stage);
     resize();
     const zoom = find('[data-zoom]');
+    find('[data-fit-view]').onclick=()=>{
+      zoom.value='1';
+      zoom.onchange();
+      viewport.scrollLeft=viewport.scrollTop=0;
+    };
     zoom.onchange=()=>{stage.style.width = +zoom.value*100+'%'; resize();};
     // Fabric covers the original blocks. Forward a drag only when no overlay was hit.
     stage.addEventListener('pointerdown', e=>{
@@ -331,8 +336,37 @@
       }
       remember();redraw(selected);
     });
+    editor.tabIndex=0;
+    stage.addEventListener('pointerdown',()=>editor.focus({preventScroll:true}),true);
     editor.addEventListener('keydown',e=>{
       if(loading || e.target.closest('input,textarea,select,[contenteditable]'))return;
+      if(e.isComposing || e.altKey)return;
+      const item=sheet.items[selected];
+      if((e.ctrlKey || e.metaKey) && e.key.toLowerCase()==='d' && item){
+        e.preventDefault();
+        if(!e.repeat)find('[data-do=clone]').click();
+        return;
+      }
+      const step={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];
+      if(step && !e.ctrlKey && !e.metaKey){
+        const scale=e.shiftKey?10:1;
+        if(item && !item.locked && canvas.item(selected)){
+          e.preventDefault();
+          item.x=clamp(item.x+step[0]*scale,width);
+          item.y=clamp(item.y+step[1]*scale,height);
+          apply(canvas.item(selected),item);
+          canvas.requestRenderAll();
+          remember();
+        }else if(!item && base){
+          const field=form.elements.namedItem(base.dataset.panel+(step[0]?'_x':'_y'));
+          if(!field || field.disabled)return;
+          e.preventDefault();
+          const max=field.max ? +field.max : step[0]?width:height;
+          field.value=Math.max(+field.min,clamp(+field.value+(step[0]||step[1])*scale,max));
+          field.dispatchEvent(new Event('input',{bubbles:true}));
+        }
+        return;
+      }
       if((e.ctrlKey || e.metaKey) && e.key.toLowerCase()==='z'){
         e.preventDefault();
         find(e.shiftKey?'[data-do=redo]':'[data-do=undo]').click();
