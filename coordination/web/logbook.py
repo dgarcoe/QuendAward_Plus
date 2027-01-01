@@ -14,7 +14,7 @@ from ..award_access import can_manage, require_access, visible_awards
 from ..models import BANDS, MODES, QSO, Award, Operator, QSOImportJob, QSOUploadBatch
 from ..qso_filters import scoped_log
 from ..reporting.application import contact_page, log_report
-from ..reporting.django_adapter import ActivityQueries, LogQueries, log_revision
+from ..reporting.django_adapter import ActivityQueries, LogQueries, log_revision, upload_totals
 from ..qso_upload import submit_upload, upload_form
 from ..statistics import summarize
 from ..services import can_change_log, require_log_change
@@ -80,7 +80,10 @@ def qso_log(request, pk):
     batch_page = None
     if log_view == 'manage':
         batch_page = Paginator(batches, 20).get_page(request.GET.get('batch_page'))
-    filtered = any((call, band, mode, operator, date_from, date_to, request.GET.get('qso_status')))
+    quality = request.GET.get('quality')
+    if quality not in ('missing', 'mismatch'):
+        quality = ''
+    filtered = any((quality, call, band, mode, operator, date_from, date_to, request.GET.get('qso_status')))
     stats = {}
     if log_view != 'manage':
         reader = LogQueries(award, scoped_log(request.user, award, request.GET))
@@ -119,6 +122,8 @@ def qso_log(request, pk):
             .select_related('job')
             .defer('job__payload'),
             'batches': batch_page,
+            'upload_totals': upload_totals(batches) if log_view == 'manage' else None,
+            'quality': quality,
             'editable_log': editable,
             'export_count': export_count,
             'log_view': log_view,
