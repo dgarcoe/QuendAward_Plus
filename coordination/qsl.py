@@ -23,7 +23,8 @@ from django.views.decorators.http import require_http_methods
 from PIL import Image, ImageOps
 
 from .award_media import MAX_IMAGE_BYTES, validate_image
-from .documents.application import FORMATS, account_card, card_groups, render_card
+from .activity_policy import closing_time
+from .documents.application import confirmed_count, FORMATS, account_card, card_groups, render_card
 from .documents.django_adapter import record_download
 from .models import Award, QSLCard
 from .services import can_manage, is_admin
@@ -284,5 +285,7 @@ def public(request, token=None, callsign=None):
 def public_page(request, card, form, groups=None, preview=False):
     diplomas_url = diploma_path(card.award) if not preview and card.award.diplomas.filter(enabled=True).exists() else ''
     return render(request, 'coordination/qsl_public.html', dict(diplomas_url=diplomas_url,
+        is_qsl=True, confirmed=confirmed_count(groups),
+        closes_at=closing_time(card.award) if card.award.operating else None,
         award=card.award, logo=logo_uri(card), public_title=card.public_title,
         public_description=card.public_description, form=form, preview=preview, groups=groups, searched=groups is not None))
