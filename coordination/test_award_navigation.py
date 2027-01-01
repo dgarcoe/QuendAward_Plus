@@ -54,6 +54,17 @@ class AwardNavigationTests(TestCase):
                 self.assertIn(reverse(target, args=[pk]) + '?from=manage', rail)
             self.assertIn('aria-current="page" href="' + reverse('manage-awards') + '"', rail)
 
+    def test_log_tabs_only_offer_contacts_and_imports(self):
+        self.client.force_login(self.admin)
+        url = reverse('qso-log', args=[self.current.pk])
+        for view in ('contacts', 'manage'):
+            response = self.client.get(url, {'view': view, 'from': 'manage'})
+            tabs = response.content.decode().split('class="tabs log-tabs"', 1)[1].split('</nav>', 1)[0]
+            self.assertIn('view=contacts', tabs)
+            self.assertIn('view=manage', tabs)
+            self.assertNotIn('view=stats', tabs)
+            self.assertContains(response, reverse('statistics', args=[self.current.pk]))
+
     def test_summary_is_read_only_and_manager_scoped(self):
         self.client.force_login(self.manager)
         url = reverse('manage-award', args=[self.old.pk])
