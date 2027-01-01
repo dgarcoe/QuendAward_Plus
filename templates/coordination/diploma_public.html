@@ -20,6 +20,9 @@
     </div>
     {% if public_description %}<p>{{ public_description|linebreaksbr }}</p>{% endif %}
     <div class="event-links">
+      {% if award.activity_url %}
+      <a href="{{ award.activity_url }}" rel="noopener noreferrer" target="_blank">{% if current_language == 'en' %}Event website{% elif current_language == 'gl' %}Web da actividade{% else %}Web de la actividad{% endif %} ↗</a>
+      {% endif %}
       {% if award.qrz_link %}<a href="{{ award.qrz_link }}" rel="noopener noreferrer" target="_blank">{% translate "Ver en QRZ ↗" %}</a>{% endif %}
       {% if standings_url %}<a href="{{ standings_url }}">{% translate "Ver clasificación" %} →</a>{% endif %}
     </div>
