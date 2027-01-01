@@ -249,7 +249,7 @@ def public(request, token=None, callsign=None):
     if form.is_valid():
         call = form.cleaned_data['call'].upper()
         fmt = request.POST.get('format')
-        downloading = fmt in FORMATS
+        downloading = fmt in FORMATS or fmt == 'PREVIEW'
         with render_slot(request) if downloading else nullcontext(True) as acquired:
             if not acquired:
                 return retry_response(3, status=503)
@@ -274,6 +274,8 @@ def public(request, token=None, callsign=None):
                 return public_page(request, card, form, groups=groups)
             item, page = groups[0]
             data = draw_card(item, call, page, page.number, page.paginator.num_pages, fmt)
+        if fmt == 'PREVIEW':
+            return HttpResponse(data, content_type='image/jpeg')
         record_download(item, fmt)
         response = HttpResponse(data, content_type=FORMATS[fmt].content_type)
         filename = card_filename(call, item.pk if item.starts else None, page.number, fmt)
