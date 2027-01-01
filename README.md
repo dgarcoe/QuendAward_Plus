@@ -31,7 +31,7 @@ Plus is the Django edition of [QuendAward](https://github.com/dgarcoe/QuendAward
 | ✉️ [Electronic QSL](docs/qsl.md) | Publish two-sided QSL cards for the whole event or specific UTC dates. Track JPG and PDF downloads per design. |
 | 📋 QSO logbook | Import ADIF files in the background, track progress, apply configurable duplicate rules and export filtered contacts. |
 | 📈 Statistics | Compare operating time by operator, band and mode. Explore QSO totals, UTC activity and DXCC entities. |
-| 🌍 [Contact map and reports](docs/informes.md) | Explore Maidenhead locations and estimated DXCC positions. Download individual charts as PNG or the complete set as a ZIP file. |
+| 🌍 [Contact map and reports](docs/informes.md) | Explore Maidenhead locations and estimated DXCC positions. Save a chart or dashboard as PNG, all charts as ZIP, or the full activity report as PDF. |
 | 💬 Chat | Reply to messages in general, administrator and active callsign rooms. Track unread messages. |
 | 📢 Announcements | Publish notices and track which ones you have read. |
 | 📡 DX Cluster | Review the spotter and confirm a spot before sending it. |
