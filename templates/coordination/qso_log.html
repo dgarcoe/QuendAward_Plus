@@ -8,7 +8,9 @@
 <div class="logbook">
   {% if log_view == 'stats' %}
   {% include 'coordination/stats_nav.html' %}
-  <h2 class="section-heading">{% translate "Estadísticas de contactos" %} · {{ award.name }}</h2>
+  <div style="display:flex;align-items:center;justify-content:space-between;gap:.75rem;flex-wrap:wrap"><h2 class="section-heading">{% translate "Estadísticas de contactos" %} · {{ award.name }}</h2>
+{% if qso_count %}{% include 'coordination/report.html' with report_type='qso' %}{% endif %}
+</div>
   <a href="{% querystring view='contacts' section=None exports=None %}">← {% translate "Libro de QSOs" %}</a>
   {% else %}
   <header class="log-head">
@@ -145,9 +147,8 @@
 <button type="button" data-chart="hours">{% translate "Actividad por hora (UTC)" %}</button>
 <button type="button" data-chart="dxcc">DXCC</button>
 <button type="button" data-chart="map">{% translate "Mapa mundial" %}</button></nav>
-{% include 'coordination/report.html' with report_type='qso' %}
-<script src="{% static 'geography.js' %}?v=3"></script>
-<script src="{% static 'contact-map.js' %}?v=3"></script>
+<script src="{% static 'geography.js' %}?v=4"></script>
+<script src="{% static 'contact-map.js' %}?v=4"></script>
 <section class="qso-chart-panel"><div id="qso-plot" class="qso-plot" aria-live="polite"></div><noscript><p class="notice error">{% translate "Activa JavaScript para ver las gráficas." %}</p></noscript></section>
 {{ qso_chart_data|json_script:'qso-chart-data' }}
 <script src="https://cdn.plot.ly/plotly-3.3.0.min.js"></script>
