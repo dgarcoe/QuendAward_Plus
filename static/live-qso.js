@@ -120,8 +120,16 @@
   form.hidden = false;
   const panel = form.querySelector("details");
   try { panel.open = localStorage.getItem("live-qso-collapsed") !== "1"; } catch {}
+  // Collapse only at startup. Never interrupt typing or override an explicit preference.
+  if (matrix.querySelector('[data-online="1"]') && !fields.call.value) {
+    try { if (localStorage.getItem('live-qso-collapsed') === null) panel.open = false; } catch {}
+  }
+  panel.addEventListener('click', event => {
+    if (!event.target.closest('summary') || event.target.closest('fieldset')) return;
+    try { localStorage.setItem('live-qso-collapsed', panel.open ? '1' : '0'); } catch {}
+  });
   panel.ontoggle = () => {
-    try { localStorage.setItem("live-qso-collapsed",panel.open ? "0" : "1"); } catch {}
+
     if (panel.open && !stale) fields.call.focus({preventScroll:true});
   };
   if (panel.open && matchMedia('(pointer:fine)').matches && !location.hash) fields.call.focus({preventScroll:true});
