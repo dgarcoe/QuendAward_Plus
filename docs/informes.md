@@ -1,14 +1,26 @@
-# Mapa e informes en imágenes
+# Contact map and activity reports
 
-En **Libro de QSOs**, aplica los filtros y abre **Mapa mundial**. Los operadores ven su parte del libro. Los gestores y administradores pueden usar todos los contactos del indicativo o filtrar por operador. Para una memoria completa, comprueba los filtros y el criterio de duplicados antes de exportar.
+Open **QSO log → Statistics** for the selected callsign. Filters apply to the charts and image exports. The displayed period runs from the first to the last matching QSO date in UTC. Counts include duplicates unless you filter them out.
 
-- Azul indica el centro del locator Maidenhead de 4, 6, 8 o 10 caracteres recibido en GRIDSQUARE.
-- Amarillo indica una posición de referencia de la entidad DXCC estimada por el indicativo cuando falta un locator válido. Puede quedar lejos de la estación.
-- Los QSOs sin ubicación se cuentan aparte. Los contadores de la leyenda se refieren a QSOs de toda la selección.
-- El tamaño aumenta con el número de contactos. Acerca con +, arrastra para desplazarte y pulsa un punto o pasa el ratón para ver el detalle. Vista mundial restablece el encuadre.
+## Final activity report
 
-**Gráfica actual · PNG** conserva el encuadre del mapa. **Resumen · PNG** descarga los indicadores. **Todas las imágenes · ZIP** incluye el resumen y todas las pestañas gráficas con el mapa completo. Las imágenes se generan a 2048 píxeles de ancho. El intervalo muestra el primer y último día UTC con datos. Las gráficas cuentan los registros filtrados, incluidos los duplicados si no se selecciona «Solo válidos».
+Clear all filters and select **Informe final de actividad · PDF**. This creates a landscape A4 snapshot of the full log. It does not close the activity. For the final publication, wait until operators finish their reservations and all logs have been imported. Reload the page before downloading.
 
-En **Estadísticas**, los mismos controles exportan por separado las activaciones finalizadas. El ZIP incluye la gráfica de tiempo por operador. Revisa los indicativos antes de publicar las imágenes.
+The first page separates valid and duplicate contacts. Activation time and operator counts cover completed reservations only. The charts include all logged contacts, with daily and cumulative totals, bands, modes, UTC hours, the world map and a paginated DXCC breakdown. The report uses rendered images and contains no operator ranking. Its UTC generation timestamp comes from the browser clock.
 
-El mapa se dibuja en el navegador sin enviar QSOs a servicios cartográficos. Usa Natural Earth a escala 1:110 millones mediante world-atlas 2.0.2 y las coordenadas del mismo bigcty que el libro (coordination/cty-license.txt). El ZIP se crea con fflate 0.8.4. Las licencias de world-atlas y fflate se incluyen en static/vendor. Las gráficas Plotly del libro necesitan que se cargue la biblioteca desde su CDN.
+## Image exports
+
+- **Panel de QSOs · PNG** combines the summary, main charts and world map. Large dashboards are scaled down to limit memory use.
+- **Gráfica actual · PNG** preserves the map zoom, position and visible layers.
+- **Resumen · PNG** exports the summary cards.
+- **Todas las imágenes · ZIP** contains the summary and each chart separately. The ZIP, dashboard and PDF always show the worldwide view with both location layers.
+
+The separate activation statistics page exports completed reservations. Its ZIP includes time by operator. Review callsigns before publishing images.
+
+## Map controls and accuracy
+
+Toggle the blue and yellow layers independently. Blue marks the centre of a valid 4, 6, 8 or 10 character Maidenhead locator from GRIDSQUARE. Yellow marks an estimated DXCC reference position inferred from the callsign. It can be far from the actual station. Unlocated contacts are counted separately.
+
+Larger circles represent more contacts. Legend totals cover the selection across all zoom levels. Use + and − or Shift and the mouse wheel to zoom, drag to pan, and tap or hover over a point for details. **Vista mundial** resets the camera.
+
+The browser draws the map locally without sending QSOs to mapping services. It uses Natural Earth at 1:110 million via world-atlas 2.0.2 and the logbook's bigcty coordinates (coordination/cty-license.txt). ZIP generation uses fflate 0.8.4. Licenses for world-atlas and fflate are in static/vendor. The logbook charts and full report require Plotly to load from its CDN.
